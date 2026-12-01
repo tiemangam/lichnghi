@@ -129,6 +129,7 @@ var SQ_API = {
   chu_luong_luu: function (p) { sqChu_(p.pass); return sqLuongLuu_(p); },
   chu_luong_nhap: function (p) { sqChu_(p.pass); return sqLuongGhi_(p.docs); },
   chu_luong_gs: function (p) { sqChu_(p.pass); return sqLuongGS_(p); },
+  chu_luong_ly: function (p) { sqChu_(p.pass); return sqLuongLy_(p); },
   chu_dc_ds: function (p) { sqChu_(p.pass); return sqDcDs_(); },
   chu_dc_mon_luu: function (p) { sqChu_(p.pass); return sqDcMonLuu_(p); },
   chu_dc_ghi: function (p) { sqChu_(p.pass); return sqDcGhi_(p, 'anh Đạt'); },

@@ -281,18 +281,19 @@ function plTinh_(N, th, n, ngayCuoi, t0) {
   ['nvl', 'ga', 'banhmi', 'quay', 'sua', 'khac'].forEach(function (k) { var t = T(k); if (t !== null) { L[k].app = L[k].tien; L[k].tien = t; L[k].that = true; } });
   var tN = T('thuongNong'); if (tN !== null) { L.luongkhac.app = L.luongkhac.tien; L.luongkhac.tien = tN; L.luongkhac.that = true; }
   // chi phí cố định: số thật > hóa đơn thật > ước tính; chia theo ngày
-  var heSo = soN / nd, cdRows = [], F = 0;
+  var heSo = soN / nd, cdRows = [], F = 0, LT = sqLuongTong_(th);
   cd.ds.forEach(function (c) {
     var hd = cdHD[c.id], th2 = that[c.id], thang, ghi, nguon;
     if (th2 !== undefined) { thang = th2; nguon = 'that'; }
+    else if (c.id === 'luong' && LT && LT.gross > 0) { thang = LT.gross; nguon = 'bl'; }
     else if (hd && hd.tien) { thang = hd.tien; nguon = 'hd'; }
     else { thang = c.tien; nguon = 'uoc'; }
     F += thang;
     var tien = Math.round(thang * heSo);
-    ghi = nguon === 'that' ? 'số thật cuối tháng' : nguon === 'hd' ? 'hóa đơn thật ' + sqTr_(hd.tien) : (thang ? sqTr_(thang) + '/tháng' : 'chưa nhập số');
+    ghi = nguon === 'that' ? 'số thật cuối tháng' : nguon === 'bl' ? 'theo Bảng lương · ' + LT.ds.length + ' bạn' : nguon === 'hd' ? 'hóa đơn thật ' + sqTr_(hd.tien) : (thang ? sqTr_(thang) + '/tháng' : 'chưa nhập số');
     if (!full) ghi += ' × ' + soN + '/' + nd;
-    var ct = [{ ngay: '', ten: nguon === 'uoc' ? 'Ước tính mỗi tháng' : nguon === 'that' ? 'Số thật cuối tháng' : 'Hóa đơn thật trong tháng', nd: full ? '' : 'chia đều ' + soN + '/' + nd + ' ngày', tien: thang, uoc: 1 }].concat(hd ? hd.ct : []);
-    cdRows.push({ k: 'cd:' + c.id, id: c.id, ten: c.ten, icon: c.icon, nhom: 'cd', tien: tien, thang: thang, nguon: nguon, ghi: ghi, ct: ct, chuaNhap: !thang });
+    var ct = nguon === 'bl' ? plLuongCt_(LT) : [{ ngay: '', ten: nguon === 'uoc' ? 'Ước tính mỗi tháng' : nguon === 'that' ? 'Số thật cuối tháng' : 'Hóa đơn thật trong tháng', nd: full ? '' : 'chia đều ' + soN + '/' + nd + ' ngày', tien: thang, uoc: 1 }].concat(hd ? hd.ct : []);
+    cdRows.push({ k: 'cd:' + c.id, id: c.id, ten: c.ten, icon: c.icon, nhom: 'cd', tien: tien, thang: thang, nguon: nguon, ghi: ghi, ct: ct, chuaNhap: !thang, bl: nguon === 'bl' ? { sum: LT.sum, gross: LT.gross, luc: LT.luc || '', nd: LT.nd || [] } : undefined });
     if (hd) delete cdHD[c.id];
   });
   Object.keys(cdHD).forEach(function (id) {   // hóa đơn cố định không thuộc khoản nào trong bảng
@@ -328,6 +329,15 @@ function plTinh_(N, th, n, ngayCuoi, t0) {
     hv: hv, ngay: ngay, ngayHV: ngayHVthat, huy: { tien: Math.round(huy.tien), chuaGia: huy.chuaGia, ct: huy.ct.sort(function (a, b) { return a.ngay < b.ngay ? 1 : -1; }), pctNVL: L.nvl.tien ? huy.tien / L.nvl.tien : null, pct: pc(huy.tien) },
     dauTu: { tien: dauTu.tien, ct: dauTu.ct }, cdNguon: cd.nguon, cdTu: cd.tu || '', that: that, du: th >= PL_DU_TU };
 }
+// chi tiết dòng Lương khi lấy từ Bảng lương: các phần lương + từng bạn
+function plLuongCt_(LT) {
+  var S = LT.sum || {}, ct = [], n = LT.ds.length;
+  [['Lương theo giờ / lương cứng', S.lg], ['⭐ Thưởng nhân đôi / ngày lễ', S.le], ['Chuyên cần', S.cc], ['Trách nhiệm', S.tn], ['Thưởng % doanh thu', S.dt], ['Phụ cấp & thưởng khác', (S.khac || 0) + (S.qt || 0)]].forEach(function (x) {
+    if (x[1]) ct.push({ ngay: '', ten: x[0], nd: 'Bảng lương · ' + n + ' bạn', tien: Math.round(x[1]), uoc: 1 }); });
+  if (S.ung) ct.push({ ngay: '', ten: 'trong đó đã trừ ứng', nd: 'thực chuyển = ' + sqTr_(S.tong), tien: S.ung, uoc: 1 });
+  LT.ds.slice().sort(function (a, b) { return (b.tong + b.ung) - (a.tong + a.ung); }).forEach(function (x) { if (x.tong + x.ung) ct.push({ ngay: '', ten: '👤 ' + x.ten, nd: (x.vt || '') + (x.gio ? ' · ' + String(x.gio).replace('.', ',') + ' giờ' : '') + (x.le ? ' · nhân đôi ' + sqTr_(x.le) : '') + (x.ung ? ' · đã ứng ' + sqTr_(x.ung) + ', chuyển ' + sqTr_(x.tong) : ''), tien: x.tong + x.ung, uoc: 1 }); });
+  return ct;
+}
 function sqTr_(n) { var a = Math.abs(n); return a >= 1e6 ? (Math.round(n / 1e5) / 10).toString().replace('.', ',') + ' tr' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : Math.round(n) + 'đ'; }
 function plGon_(r) { // bỏ chi tiết để so sánh tháng trước nhẹ hơn
   return { thang: r.thang, n: r.n, nd: r.nd, t0: r.t0, tu: r.tu, R: r.vao.R, tong: r.tong, loi: r.loi, bien: r.bien, cd: r.cd, khac: r.khac, du: r.du, huy: r.huy.tien,
@@ -347,6 +357,7 @@ function plXem_(p) {
   if (t0 > 1) { var aT = plTinh_(N, th, n, hn); a.hv = aT.hv; a.ngayHV = aT.ngayHV; }   // hòa vốn vẫn tính theo cả tháng tới ngày chọn
   a.truoc = plGon_(b);
   a.ngayChon = ngay; a.homNay = hn; a.loaiTen = plTenLoai_();
+  a.luongDC = plLuongDC_(th);
   return a;
 }
 // Tổng hợp tháng (cả tháng, số thật nếu có) + tháng trước
@@ -359,7 +370,19 @@ function plTongHop_(p) {
   var a = plTinh_(N, th, +cuoi.slice(8), hn), b = plTinh_(N, tr, plSoNgay_(tr), hn);
   a.homNay = hn; a.dangChay = cuoi < th + '-' + nd;
   a.truoc = plGon_(b); a.truoc.huyPctNVL = b.huy.pctNVL; a.truoc.that = b.that;
+  a.luongDC = plLuongDC_(th);
   return a;
+}
+
+// 👥 Đối chiếu lương 3 nơi: Bảng lương ↔ Ngân hàng (chuyển ngày 1–20 tháng sau) – tháng này và tháng trước
+function plLuongDC_(th) {
+  try {
+    var tr = plThangTruoc_(th), ths = [th, tr].filter(function (t) { return sqLuongTong_(t); }); if (!ths.length) return [];
+    var tu = ths[ths.length - 1] + '-28', den = (th.slice(5) === '12' ? (+th.slice(0, 4) + 1) + '-01' : th.slice(0, 5) + ('0' + (+th.slice(5) + 1)).slice(-2)) + '-20';
+    var sh = sqTabNH_(), n = sh.getLastRow(), bank = [];
+    if (n > 1) sh.getRange(2, 1, n - 1, 7).getValues().forEach(function (r) { var d = chuanNgay_(r[2]); if (d >= tu && d <= den && so_(r[6]) > 0) bank.push({ ma: String(r[0]), ngay: d, no: so_(r[6]), nd: String(r[4] || '') }); });
+    return ths.map(function (t) { return nhLuongCap_(t, bank); }).filter(function (x) { return x; });
+  } catch (e) { return []; }
 }
 
 /* ---------- anh Đạt thêm / sửa / xóa hóa đơn ---------- */

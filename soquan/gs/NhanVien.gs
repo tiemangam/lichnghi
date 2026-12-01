@@ -90,7 +90,7 @@ function sqSinhNhatViec_() {
 var SQ_LUONG = 'SQ_Luong', H_SQ_LUONG = ['Đường dẫn', 'JSON', 'Sửa lúc'];
 var LUONG_SHEET_ID = '1JQGGRceNehTqxxIZNy8-MhVCby4It407yCRNaYS2mXM';
 function sqLuongTab_() { return sqTab_(SQ_LUONG, H_SQ_LUONG, function (sh) { sh.getRange('A:C').setNumberFormat('@'); }); }
-function sqLuongDuong_(p) { p = String(p || ''); if (!/^(months\/\d{4}-\d{2}|staff-\d{4}-\d{2}\/[a-z0-9-]{1,60})$/.test(p)) throw new Error('Đường dẫn bảng lương không hợp lệ: ' + p); return p; }
+function sqLuongDuong_(p) { p = String(p || ''); if (!/^(months\/\d{4}-\d{2}|tong\/\d{4}-\d{2}|staff-\d{4}-\d{2}\/[a-z0-9-]{1,60})$/.test(p)) throw new Error('Đường dẫn bảng lương không hợp lệ: ' + p); return p; }
 function sqLuongDs_() {
   var sh = sqLuongTab_(), n = sh.getLastRow(), docs = {};
   if (n >= 2) sh.getRange(2, 1, n - 1, 2).getValues().forEach(function (r) { var k = String(r[0] || ''); if (k) { var o = sqJ_(String(r[1] || ''), null); if (o) docs[k] = o; } });
@@ -99,6 +99,7 @@ function sqLuongDs_() {
 function sqLuongGhi_(docs) {
   var keys = Object.keys(docs || {}); if (!keys.length) return { ok: true, n: 0 };
   keys.forEach(sqLuongDuong_);
+  SQ_LUONG_TONG_CACHE = null;
   return khoa_(function () {
     var sh = sqLuongTab_(), n = sh.getLastRow(), cot = n >= 2 ? sh.getRange(2, 1, n - 1, 1).getValues() : [], hang = {}, luc = bayGio_(), moi = [];
     cot.forEach(function (r, i) { if (r[0]) hang[String(r[0])] = i + 2; });
@@ -303,4 +304,42 @@ function sqDcNV_(nv) {
   var mon = sqDcMon_().filter(function (m) { return !m.an; }), nk = sqDcNK_(), t = sqDcTinh_(mon, nk);
   return { mon: mon.map(function (m) { return { id: m.id, nhom: m.nhom, ten: m.ten, dv: m.dv, ton: t.ton[m.id] || 0, thuTu: m.thuTu }; }), dung: t.dung,
     nv: sqNVDs_().ds.filter(function (x) { return !x.nghi; }).map(function (x) { return x.ten; }), xuat: (nv.chucNang || []).indexOf('dodung') >= 0 };
+}
+
+/* ---------- 📊 Tổng bảng lương từng tháng (trang Bảng lương tự lưu doc tong/YYYY-MM) → P&L + Ngân hàng dùng số thật ---------- */
+var SQ_LUONG_TONG_CACHE = null;
+function sqLuongTong_(th) {
+  if (!SQ_LUONG_TONG_CACHE) {
+    SQ_LUONG_TONG_CACHE = {};
+    var sh = sqLuongTab_(), n = sh.getLastRow();
+    if (n >= 2) sh.getRange(2, 1, n - 1, 2).getValues().forEach(function (r) { var k = String(r[0] || ''); if (/^tong\/\d{4}-\d{2}$/.test(k)) { var o = sqJ_(String(r[1] || ''), null); if (o && o.ds) SQ_LUONG_TONG_CACHE[k.slice(5)] = o; } });
+  }
+  return SQ_LUONG_TONG_CACHE[th] || null;
+}
+// ghép lương tháng th với các khoản chuyển ra ngân hàng (ngày 1–20 tháng sau): khớp số (±1.000đ) trước, rồi ghép gần nhất các khoản ghi "lương"
+function nhLuongCap_(th, bank) {
+  var LT = sqLuongTong_(th); if (!LT) return null;
+  var y = +th.slice(0, 4), m = +th.slice(5, 7), sau = m === 12 ? (y + 1) + '-01' : y + '-' + ('0' + (m + 1)).slice(-2);
+  var tu = sau + '-01', den = sau + '-20', ly = sqJ_(PropertiesService.getScriptProperties().getProperty('LUONG_LY'), {}) || {}, lyT = ly[th] || {};
+  var nv = LT.ds.filter(function (x) { return x.tong > 0; }).map(function (x) { return { id: x.id, ten: x.ten, bl: x.tong, nh: null }; });
+  var gd = bank.filter(function (r) { return r.no > 0 && r.ngay >= tu && r.ngay <= den; }).map(function (r) { return { ma: r.ma, ngay: r.ngay, no: r.no, nd: r.nd, luong: /luong/.test(khongDau_(r.nd)) && !/\bung\b/.test(khongDau_(r.nd)), dung: false }; });
+  if (!gd.length) return { thang: th, tu: tu, den: den, chuaCo: true, ds: [], du: [], bl: nv.reduce(function (s, a) { return s + a.bl; }, 0), nh: 0 };
+  var ghep = function (a, g) { a.nh = g.no; a.ma = g.ma; a.ngay = g.ngay; a.nd = g.nd; g.dung = true; };
+  nv.forEach(function (a) { var g = gd.filter(function (g) { return !g.dung && Math.abs(g.no - a.bl) <= 1000; })[0]; if (g) ghep(a, g); });
+  for (var vong = 0; vong < 2; vong++) {
+    var cap = [];
+    nv.forEach(function (a) { if (a.nh !== null) return; gd.forEach(function (g) { if (g.dung || !g.luong) return; var t = g.no / a.bl; if (vong === 0 && (t < 0.8 || t > 1.25)) return; cap.push({ a: a, g: g, d: Math.abs(g.no - a.bl) }); }); });
+    cap.sort(function (p, q) { return p.d - q.d; }).forEach(function (c) { if (c.a.nh === null && !c.g.dung) ghep(c.a, c.g); });
+  }
+  nv.forEach(function (a) { a.lech = a.nh === null ? -a.bl : a.nh - a.bl; a.ok = a.nh !== null && Math.abs(a.lech) <= 1000; a.ly = lyT[a.id] || ''; });
+  var nhT = nv.reduce(function (s, a) { return s + (a.nh || 0); }, 0), blT = nv.reduce(function (s, a) { return s + a.bl; }, 0);
+  return { thang: th, tu: tu, den: den, ds: nv, du: gd.filter(function (g) { return !g.dung && g.luong; }).map(function (g) { return { ma: g.ma, ngay: g.ngay, no: g.no, nd: g.nd }; }), bl: blT, nh: nhT, luc: LT.luc || '' };
+}
+function sqLuongLy_(p) {
+  var th = plKiemThang_(p.thang), id = String(p.id || '').slice(0, 60); if (!id) throw new Error('Thiếu nhân viên.');
+  return khoa_(function () {
+    var pr = PropertiesService.getScriptProperties(), ly = sqJ_(pr.getProperty('LUONG_LY'), {}) || {};
+    ly[th] = ly[th] || {}; var t = chu_(p.ly, 200); if (t) ly[th][id] = t; else delete ly[th][id];
+    pr.setProperty('LUONG_LY', JSON.stringify(ly)); return { ok: true };
+  });
 }
