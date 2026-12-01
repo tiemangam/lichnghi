@@ -674,7 +674,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
       <div class="tqh"><h2 id="tqTit"></h2><div class="tmnav"><button id="tqNg" class="ngb"></button><button id="tqThTruoc">‹ Tháng trước</button><button id="tqHom">Hôm nay</button><button id="tqThSau">Tháng sau ›</button></div></div>
       <div class="snl" id="tqSn"></div>
       <div class="dstrip" id="tqStrip"></div><div class="dleg"><i></i>doanh thu <i class="c"></i>chi phí trong ngày <span>· bấm vào ngày để xem số</span></div>
-      <div id="tqAI"></div>
+      <div id="tqAI"></div><div id="tqSC"></div>
       <div class="kpis" id="tqKpi"><div class="loading">Đang tải…</div></div>
       <div class="g32 tqcol"><div><div class="card chart2"><h3 style="font-size:17px;color:var(--xanh)">Doanh thu & chi nguyên liệu theo ngày <span class="sub" id="tqChartSub"></span></h3><div id="tqChart"></div>
         <div class="lg2"><span><i style="background:var(--xanh)"></i>Doanh thu Sapo</span><span><i style="background:var(--xanh);opacity:.35"></i>DTTM sổ thu ngân (ngày chưa có Sapo)</span><span><i style="background:var(--vang)"></i>Chi hóa đơn + đi chợ</span></div></div>
@@ -701,7 +701,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
     </section>
     <section id="t-dg" class="hide">
       <div class="bar plnav" id="dgNav" style="flex-wrap:wrap;gap:6px"></div>
-      <div id="dgBody"><div class="loading">Đang tải…</div></div>
+      <div id="dgBody"><div class="loading">Đang tải…</div></div><div id="dgSC" style="margin-top:14px"></div>
     </section>
     <section id="t-db" class="hide">
       <div class="bar" id="dqChe" style="gap:6px;flex-wrap:wrap"><button class="chip" data-v="don">📋 Đơn khách</button><button class="chip" data-v="menu">🍽 Menu &amp; giá</button><button class="chip" data-v="cai">⚙ Cài đặt</button></div>
@@ -1698,7 +1698,7 @@ function veTQ(){
   if (!TQ.tu || TQ.tu > TQ.ngay || TQ.tu < thangKe(th, -1) + '-01') TQ.tu = TQ.ngay;
   var ng = TQ.ngay, tu = TQ.tu, kh = tu < ng, D = function(d){ var x = j.ngay[d] || { chi:0, nhom:{}, dttm:null, ck:0, chiQuay:0, lech:0, soCa:0, lechDo:false, huy:0, huyChuaGia:0 }; x.rev = x.dt != null ? x.dt : x.dttm; return x; };
   var days = []; for (var i=1;i<=nd;i++) days.push(th + '-' + String(i).padStart(2,'0'));
-  $('tqTit').innerHTML = kh ? '<span>'+dm(tu)+' → '+dm(ng)+'</span> · '+ngSoNgay(tu, ng)+' ngày' : '<span>'+THU[dow(ng)]+'</span>, '+dmy(ng);
+  scTQ(tu, ng); $('tqTit').innerHTML = kh ? '<span>'+dm(tu)+' → '+dm(ng)+'</span> · '+ngSoNgay(tu, ng)+' ngày' : '<span>'+THU[dow(ng)]+'</span>, '+dmy(ng);
   ngNut($('tqNg'), tu, ng);
   var maxV = Math.max(1, Math.max.apply(null, days.map(function(d){ var o = D(d); return Math.max(o.rev||0, o.chi); })));
   $('tqStrip').innerHTML = days.map(function(d){ var o = D(d), v = Math.max(o.rev||0, o.chi), dot = o.lechDo ? 'r' : (o.huyChuaGia ? 'y' : '');
@@ -4141,9 +4141,37 @@ function batDau(){
   moTab(TAB); if (TAB!=='db') setTimeout(function(){ api('chu_db_ds', {}).then(function(j){ if (!DQ.don) { DQ.don = j; dqDem(); } }).catch(function(){}); }, 3000); if (TAB!=='tm') taiTM(); if (TAB!=='cp') taiCP(); if (TAB!=='tong') taiTQ(); if (TAB!=='kho') setTimeout(function(){ if (!KH.data) taiKH(); }, 1500); setTimeout(taiSPO, 2200); if (TAB!=='huy') setTimeout(function(){ if (!H.data) api('chu_huy', hRange()).then(function(j){ H.data = j; $('nHuy').textContent = j.bangGia.filter(function(x){ return x.gia===''; }).length; $('nHuy').classList.toggle('hide', !+$('nHuy').textContent); }).catch(function(){}); }, 900);
 }
 /* (khởi động chuyển xuống cuối file – sau khi mọi biến như DG đã khai báo) */
+/* ================= 📣 SỰ CỐ (nhân viên báo trong Sổ Quán) – thẻ ở Tổng quan + tổng kết ở Đánh giá tháng ================= */
+var SC_TEN = { tre:'⏱ Món ra trễ', phan:'😟 Khách phàn nàn', het:'📦 Hết món / thiếu hàng', khac:'✏️ Khác' }, SC_C = {};
+function scLay(tu, den){ var k = tu + '|' + den; if (!SC_C[k] || Date.now() - SC_C[k].t > 60000) SC_C[k] = { t: Date.now(), p: api('chu_suco_ds', { tu: tu, den: den }).then(function(j){ return j.ds || []; }).catch(function(e){ delete SC_C[k]; throw e; }) }; return SC_C[k].p; }
+function scDong(x, coNgay){ return '<div style="border-top:1px solid var(--vien);padding:8px 0;font-size:14.5px;line-height:1.45"><span style="display:inline-block;border-radius:9px;padding:1px 8px;font-size:12.5px;font-weight:800;background:#fbe3df;color:var(--do);margin-right:6px">'+esc(SC_TEN[x.loai]||x.loai)+'</span><b>'+(coNgay ? dm(x.ngay)+' · ' : '')+esc(x.ca)+' · '+esc(x.nguoi)+(x.vai ? ' ('+esc(x.vai)+')' : '')+' · '+esc(x.gio)+'</b><br>'+esc(x.chuyen)+(x.xuly ? ' <span style="color:var(--muc2)">→ '+esc(x.xuly)+'</span>' : '')+'</div>'; }
+function scXep(ds){ return ds.slice().sort(function(a, b){ return (b.ngay + b.gio) > (a.ngay + a.gio) ? 1 : -1; }); }
+function scTQ(tu, ng){
+  var box = $('tqSC'); if (!box) return;
+  scLay(tu, ng).then(function(ds){ if (TQ.ngay !== ng || TQ.tu !== tu) return; var kh = tu < ng;
+    box.innerHTML = '<div class="card" style="margin:10px 0"><h3 style="font-size:17px;color:var(--do);margin:0 0 4px">📣 Sự cố '+(kh ? dm(tu)+' → '+dm(ng) : 'trong ngày')+' · '+ds.length+' vụ</h3>' +
+      (ds.length ? scXep(ds).map(function(x){ return scDong(x, kh); }).join('') : '<p class="sub" style="margin:0">Chưa có ai báo sự cố. Nhân viên báo trong Sổ Quán → ô 📣 Báo sự cố.</p>') + '</div>';
+  }).catch(function(){ box.innerHTML = ''; });
+}
+function scDG(th){
+  var box = $('dgSC'); if (!box) return; box.innerHTML = '';
+  var tu = th + '-01', den = th + '-' + String(soNgayThang(th)).padStart(2,'0');
+  scLay(tu, den).then(function(ds){ if (th !== DG.th) return;
+    var theo = {}, nguoi = {}, td = 'padding:7px 6px;border-bottom:1px solid var(--vien)';
+    ds.forEach(function(x){ var o = theo[x.loai] = theo[x.loai] || { n:0, ngay:{} }; o.n++; o.ngay[x.ngay] = (o.ngay[x.ngay]||0) + 1; nguoi[x.nguoi] = (nguoi[x.nguoi]||0) + 1; });
+    var top = function(o){ var k = Object.keys(o).sort(function(a, b){ return o[b] - o[a]; })[0]; return k ? [k, o[k]] : null; };
+    var rows = Object.keys(SC_TEN).filter(function(k){ return theo[k]; }).map(function(k){ var t = top(theo[k].ngay); return '<tr><td style="'+td+'">'+SC_TEN[k]+'</td><td style="'+td+';text-align:right;font-weight:800">'+theo[k].n+'</td><td style="'+td+'">'+(t ? THU[dow(t[0])]+' '+dm(t[0])+' ('+t[1]+' vụ)' : '')+'</td></tr>'; }).join('');
+    var ng = Object.keys(nguoi).sort(function(a, b){ return nguoi[b] - nguoi[a]; }).slice(0, 6).map(function(k){ return esc(k)+' ('+nguoi[k]+')'; }).join(', ');
+    box.innerHTML = '<div class="card"><h3 style="font-size:19px;color:var(--xanh);margin:0 0 8px">📣 Sự cố '+pThang(th)+' · '+ds.length+' vụ</h3>' +
+      (ds.length ? '<table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th style="'+td+';text-align:left">Loại</th><th style="'+td+';text-align:right">Số vụ</th><th style="'+td+';text-align:left">Ngày nhiều nhất</th></tr></thead><tbody>'+rows+'</tbody></table>' +
+        '<p class="sub" style="margin:8px 0 0">Báo nhiều nhất: '+ng+'</p><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:var(--xanh)">Xem từng vụ ('+ds.length+')</summary>'+scXep(ds).map(function(x){ return scDong(x, true); }).join('')+'</details>'
+      : '<p class="sub" style="margin:0">Tháng này chưa có báo cáo sự cố (nhân viên báo trong Sổ Quán → ô 📣 Báo sự cố, có từ 01/12/2026).</p>') + '</div>';
+  }).catch(function(){});
+}
+
 /* ================= 📊 ĐÁNH GIÁ THÁNG – Claude viết báo cáo (JSON), app vẽ ra 8 trang con + tải Excel ================= */
 var DG = { th: thangKe(homNay().slice(0,7), -1), data: null, ds: null, trang: ls.get('gam_dg_trang') || '', loc: '', q: '', monChon: null, nhom: '' };
-function taiDG(){
+function taiDG(){ scDG(DG.th);
   $('dgBody').innerHTML = '<div class="loading">Đang tải báo cáo '+pThang(DG.th)+'…</div>'; veDGNav();
   var th = DG.th;
   Promise.all([apiThat('chu_dg_xem', { thang: th }), apiThat('chu_dg_ds', {})]).then(function(a){ if (th !== DG.th) return; DG.data = a[0]; DG.ds = a[1]; veDGNav(); veDG(); })
