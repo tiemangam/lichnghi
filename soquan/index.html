@@ -118,6 +118,9 @@ h2{font-size:22px;color:var(--xanh)}
 .seg{display:flex;background:var(--the);border-radius:999px;padding:3px;box-shadow:0 1px 6px rgba(44,36,24,.08)}
 .seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 4px;font-size:13px;font-weight:600;color:var(--muc2)}
 .seg button.on{background:var(--xanh);color:#fff}
+.scl{display:flex;flex-wrap:wrap;gap:8px}.scl button{border:1.5px solid var(--vien);background:var(--the);border-radius:999px;padding:10px 14px;font-size:15px;font-weight:700;color:var(--muc2)}.scl button.on{background:var(--do);border-color:var(--do);color:#fff}
+.scr{background:var(--the);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.45;box-shadow:0 1px 6px rgba(44,36,24,.08)}.scr b{color:var(--do)}
+textarea.in{resize:vertical;font-family:inherit}
 /* sheet sửa dòng */
 .dim{position:fixed;inset:0;background:rgba(44,36,24,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--the);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:10px 14px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
@@ -499,6 +502,23 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
   <div class="foot"><div><button class="btn" id="huyLuu">💾 Lưu phiếu hủy</button></div></div>
 </section>
 
+<!-- SỰ CỐ HÔM NAY -->
+<section id="v-sc" class="v hide">
+  <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>📣 Sự cố hôm nay</b><small>Báo nhanh, 2 dòng là đủ</small></div></div>
+  <div class="pg">
+    <div class="lbl">Loại sự cố</div>
+    <div class="scl" id="scLoai"><button data-v="tre" class="on">⏱ Món ra trễ</button><button data-v="phan">😟 Khách phàn nàn</button><button data-v="het">📦 Hết món / thiếu hàng</button><button data-v="khac">✏️ Khác</button></div>
+    <div class="lbl">Chuyện gì?</div>
+    <textarea class="in" id="scChuyen" rows="3" maxlength="500" placeholder="vd: Gà Đốt ra trễ gần 25 phút, bàn 12 hỏi 2 lần"></textarea>
+    <div class="lbl">Xử lý thế nào?</div>
+    <textarea class="in" id="scXuly" rows="3" maxlength="500" placeholder="vd: xin lỗi khách, ưu tiên ra món trước…"></textarea>
+    <div class="sub" id="scAi" style="margin-top:8px"></div>
+    <div class="lbl" id="scDsLbl">Em đã báo hôm nay</div>
+    <div id="scDs"><p class="sub">Đang tải…</p></div>
+  </div>
+  <div class="foot"><div><button class="btn" id="scGui">Gửi báo cáo</button></div></div>
+</section>
+
 <section id="v-be" class="v hide">
   <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>🍽 Báo bể / hư dụng cụ</b><small>Chén, ly, đĩa… bể là báo ngay để trừ kho</small></div></div>
   <div class="pg">
@@ -695,7 +715,7 @@ var lsJ = { get: function(k){ try { var v = localStorage.getItem(k); return v ? 
 var S = { pin: ls.get('gam_sq_pin'), ten: ls.get('gam_sq_ten'), vai: ls.get('gam_sq_vai'), cn: (ls.get('gam_sq_cn')||'').split(',').filter(String), D: null };
 
 /* ---------- điều hướng ---------- */
-var VIEWS = ['db','pin','home','hd','ds','quen','hd2','td','bill','huy','xong','tn','tnx','tnd','tnc','tnt','sapo','kho','kc','be','dodung'];
+var VIEWS = ['db','pin','home','hd','ds','quen','hd2','td','bill','huy','xong','tn','tnx','tnd','tnc','tnt','sapo','kho','kc','be','dodung','sc'];
 function show(v, push){
   VIEWS.forEach(function(x){ $('v-'+x).classList.toggle('hide', x!==v); });
   document.body.classList.toggle('footcao', ['tnd','tnc','tnt'].indexOf(v) >= 0);
@@ -737,6 +757,7 @@ $('doiNguoi').onclick = function(){ if (!confirm('Đổi người nhập? Em s�
 
 /* ---------- TRANG CHÍNH ---------- */
 var TILES = {
+  sc: { ic:'📣', ten:'Báo sự cố', mo:'Món ra trễ, khách phàn nàn, hết món…' },
   hd:   { ic:'📸', ten:'Gửi hóa đơn', mo:'Chọn nhiều ảnh, bấm gửi là xong', main:true },
   ds:   { ic:'🧾', ten:'Hóa đơn đã gửi', mo:'Kiểm tra, sửa, xác nhận' },
   quen: { ic:'⭐', ten:'Hóa đơn quen', mo:'Sữa chua, muối, chả nem… bấm là điền sẵn' },
@@ -760,7 +781,8 @@ function vaoHome(){
   var cn = (S.cn && S.cn.length) ? S.cn : (THEO_VAI[kd(S.vai)] || ['hd','dicho','td','huy']), ds = [];
   ['tn','kho','hd','td','dicho','huy','sapo','kiemchi','dodung'].forEach(function(c){ if (cn.indexOf(c)>=0) (CN_O[c]||[]).forEach(function(o){ if (ds.indexOf(o)<0) ds.push(o); }); });
   ds.splice(1, 0, 'db'); // đặt bàn: ai cũng thấy
-  if (ds.indexOf('be') < 0) ds.push('be'); // báo bể dụng cụ: ai cũng thấy
+  if (ds.indexOf('be') < 0) ds.push('be');
+  if (ds.indexOf('sc') < 0) ds.push('sc'); // báo sự cố: ai cũng thấy // báo bể dụng cụ: ai cũng thấy
   $('tiles').innerHTML = ds.map(function(k2, i){ var t = TILES[k2];
     return '<button class="tile'+(i===0?' main':'')+'" data-t="'+k2+'"><span class="ic">'+t.ic+'</span><b>'+t.ten+'</b><small>'+t.mo+'</small><span class="dot hide" id="dot-'+k2+'"></span></button>'; }).join('');
   [].forEach.call($('tiles').querySelectorAll('.tile'), function(b){ b.onclick = function(){ moTile(b.getAttribute('data-t')); }; });
@@ -809,8 +831,32 @@ function moTile(t){
   if (t==='kc') return moKC();
   if (t==='db') return moDB();
   if (t==='be') return moBe();
+  if (t==='sc') return moSC();
   if (t==='dodung') return moDodung();
 }
+
+/* ---------- 📣 SỰ CỐ HÔM NAY (01/12/2026) ---------- */
+var SC = { loai: 'tre', ds: null, ql: false };
+var SC_TEN = { tre:'⏱ Món ra trễ', phan:'😟 Khách phàn nàn', het:'📦 Hết món / thiếu hàng', khac:'✏️ Khác' };
+function moSC(){
+  show('sc');
+  $('scAi').textContent = '👤 ' + S.ten + ' · ' + (new Date().getHours() < 16 ? 'Ca 1' : 'Ca 2') + ' · giờ tự ghi khi gửi';
+  veSCLoai(); if (SC.ds) veSC(); taiSC();
+}
+function veSCLoai(){ [].forEach.call($('scLoai').querySelectorAll('button'), function(b){ b.classList.toggle('on', b.getAttribute('data-v') === SC.loai); b.onclick = function(){ SC.loai = b.getAttribute('data-v'); veSCLoai(); }; }); }
+function taiSC(){ api('nv_suco_ds', {}, 30000).then(function(j){ SC.ds = j.ds || []; SC.ql = !!j.ql; veSC(); }).catch(function(e){ $('scDs').innerHTML = '<p class="sub">Chưa tải được: '+esc(e.message)+'</p>'; }); }
+function veSC(){
+  var ds = SC.ds || [];
+  $('scDsLbl').textContent = SC.ql ? 'Sự cố cả quán hôm nay (' + ds.length + ')' : 'Em đã báo hôm nay';
+  $('scDs').innerHTML = ds.length ? ds.map(function(x){ return '<div class="scr"><b>'+esc(SC_TEN[x.loai]||x.loai)+'</b> · '+esc(x.gio)+' · '+esc(x.ca)+(SC.ql ? ' · '+esc(x.nguoi) : '')+'<br>'+esc(x.chuyen)+(x.xuly ? ' → '+esc(x.xuly) : '')+'</div>'; }).join('') : '<p class="sub">Chưa có sự cố nào hôm nay.</p>';
+}
+$('scGui').onclick = function(){
+  var chuyen = $('scChuyen').value.trim(), xuly = $('scXuly').value.trim();
+  if (!chuyen) { toast('Ghi chuyện gì đã xảy ra nhé'); $('scChuyen').focus(); return; }
+  var b = this, done = busy('Đang gửi…'); b.disabled = true;
+  api('nv_suco_luu', { loai: SC.loai, chuyen: chuyen, xuly: xuly }, 30000).then(function(j){ done(); b.disabled = false; $('scChuyen').value = ''; $('scXuly').value = ''; SC.ds = [j.sc].concat(SC.ds || []); veSC(); toast('Đã gửi báo cáo ✓ Cảm ơn em'); })
+    .catch(function(e){ done(); b.disabled = false; toast('Chưa gửi được: ' + e.message, 6000); });
+};
 function moDiCho(){
   var url = S.D && S.D.diCho; if (!url) { toast('Chưa tải xong, thử lại nhé'); return; }
   var f = document.createElement('div'); f.className='full';
