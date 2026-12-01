@@ -1123,3 +1123,32 @@ function sqQuenSauLuu_(nv, p, moi, dong, traLien) {
   } catch (e) { }
   return p.quenId ? String(p.quenId) : '';
 }
+
+/* ---------- 📣 Sự cố trong ngày (01/12/2026): nhân viên báo trong Sổ Quán, anh Đạt xem ở Điều hành (Tổng quan + Đánh giá tháng) ---------- */
+var SQ_SUCO = 'SQ_SuCo';
+var H_SQ_SUCO = ['ID', 'Ngày', 'Giờ', 'Ca', 'Người báo', 'Vai trò', 'Loại', 'Chuyện gì', 'Xử lý', 'Tạo lúc'];
+var SUCO_LOAI = { tre: 'Món ra trễ', phan: 'Khách phàn nàn', het: 'Hết món / thiếu hàng', khac: 'Khác' };
+function scTab_() { return sqTab_(SQ_SUCO, H_SQ_SUCO); }
+function scFmt_(x, f) { return x instanceof Date ? Utilities.formatDate(x, Session.getScriptTimeZone(), f) : String(x == null ? '' : x); }
+function scRows_(tu, den) {
+  var sh = scTab_(), n = sh.getLastRow(); if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, H_SQ_SUCO.length).getValues().map(function (r) {
+    return { id: String(r[0]), ngay: scFmt_(r[1], 'yyyy-MM-dd'), gio: scFmt_(r[2], 'HH:mm'), ca: String(r[3]), nguoi: String(r[4]), vai: String(r[5]), loai: String(r[6]), chuyen: String(r[7]), xuly: String(r[8]) };
+  }).filter(function (x) { return x.id && (!tu || x.ngay >= tu) && (!den || x.ngay <= den); });
+}
+function scLuu_(nv, p) {
+  var chuyen = chu_(p.chuyen, 500), xuly = chu_(p.xuly, 500), loai = SUCO_LOAI[p.loai] ? String(p.loai) : 'khac';
+  if (!chuyen) throw new Error('Ghi chuyện gì đã xảy ra nhé.');
+  var d = new Date(), gio = scFmt_(d, 'HH:mm');
+  var sc = { id: 'SC' + d.getTime().toString(36).toUpperCase(), ngay: scFmt_(d, 'yyyy-MM-dd'), gio: gio, ca: +gio.slice(0, 2) < 16 ? 'Ca 1' : 'Ca 2', nguoi: nv.ten, vai: nv.vai || '', loai: loai, chuyen: chuyen, xuly: xuly };
+  return khoa_(function () {
+    scTab_().appendRow([sc.id, "'" + sc.ngay, "'" + sc.gio, sc.ca, sc.nguoi, sc.vai, sc.loai, sc.chuyen, sc.xuly, scFmt_(d, 'yyyy-MM-dd HH:mm:ss')]);
+    return { sc: sc };
+  });
+}
+SQ_API.nv_suco_luu = function (p) { var nv = sqNV_(p.pin); return scLuu_(nv, p); };
+SQ_API.nv_suco_ds = function (p) {
+  var nv = sqNV_(p.pin), hn = scFmt_(new Date(), 'yyyy-MM-dd'), ql = /qu[aả]n l[yý]/i.test(nv.vai || '');
+  return { ds: scRows_(hn, hn).filter(function (x) { return ql || x.nguoi === nv.ten; }).reverse(), ql: ql };
+};
+SQ_API.chu_suco_ds = function (p) { sqChu_(p.pass); return { ds: scRows_(String(p.tu || ''), String(p.den || '')) }; };
