@@ -293,6 +293,7 @@ table.cmp tr.cur td{font-weight:700;color:var(--green)}
     <aside class="rail" aria-label="Danh sách nhân viên">
       <div><h3>Phục vụ &amp; quản lý</h3><div class="list" id="listPV"></div></div>
       <div><h3>Bếp</h3><div class="list" id="listBEP"></div></div>
+    <details class="hidden-list" id="xoaBox" hidden><summary>Đã xóa (<span id="xoaN">0</span>) – bấm để khôi phục</summary><div class="list" id="listXoa"></div></details>
       <div class="legend">
         <span><i class="dot" data-s="wait"></i>Chờ đối soát</span>
         <span><i class="dot" data-s="sent"></i>Đã gửi</span>
@@ -334,7 +335,8 @@ table.cmp tr.cur td{font-weight:700;color:var(--green)}
           </div>
         </div>
 
-        <div class="panel">
+        <div class="panel"><h3>Bạn đã nghỉ làm?</h3><p>Xóa <b class="pName">–</b> khỏi tháng này và các tháng sau. Các tháng trước vẫn giữ nguyên, và lần gửi file chấm công sau sẽ không thêm lại.</p><button type="button" class="btn" id="bXoaNV" style="background:#B11002;color:#fff">🚪 Xóa khỏi tháng này trở đi</button></div>
+<div class="panel">
           <h3>Điều chỉnh lương · <span class="pName">–</span></h3>
           <p>Sửa số ở đây, phiếu lương và thực nhận tự cập nhật.</p>
           <div id="editor"></div>
@@ -383,7 +385,7 @@ const S = { months:{}, staff:{}, cur:null, sel:null, edit:false };
 let db = null;
 const monthIds = () => Object.keys(S.months).sort();
 const M = () => S.months[S.cur];
-const staffOf = mid => Object.values(S.staff[mid] || {}).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+const staffAll = mid => Object.values(S.staff[mid] || {}); const staffOf = mid => Object.values(S.staff[mid] || {}).filter(p => !p.xoa).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 const P = () => (S.staff[S.cur] || {})[S.sel];
 function weekday(m, i){ return WDN[new Date(m.y, m.m - 1, i + 1).getDay()]; }
 function revOf(m, i){ const r = (m.revenue || []).find(x => x.d === i + 1); return r ? r.net : 0; }
@@ -476,7 +478,7 @@ function luuTong(){
     if (!db || db !== dbL) return;
     Object.keys(LDB.docs).filter(k => /^months\/\d{4}-\d{2}$/.test(k)).forEach(k => {
       const mid = k.slice(7), m = LDB.docs[k];
-      const list = Object.keys(LDB.docs).filter(x => x.indexOf('staff-' + mid + '/') === 0).map(x => Object.assign({_id: x.split('/')[1]}, LDB.docs[x]));
+      const list = Object.keys(LDB.docs).filter(x => x.indexOf('staff-' + mid + '/') === 0).map(x => Object.assign({_id: x.split('/')[1]}, LDB.docs[x])).filter(p => !p.xoa);
       if (!m || !m.ndays || !list.length) return;
       const ds = list.map(p => { const c = calc(m, p); return {id: p._id, ten: p.name || '', vt: p.pos || '', nhom: p.grp || '', an: !!p.hidden, gio: c.gio, nc: c.nc, lg: c.lg, le: Math.round(c.le || 0), cc: p.cc || 0, tn: p.tn || 0, dt: c.dt || 0, khac: p.khac || 0, qt: p.qt || 0, ung: p.ungTra || 0, hot: c.hot || 0, tong: c.tong, tt: p.status || 'wait'}; });
       const sum = {}; ['lg','le','cc','tn','dt','khac','qt','ung','hot','tong'].forEach(f => sum[f] = ds.reduce((a, x) => a + (x[f] || 0), 0));
@@ -750,8 +752,37 @@ function renderEditorTotals(){
   const u = document.getElementById('eUngCon'); if (u) u.textContent = vnd(c.ungCon);
   const d = document.getElementById('f-dt-auto'); if (d) d.value = dots(c.dt);
 }
-function renderSide(){
-  const p = P();
+
+// ---------- xóa nhân viên đã nghỉ (đánh dấu xoa, không xóa dữ liệu; chỉ từ tháng đang xem trở đi)
+function monthsFrom(){ return monthIds().filter(x => x >= S.cur); }
+function docsCuaBan(mid, p){ return staffAll(mid).filter(q => q._id === p._id || (q.sapo && p.sapo && q.sapo.toLowerCase() === p.sapo.toLowerCase())); }
+function datXoa(p, v){
+  const day = new Date().toISOString().slice(0, 10);
+  monthsFrom().forEach(mid => docsCuaBan(mid, p).forEach(q => {
+    if (v){ q.xoa = true; q.xoaLuc = day; } else { delete q.xoa; delete q.xoaLuc; }
+    const copy = Object.assign({}, q); delete copy._id; save('staff-' + mid + '/' + q._id, copy);
+  }));
+  pickDefault(); renderAll(); luuTong();
+  try { dirtyDrive = true; } catch(e){}
+}
+function xoaNV(){
+  const p = P(); if (!p) return; const lbl = S.months[S.cur].label;
+  if (!confirm('Xóa ' + p.name + ' khỏi tháng ' + lbl + ' và các tháng sau?\n\n• Từ tháng ' + lbl + ' trở đi không còn tên ' + p.name + ', tổng lương giảm theo.\n• Các tháng trước vẫn giữ nguyên.\n• Lần gửi file chấm công sau sẽ không thêm lại bạn này.\n• Xóa nhầm: mở mục “Đã xóa” bên trái để khôi phục.')) return;
+  datXoa(p, true); toast('Đã xóa ' + p.name + ' từ tháng ' + lbl + ' trở đi. Bấm “Lưu tổng vào Google Sheets” để cập nhật file BẢNG_LƯƠNG.');
+}
+function khoiPhucNV(id){
+  const p = (S.staff[S.cur] || {})[id]; if (!p) return;
+  datXoa(p, false); S.sel = id; renderAll(); toast('Đã khôi phục ' + p.name + '.');
+}
+function renderXoa(){
+  const box = document.getElementById('xoaBox'); if (!box) return;
+  const gone = staffAll(S.cur).filter(p => p.xoa);
+  box.hidden = !gone.length; document.getElementById('xoaN').textContent = gone.length;
+  document.getElementById('listXoa').innerHTML = gone.map(p => '<button class="who is-hidden" type="button" data-xid="' + esc(p._id) + '"><span class="who-t"><span class="nm">' + esc(p.name) + '</span><span class="role">' + esc(p.pos || '') + ' · bấm để khôi phục</span></span></button>').join('');
+  document.querySelectorAll('#listXoa [data-xid]').forEach(b => b.onclick = () => khoiPhucNV(b.dataset.xid));
+  const bt = document.getElementById('bXoaNV'); if (bt){ bt.disabled = !P(); bt.onclick = xoaNV; }
+}
+function renderSide(){ renderXoa(); const p = P();
   document.querySelectorAll('.pName').forEach(e => e.textContent = p ? p.name : '–');
   syncSide();
 }
@@ -766,7 +797,7 @@ function renderCompare(){
   const p = P(), box = document.getElementById('compare');
   if (!p){ box.innerHTML = ''; return; }
   const rows = monthIds().map(mid => {
-    const q = (S.staff[mid] || {})[p._id]; if (!q) return '';
+    const q = (S.staff[mid] || {})[p._id]; if (!q || q.xoa) return '';
     const c = calc(S.months[mid], q);
     return `<tr class="${mid === S.cur ? 'cur' : ''}"><td>${esc(S.months[mid].label)}</td><td>${c.nc}</td><td>${q.fixed ? '–' : num(c.gio, 1)}</td><td>${dots(c.hot)}</td><td>${dots(c.tong)}</td></tr>`;
   }).join('');
@@ -872,6 +903,7 @@ async function capNhatThang(mid, att, fr, msg){
   if (fr){ const rv = parseRevenueRows(await readSheet(fr)); if (rv.m === m.m && rv.y === m.y) m.revenue = rv.revenue; }
   const cur = staffOf(mid), all = {[`months/${mid}`]: m}; let order = cur.length, nMoi = 0, nCap = 0;
   att.groups.forEach(g => {
+    if (staffAll(mid).some(q => q.xoa && q.sapo && q.sapo.toLowerCase() === g.sapo.toLowerCase())) return;
     const old = cur.find(p => p.sapo && p.sapo.toLowerCase() === g.sapo.toLowerCase());
     const isBep = /bếp/i.test(g.pos);
     const prof = old ? Object.assign({}, old) : {name: g.sapo, pos: g.pos || (isBep ? 'Bếp' : 'Phục vụ'), grp: isBep ? 'BEP' : 'PV', order: order++, sapo: g.sapo,
@@ -902,6 +934,7 @@ async function createMonth(){
     if (fr){ const rv = parseRevenueRows(await readSheet(fr)); month.revenue = rv.revenue; }
     const docs = {}; let order = prev.length;
     att.groups.forEach(g => {
+      if (prevId && staffAll(prevId).some(q => q.xoa && q.sapo && q.sapo.toLowerCase() === g.sapo.toLowerCase())) return;
       const old = prev.find(p => p.sapo && p.sapo.toLowerCase() === g.sapo.toLowerCase());
       const isBep = /bếp/i.test(g.pos);
       const prof = old ? {...old} : {name: g.sapo, pos: g.pos || (isBep ? 'Bếp' : 'Phục vụ'), grp: isBep ? 'BEP' : 'PV', order: order++, sapo: g.sapo,
