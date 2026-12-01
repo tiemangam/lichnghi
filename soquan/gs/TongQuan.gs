@@ -250,3 +250,82 @@ function aiHoi_(p) {
   if (!tl) throw new Error('AI chưa trả lời được, thử lại nhé.');
   return { cau: cau, traLoi: tl.slice(0, 1500), conLai: AI_HOI_MAX - n - 1 };
 }
+
+/* =====================================================================
+ * 📊 ĐÁNH GIÁ THÁNG – Claude đọc số cả tháng (chu_dg_du_lieu), phân tích như chuyên gia F&B,
+ * viết báo cáo JSON rồi nạp vào app (chu_dg_luu, chia khúc vì ô Sheet ≤ 50.000 ký tự). Anh xem ở tab 📊 Đánh giá tháng.
+ * ===================================================================== */
+var DH_DG = 'DH_DanhGia', H_DH_DG = ['Tháng', 'Phần', 'JSON', 'Lưu lúc'];
+function sqTabDG_() { return sqTab_(DH_DG, H_DH_DG, function (sh) { sh.getRange('A:B').setNumberFormat('@'); sh.getRange('D:D').setNumberFormat('@'); }); }
+function sqDgDong_() {
+  var sh = sqTabDG_(), n = sh.getLastRow(); if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, 4).getValues().map(function (r, i) { return { row: i + 2, th: String(r[0]), phan: so_(r[1]), s: String(r[2] || ''), luc: String(r[3] || '') }; })
+    .filter(function (x) { return /^\d{4}-\d{2}$/.test(x.th); });
+}
+function sqDgDs_() {
+  var m = {};
+  sqDgDong_().forEach(function (x) { if (x.phan === 0) m[x.th] = { thang: x.th, luc: x.luc }; });
+  return { ds: Object.keys(m).sort().reverse().map(function (k) { return m[k]; }), yeu: sqJ_(PropertiesService.getScriptProperties().getProperty('DG_YEU'), {}) || {} };
+}
+function sqDgXem_(p) {
+  var th = plKiemThang_(p.thang), ds = sqDgDong_().filter(function (x) { return x.th === th; }).sort(function (a, b) { return a.phan - b.phan; });
+  if (!ds.length) return { thang: th, bc: null };
+  var bc = sqJ_(ds.map(function (x) { return x.s; }).join(''), null);
+  return { thang: th, bc: bc, luc: ds[0].luc };
+}
+function sqDgLuu_(p) {
+  var th = plKiemThang_(p.thang), phan = Math.round(so_(p.phan)), tong = Math.round(so_(p.tong)), s = String(p.s || '');
+  if (!(tong >= 1 && tong <= 60) || phan < 0 || phan >= tong) throw new Error('Phần báo cáo không hợp lệ.');
+  if (s.length > 45000) throw new Error('Khúc báo cáo quá dài.');
+  return khoa_(function () {
+    var sh = sqTabDG_(), luc = bayGio_();
+    if (phan === 0) sqDgDong_().filter(function (x) { return x.th === th; }).map(function (x) { return x.row; }).sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+    var row = sh.getLastRow() + 1;
+    sh.getRange(row, 1, 1, 4).setNumberFormat('@'); sh.getRange(row, 1, 1, 4).setValues([[th, String(phan), s, luc]]);
+    var xong = false;
+    if (phan === tong - 1) {
+      var ds = sqDgDong_().filter(function (x) { return x.th === th; }).sort(function (a, b) { return a.phan - b.phan; });
+      if (ds.length !== tong || !sqJ_(ds.map(function (x) { return x.s; }).join(''), null)) throw new Error('Báo cáo nạp chưa đủ / hỏng – nạp lại.');
+      var pr = PropertiesService.getScriptProperties(), yeu = sqJ_(pr.getProperty('DG_YEU'), {}) || {}; delete yeu[th]; pr.setProperty('DG_YEU', JSON.stringify(yeu));
+      xong = true;
+    }
+    return { ok: true, xong: xong };
+  });
+}
+function sqDgYeu_(p) {
+  var th = plKiemThang_(p.thang);
+  return khoa_(function () { var pr = PropertiesService.getScriptProperties(), yeu = sqJ_(pr.getProperty('DG_YEU'), {}) || {}; yeu[th] = bayGio_(); pr.setProperty('DG_YEU', JSON.stringify(yeu)); return { ok: true, yeu: yeu }; });
+}
+// số cả tháng (tháng này + tháng trước) cho Claude phân tích: món bán từng ngày, đơn/doanh thu từng ngày, kênh, định lượng, giá nhập, hủy hàng
+function sqDgDuLieu_(p) {
+  var th = plKiemThang_(p.thang), tr = plThangTruoc_(th), tu = tr + '-01', den = th + '-31';
+  var mon = {}, ngay = {};
+  mon[th] = {}; mon[tr] = {};
+  sqSapoRows_().forEach(function (x) {
+    if (x.ngay < tu || x.ngay > den) return;
+    var t = x.ngay.slice(0, 7), d = x.d, g = ngay[x.ngay] = ngay[x.ngay] || {};
+    if (x.loai === 'mon') {
+      g.mon = 1; g.giamMon = d.giam || 0;
+      (d.mon || []).forEach(function (m) { var k = khongDau_(m.ten); if (!k) return; var o = mon[t][k] = mon[t][k] || { ten: m.ten, dm: m.dm, sl: 0, tien: 0, ngay: {} };
+        o.sl += m.sl; o.tien += m.tien; o.ngay[x.ngay.slice(8)] = (o.ngay[x.ngay.slice(8)] || 0) + m.sl; });
+    } else if (x.loai === 'tq') { g.tq = d; }
+    else if (x.loai === 'tt') { g.tt = { tong: d.tong, don: d.don, kenh: d.kenh }; }
+  });
+  var monDs = function (t) { return Object.keys(mon[t]).map(function (k) { var o = mon[t][k]; o.sl = Math.round(o.sl * 100) / 100; return o; }).sort(function (a, b) { return b.tien - a.tien; }); };
+  var cd = sqKhoCD_(), cdDs = Object.keys(cd).map(function (k) { var o = cd[k]; return { ten: o.ten, nhom: o.nhom, quy: o.quy, dvg: o.dvg, hao: o.hao }; });
+  var g = sqTinhGia_(sqDongMua_()), gia = [], tu120 = congNgay_(th + '-01', -90);
+  Object.keys(g.theoMon).forEach(function (k) {
+    var ds = g.theoMon[k].filter(function (x) { return x.ngay >= tu120 && x.ngay <= den; }); if (!ds.length) return;
+    ds.sort(function (a, b) { return a.ngay < b.ngay ? -1 : 1; });
+    var trong = ds.filter(function (x) { return x.ngay.slice(0, 7) === th; }), cu = ds.filter(function (x) { return x.ngay.slice(0, 7) === tr; });
+    var tb = function (a) { var s = a.reduce(function (z, x) { return z + x.sl; }, 0); return s ? Math.round(a.reduce(function (z, x) { return z + x.gia * x.sl; }, 0) / s) : ''; };
+    var cuoi = ds[ds.length - 1];
+    gia.push({ ten: cuoi.ten, dv: cuoi.dv, gia: cuoi.gia, ngay: cuoi.ngay, tb: tb(trong), tbTruoc: tb(cu), sl: Math.round(trong.reduce(function (z, x) { return z + x.sl; }, 0) * 100) / 100, tien: trong.reduce(function (z, x) { return z + x.tien; }, 0), nhom: cuoi.nhom });
+  });
+  var huy = sqHuyRows_().filter(function (h) { return h.ngay >= tu && h.ngay <= den; }).map(function (h) { return { ngay: h.ngay, ca: h.ca, ten: h.ten, sl: h.sl, dv: h.dv, tien: h.tien, lyDo: h.lyDo, nguoi: h.nguoi }; });
+  var kq = { thang: th, truoc: tr, homNay: homNay_(), ngay: ngay, mon: monDs(th), monTruoc: monDs(tr), dl: sqDLRows_().filter(function (x) { return x.bat; }).map(function (x) { return { nvl: x.nvl, mon: x.mon, sl: x.sl, dv: x.dv }; }),
+    cd: cdDs, gia: gia, huy: huy };
+  try { kq.luong = { th: sqLuongTong_(th), tr: sqLuongTong_(tr) }; } catch (e) { }
+  try { kq.giaTang = sqGiaThayDoi_({ tu: th + '-01', den: den }); } catch (e) { }
+  return kq;
+}
