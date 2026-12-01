@@ -205,6 +205,18 @@ table.days .pair{display:flex;gap:3px;justify-content:center}
 table.days .pair input{max-width:52px}
 table.days input.tm{max-width:64px}
 table.days input.hm{width:100%;max-width:62px;border:1px solid var(--line);border-radius:6px;padding:3px 4px;font:inherit;font-size:11px;background:var(--gold-wash);text-align:right}
+table.days td.nd{cursor:pointer}table.days td.nd:hover{background:#FBEFD2}
+.ndov{position:fixed;inset:0;z-index:50;background:rgba(44,36,24,.45);display:flex;align-items:center;justify-content:center;padding:14px}
+.ndbox{background:#FFFCF5;border-radius:18px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(44,36,24,.3)}
+.ndbox h3{margin:0 0 8px;font-size:19px}.ndbox label.t{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
+.ndbox input.in{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:#fff}
+.ndbox .rad{display:flex;flex-direction:column;gap:6px}.ndbox .rad label{border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;cursor:pointer;font-size:14px}
+.ndbox .rad label.on{border-color:var(--green,#445803);background:#EBEED8;font-weight:700}
+.ndbox table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.ndbox th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;text-align:right;padding:4px;border-bottom:1.5px solid #445803;color:#445803}
+.ndbox td{padding:5px 4px;border-bottom:1px dashed var(--line);text-align:right}.ndbox th:first-child,.ndbox td:first-child{text-align:left}
+.ndbox .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ndbox .acts button{border:0;border-radius:10px;padding:8px 14px;font:700 14px inherit;cursor:pointer}
+.ndbox .b1{background:#445803;color:#fff}.ndbox .b2{background:#fff;color:#B11002;border:1.5px solid #B11002!important}.ndbox .b3{background:#fff;color:#6E604A;border:1.5px solid var(--line)!important}
+.ndbox .nt{font-size:12px;color:var(--muted);margin-top:6px}
 .lele{display:inline-block;margin-left:4px;background:var(--chili);color:var(--paper);border-radius:4px;padding:0 4px;font-size:9px;font-weight:700}
 .rv .lx{grid-column:1 / -1;border:1px dashed var(--line);background:transparent;border-radius:6px;font-size:10px;font-weight:700;color:var(--muted);cursor:pointer;padding:2px}
 .rv .lx[aria-pressed="true"]{background:var(--chili);border:1px solid var(--chili);color:var(--paper)}
@@ -401,6 +413,8 @@ function dtOf(m, p){
   const pct = rev >= DT_LIMIT ? 1 : 0.6;
   return {dt: Math.round(rev * pct / 100), pct, rev, note: `${String(pct).replace('.', ',')}% × doanh thu ${dots(rev)}đ (${rev >= DT_LIMIT ? 'từ 600tr trở lên: 1%' : 'dưới 600tr: 0,6%'})`};
 }
+// ngày nhân đôi: {d, label, mult, chi?:[id bạn]} – không có chi = cả quán
+function holCua(m, p, d){ return (m.holidays || []).filter(x => x.d === d && (!x.chi || !x.chi.length || (p && x.chi.includes(p._id)))); }
 function calc(m, p){
   const by = {};
   (p.shifts || []).forEach(s => (by[s.i] = by[s.i] || []).push(s));
@@ -416,11 +430,10 @@ function calc(m, p){
     const ov = p.hotOv && p.hotOv[i] != null ? Number(p.hotOv[i]) : null;
     const b = ov != null ? ov : auto;
     perDay[i] = {h, b, auto, ov: ov != null, kind: dayKind(l)};
-    const hd = hol.find(x => x.d === i + 1);
-    if (hd && (h > 0 || (p.fixed && anyPunch))){
+    if (h > 0 || (p.fixed && anyPunch)) holCua(m, p, i + 1).forEach(hd => {
       const amt = (p.fixed ? (p.base || 0) / 26 : h * (p.rate || 0)) * ((hd.mult || 2) - 1);
-      le += amt; leDays.push({d: i + 1, h, label: hd.label || 'Ngày lễ', mult: hd.mult || 2, amt});
-    }
+      le += amt; leDays.push({d: i + 1, h, label: hd.label || '', mult: hd.mult || 2, amt});
+    });
     if (b){ hot += b; hotDays++; }
   }
   gio = Math.round(gio * 100) / 100;
@@ -455,7 +468,27 @@ function saveMonth(m, mid = S.cur){ const copy = Object.assign({}, m); delete co
 function change(patch){ const p = P(); if (!p) return; Object.assign(p, patch); saveStaff(p); renderLight(); }
 
 // ---------- rendering
-function renderAll(){ renderTabs(); renderTotals(); renderList(); renderSlip(); renderSide(); renderEditor(); renderCompare(); renderRevenue(); renderDriveInfo(); }
+// 📊 Tổng bảng lương từng tháng → lưu doc tong/YYYY-MM để P&L, Ngân hàng (Điều hành) dùng số thật
+let tongT = null; const tongDa = {};
+function luuTong(){
+  clearTimeout(tongT);
+  tongT = setTimeout(() => {
+    if (!db || db !== dbL) return;
+    Object.keys(LDB.docs).filter(k => /^months\/\d{4}-\d{2}$/.test(k)).forEach(k => {
+      const mid = k.slice(7), m = LDB.docs[k];
+      const list = Object.keys(LDB.docs).filter(x => x.indexOf('staff-' + mid + '/') === 0).map(x => Object.assign({_id: x.split('/')[1]}, LDB.docs[x]));
+      if (!m || !m.ndays || !list.length) return;
+      const ds = list.map(p => { const c = calc(m, p); return {id: p._id, ten: p.name || '', vt: p.pos || '', nhom: p.grp || '', an: !!p.hidden, gio: c.gio, nc: c.nc, lg: c.lg, le: Math.round(c.le || 0), cc: p.cc || 0, tn: p.tn || 0, dt: c.dt || 0, khac: p.khac || 0, qt: p.qt || 0, ung: p.ungTra || 0, hot: c.hot || 0, tong: c.tong, tt: p.status || 'wait'}; });
+      const sum = {}; ['lg','le','cc','tn','dt','khac','qt','ung','hot','tong'].forEach(f => sum[f] = ds.reduce((a, x) => a + (x[f] || 0), 0));
+      const body = {thang: mid, ds, sum, gross: sum.tong + sum.ung, nd: (m.holidays || []).map(h => ({d: h.d, label: h.label || '', mult: h.mult || 2, chi: (h.chi || []).length}))};
+      const js = JSON.stringify(body); if (tongDa[mid] === js) return;
+      const cu = LDB.docs['tong/' + mid]; if (cu) { const c2 = Object.assign({}, cu); delete c2.luc; if (JSON.stringify(c2) === js) { tongDa[mid] = js; return; } }
+      tongDa[mid] = js; body.luc = new Date().toISOString();
+      apiL('chu_luong_luu', {path: 'tong/' + mid, body}).then(() => { LDB.docs['tong/' + mid] = body; }).catch(() => { delete tongDa[mid]; });
+    });
+  }, 2500);
+}
+function renderAll(){ luuTong(); renderTabs(); renderTotals(); renderList(); renderSlip(); renderSide(); renderEditor(); renderCompare(); renderRevenue(); renderDriveInfo(); }
 function resetShot(){ document.getElementById('shotPanel').hidden = true; document.getElementById('toast').textContent = ''; }
 function renderLight(){ renderTotals(); renderList(); renderSlip(); renderEditorTotals(); renderCompare(); }
 
@@ -508,8 +541,8 @@ function shiftTable(m, p, c){
   for (let i = 0; i < m.ndays; i++){
     const l = c.by[i] || [], wd = weekday(m, i), sun = wd === 'Chủ nhật';
     const pd = c.perDay[i];
-    const lab = `<td class="d">${String(i + 1).padStart(2,'0')}/${String(m.m).padStart(2,'0')}<span>${wdShort(wd)}</span>${(m.holidays || []).some(x => x.d === i + 1) ? '<span class="lele">x2</span>' : ''}</td>`;
-    const isHol = (m.holidays || []).some(x => x.d === i + 1);
+    const hd1 = holCua(m, p, i + 1)[0];
+    const lab = `<td class="d${S.edit ? '' : ' nd'}" data-nd="${i + 1}" title="Bấm để đặt thưởng nhân đôi ngày này">${String(i + 1).padStart(2,'0')}/${String(m.m).padStart(2,'0')}<span>${wdShort(wd)}</span>${hd1 ? '<span class="lele">x' + (hd1.mult || 2) + '</span>' : ''}</td>`;
     const hb = S.edit
       ? `<td class="hb"><input class="hm" id="h-${i}" data-i="${i}" inputmode="numeric" value="${pd.ov ? dots(pd.b) : ''}" placeholder="${pd.auto ? dots(pd.auto) : '0'}" aria-label="Thưởng nóng ngày ${i + 1}"></td>`
       : `<td class="hb ${pd.b ? '' : 'z'}">${pd.b ? '+' + dots(pd.b / 1000) + 'k' : (revOf(m, i) ? '–' : '')}${pd.ov ? '✎' : ''}</td>`;
@@ -536,14 +569,15 @@ function shiftTable(m, p, c){
   return `<table class="days ${S.edit ? 'edit' : ''}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>
     <tfoot><tr><td class="d" colspan="3">Tổng giờ trong tháng</td><td class="h">${num(c.gio)}</td><td class="hb">${c.hot ? dots(c.hot / 1000) + 'k' : ''}</td></tr></tfoot></table>
     ${anyFix ? `<div class="fn"><i>★</i> Ca quên chấm công, quán đã điền bù: quên giờ ra tính giờ chuẩn −30 phút, quên giờ vào tính giờ chuẩn +30 phút.</div>` : ''}
-    ${anyEdit ? `<div class="fn"><i>✎</i> Giờ đã được quán chỉnh lại.</div>` : ''}`;
+    ${anyEdit ? `<div class="fn"><i>✎</i> Giờ đã được quán chỉnh lại.</div>` : ''}
+    ${S.edit ? '' : `<div class="fn" data-html2canvas-ignore><i>⭐</i> Bấm vào ngày để đặt <b>thưởng nhân đôi</b> (cho bạn này hoặc cả quán).</div>`}`;
 }
 function payRows(p, c){
   const r = (l, v, sub, cls='') => `<div class="l">${l}${sub ? `<em>${esc(sub)}</em>` : ''}</div><div class="v ${cls}">${v}</div>`;
   let h = p.fixed ? r('Lương cứng', vnd(c.lg), `${dots(p.base)}đ ÷ 26 ngày × ${c.nc} ngày công`)
                   : r('Lương theo giờ', vnd(c.lg), `${num(c.gio)} giờ × ${vnd(p.rate)}/giờ`);
   c.leDays.forEach(x => {
-    h += r(`Thưởng ${esc(x.label)} – x${x.mult} lương ngày`, vnd(Math.round(x.amt)),
+    h += r(`⭐ Thưởng nhân đôi${x.mult > 2 ? ' (x' + x.mult + ')' : ''} · ${String(x.d).padStart(2,'0')}/${String(M().m).padStart(2,'0')}${x.label ? ' ' + esc(x.label) : ''}`, vnd(Math.round(x.amt)),
       p.fixed ? `Thêm ${x.mult - 1} ngày lương ${dots((p.base || 0) / 26)}đ (ngày ${String(x.d).padStart(2,'0')})` : `Ngày ${String(x.d).padStart(2,'0')}: ${num(x.h)} giờ × ${vnd(p.rate)}${x.mult > 2 ? ' × ' + (x.mult - 1) : ''}`);
   });
   if (p.cc) h += r('Chuyên cần', vnd(p.cc));
@@ -556,6 +590,49 @@ function payRows(p, c){
   h += r('Trừ ứng tháng này', p.ungTra ? '−' + vnd(p.ungTra) : '0đ', p.ungTon ? `Đang ứng ${vnd(p.ungTon)}` : '', p.ungTra ? 'neg' : '');
   h += `<div class="l tot">THỰC NHẬN</div><div class="v tot">${vnd(c.tong)}</div>`;
   return h;
+}
+// ⭐ Thưởng nhân đôi: bấm 1 ngày trong bảng chấm công → chỉ bạn này hoặc cả quán (bạn nào có làm ngày đó)
+function ndMo(d){
+  const m = M(), p = P(); if (!m || !p) return;
+  const hs = m.holidays || [], cu = holCua(m, p, d)[0], ca = hs.find(x => x.d === d && !(x.chi && x.chi.length));
+  let che = cu ? (cu.chi && cu.chi.length ? 'mot' : 'all') : 'all';
+  const wd = wdShort(weekday(m, d - 1)), nn = String(d).padStart(2,'0') + '/' + String(m.m).padStart(2,'0');
+  const ov = document.createElement('div'); ov.className = 'ndov';
+  const lam = q => { const c = calc(m, q), pd = c.perDay[d - 1], l = c.by[d - 1] || []; return (pd && pd.h > 0) || (q.fixed && l.some(s => s.vin || s.vout)) ? {h: pd.h, don: q.fixed ? (q.base || 0) / 26 : q.rate || 0, fixed: q.fixed} : null; };
+  const ve = () => {
+    const mult = +(ov.querySelector('#ndMult') || {}).value || (cu && cu.mult) || 2, lyDo = ov.querySelector('#ndLy') ? ov.querySelector('#ndLy').value : (cu && cu.label) || '';
+    const ds = (che === 'all' ? staffOf(S.cur) : [p]).map(q => ({q, x: lam(q)})).filter(o => o.x);
+    const tong = ds.reduce((a, o) => a + Math.round((o.x.fixed ? o.x.don : o.x.h * o.x.don) * (mult - 1)), 0);
+    ov.innerHTML = `<div class="ndbox"><h3>⭐ Thưởng nhân đôi · ${wd} ${nn}</h3>
+      <label class="t">Lý do / ngày gì</label><input class="in" id="ndLy" placeholder="vd: Sinh nhật quán, Lễ 2/9…" value="${esc(lyDo)}">
+      <label class="t">Mức</label><select id="ndMult" class="in" style="width:auto"><option value="2"${mult === 2 ? ' selected' : ''}>x2 – thêm 1 lần lương ngày đó</option><option value="3"${mult === 3 ? ' selected' : ''}>x3 – thêm 2 lần lương ngày đó</option></select>
+      <label class="t">Áp dụng cho</label><div class="rad"><label class="${che === 'mot' ? 'on' : ''}"><input type="radio" name="ndChe" value="mot"${che === 'mot' ? ' checked' : ''}> Chỉ ${esc(p.name)}</label><label class="${che === 'all' ? 'on' : ''}"><input type="radio" name="ndChe" value="all"${che === 'all' ? ' checked' : ''}> Tất cả nhân viên có làm ngày ${nn}</label></div>
+      <table><tr><th>Nhân viên</th><th>Giờ</th><th>Lương/giờ</th><th>Thưởng thêm</th></tr>${ds.length ? ds.map(o => `<tr><td>${esc(o.q.name)}</td><td>${o.x.fixed ? 'lương cứng' : num(o.x.h)}</td><td>${o.x.fixed ? dots(Math.round(o.x.don)) + '/ngày' : dots(o.x.don)}</td><td><b>${dots(Math.round((o.x.fixed ? o.x.don : o.x.h * o.x.don) * (mult - 1)))}</b></td></tr>`).join('') + (ds.length > 1 ? `<tr><td colspan="3"><b>${ds.length} bạn có làm ngày này</b></td><td><b>${dots(tong)}</b></td></tr>` : '') : `<tr><td colspan="4" style="text-align:center;color:var(--muted)">${che === 'all' ? 'Chưa ai có giờ làm ngày này' : esc(p.name) + ' không làm ngày này'}</td></tr>`}</table>
+      <div class="nt">Thưởng thêm = giờ làm ngày đó × lương/giờ${mult > 2 ? ' × ' + (mult - 1) : ''} (bạn lương cứng: lương ÷ 26). Bạn nghỉ ngày đó thì không có.</div>
+      <div class="acts"><button class="b1" id="ndLuu">💾 ${che === 'all' ? 'Lưu cho tất cả' : 'Lưu cho ' + esc(p.name)}</button>${cu || ca ? `<button class="b2" id="ndBo">${cu && cu.chi && cu.chi.length ? 'Bỏ nhân đôi cho ' + esc(p.name) : 'Bỏ nhân đôi ngày này (cả quán)'}</button>` : ''}<button class="b3" id="ndDong">Đóng</button></div></div>`;
+    ov.querySelectorAll('input[name=ndChe]').forEach(r => r.onchange = () => { che = r.value; ve(); });
+    ov.querySelector('#ndMult').onchange = ve;
+    ov.querySelector('#ndDong').onclick = () => ov.remove();
+    ov.querySelector('#ndLuu').onclick = () => {
+      const label = ov.querySelector('#ndLy').value.trim().slice(0, 40), mu = +ov.querySelector('#ndMult').value || 2;
+      let h2 = (m.holidays || []).slice();
+      if (che === 'all') { h2 = h2.filter(x => x.d !== d); h2.push({d, label, mult: mu}); }
+      else {
+        h2 = h2.filter(x => !(x.d === d && !(x.chi && x.chi.length))).map(x => x.d === d && x.chi ? Object.assign({}, x, {chi: x.chi.filter(id => id !== p._id)}) : x).filter(x => !x.chi || x.chi.length);
+        const same = h2.find(x => x.d === d && x.chi && x.label === label && (x.mult || 2) === mu);
+        if (same) same.chi = same.chi.concat([p._id]); else h2.push({d, label, mult: mu, chi: [p._id]});
+      }
+      m.holidays = h2.sort((a, b) => a.d - b.d); saveMonth(m); ov.remove(); renderAll(); toast('Đã lưu thưởng nhân đôi ngày ' + nn);
+    };
+    const bo = ov.querySelector('#ndBo'); if (bo) bo.onclick = () => {
+      let h2 = (m.holidays || []).slice();
+      if (cu && cu.chi && cu.chi.length) h2 = h2.map(x => x.d === d && x.chi ? Object.assign({}, x, {chi: x.chi.filter(id => id !== p._id)}) : x).filter(x => !x.chi || x.chi.length);
+      else h2 = h2.filter(x => !(x.d === d && !(x.chi && x.chi.length)));
+      m.holidays = h2; saveMonth(m); ov.remove(); renderAll(); toast('Đã bỏ nhân đôi ngày ' + nn);
+    };
+  };
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov); ve();
 }
 function renderSlip(){
   const m = M(), p = P(), el = document.getElementById('slip');
@@ -592,6 +669,7 @@ function renderSlip(){
     el.querySelectorAll('input.tm').forEach(inp => { inp.addEventListener('change', onTime); inp.addEventListener('focus', () => inp.select()); });
     el.querySelectorAll('input.hm').forEach(inp => { inp.addEventListener('change', onHot); inp.addEventListener('focus', () => inp.select()); });
   }
+  else el.querySelectorAll('td.nd').forEach(td => td.onclick = () => ndMo(+td.dataset.nd));
   if (act){ const a = document.getElementById(act); if (a) a.focus(); }
   const t = document.getElementById('bEditTime'); t.setAttribute('aria-pressed', S.edit);
   t.textContent = S.edit ? '✓ Xong sửa giờ' : '✎ Sửa giờ & thưởng nóng';
@@ -709,7 +787,7 @@ function renderRevenue(){
   const act = document.activeElement && grid.contains(document.activeElement) ? document.activeElement.id : null;
   grid.innerHTML = Array.from({length: m.ndays}, (_, i) => {
     const v = revOf(m, i); let t = 0; for (let j = r.t.length - 1; j >= 0; j--) if (v >= r.t[j]){ t = j + 1; break; }
-    return `<label class="rv"><b>${String(i + 1).padStart(2,'0')}<small>${wdShort(weekday(m, i))}</small></b><input id="rv-${i}" data-i="${i}" inputmode="numeric" value="${v ? dots(v) : ''}" placeholder="0"><i class="t${t}">${t ? 'Mốc ' + k(r.t[t - 1]) : 'Dưới mốc'}</i><button type="button" class="lx" data-d="${i + 1}" aria-pressed="${(m.holidays || []).some(x => x.d === i + 1)}">${(m.holidays || []).some(x => x.d === i + 1) ? 'Ngày lễ · lương x2' : '+ Đặt ngày lễ x2'}</button></label>`;
+    return `<label class="rv"><b>${String(i + 1).padStart(2,'0')}<small>${wdShort(weekday(m, i))}</small></b><input id="rv-${i}" data-i="${i}" inputmode="numeric" value="${v ? dots(v) : ''}" placeholder="0"><i class="t${t}">${t ? 'Mốc ' + k(r.t[t - 1]) : 'Dưới mốc'}</i><button type="button" class="lx" data-d="${i + 1}" aria-pressed="${(m.holidays || []).some(x => x.d === i + 1 && !(x.chi && x.chi.length))}">${(m.holidays || []).some(x => x.d === i + 1 && !(x.chi && x.chi.length)) ? 'Nhân đôi cả quán' : '+ Nhân đôi cả quán'}</button></label>`;
   }).join('');
   grid.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
     const i = +inp.dataset.i, n = parseMoney(inp.value);
@@ -718,8 +796,8 @@ function renderRevenue(){
   }));
   grid.querySelectorAll('.lx').forEach(b => b.onclick = e => {
     e.preventDefault();
-    const d = +b.dataset.d, hs = (m.holidays || []).slice(), ix = hs.findIndex(x => x.d === d);
-    if (ix >= 0) hs.splice(ix, 1); else hs.push({d, label: `Lễ ${d}/${m.m}`, mult: 2});
+    const d = +b.dataset.d, hs = (m.holidays || []).slice(), ix = hs.findIndex(x => x.d === d && !(x.chi && x.chi.length));
+    if (ix >= 0) hs.splice(ix, 1); else hs.push({d, label: '', mult: 2});
     m.holidays = hs.sort((a, b) => a.d - b.d); saveMonth(m); renderRevenue(); renderLight();
   });
   if (act){ const a = document.getElementById(act); if (a) a.focus(); }
@@ -961,7 +1039,7 @@ function buildLuong(mid){
   const rf = R() + 1;
   for (let i = 0; i < m.ndays; i++){
     a = row(); a[1] = `'${String(i + 1).padStart(2,'0')}/${String(m.m).padStart(2,'0')}`; a[2] = wdShort(weekday(m, i)); a[3] = revOf(m, i) || 0;
-    const h = (m.holidays || []).find(x => x.d === i + 1); a[4] = h ? `${h.label} · lương x${h.mult || 2}` : null;
+    const hs2 = (m.holidays || []).filter(x => x.d === i + 1); a[4] = hs2.length ? hs2.map(h => `${h.label || 'Nhân đôi'} · lương x${h.mult || 2}${h.chi && h.chi.length ? ' (' + h.chi.length + ' bạn)' : ''}`).join('; ') : null;
   }
   const rl = R(); marks.revFirst = rf; marks.revLast = rl;
   V[marks.kpiV - 1][1] = `=N${tr}`; V[marks.kpiV - 1][5] = `=O${tr}`; V[marks.kpiV - 1][9] = `=P${tr}`; V[marks.kpiV - 1][13] = `=S${tr}`; V[marks.kpiV - 1][17] = `=SUM(D${rf}:D${rl})`;
