@@ -4078,7 +4078,7 @@ function batDau(){
   setTimeout(function(){ qlKey().then(function(){ qlPoll(1); }); }, 1500); setInterval(qlPoll, 45000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) qlPoll(); });
   moTab(TAB); if (TAB!=='db') setTimeout(function(){ api('chu_db_ds', {}).then(function(j){ if (!DQ.don) { DQ.don = j; dqDem(); } }).catch(function(){}); }, 3000); if (TAB!=='tm') taiTM(); if (TAB!=='cp') taiCP(); if (TAB!=='tong') taiTQ(); if (TAB!=='kho') setTimeout(function(){ if (!KH.data) taiKH(); }, 1500); setTimeout(taiSPO, 2200); if (TAB!=='huy') setTimeout(function(){ if (!H.data) api('chu_huy', hRange()).then(function(j){ H.data = j; $('nHuy').textContent = j.bangGia.filter(function(x){ return x.gia===''; }).length; $('nHuy').classList.toggle('hide', !+$('nHuy').textContent); }).catch(function(){}); }, 900);
 }
-if (PASS) batDau(); else dangNhap();
+/* (khởi động chuyển xuống cuối file – sau khi mọi biến như DG đã khai báo) */
 /* ================= 📊 ĐÁNH GIÁ THÁNG – Claude viết báo cáo (JSON), app vẽ ra 8 trang con + tải Excel ================= */
 var DG = { th: thangKe(homNay().slice(0,7), -1), data: null, ds: null, trang: ls.get('gam_dg_trang') || '', loc: '', q: '', monChon: null, nhom: '' };
 function taiDG(){
@@ -4236,6 +4236,9 @@ function dgExcel(bc){
   });
   XLSX.writeFile(wb, 'Gam-danh-gia-thang-' + bc.thang.slice(5) + '-' + bc.thang.slice(0, 4) + '.xlsx');
 }
+
+/* ===== KHỞI ĐỘNG ===== */
+if (PASS) batDau(); else dangNhap();
 
 })();
 </script>
