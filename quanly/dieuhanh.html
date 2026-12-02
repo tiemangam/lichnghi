@@ -3974,6 +3974,11 @@ function thQChips(F){
   var chon = {}; F.qs.forEach(function(q){ chon[q.id] = 1; });
   return '<div><div class="sub" style="margin:2px 0 6px">Bấm để tích, tích nhiều cái cũng được – mỗi cái thành 1 hóa đơn riêng</div><div class="pllc">' + PL_QUEN.map(function(q){ return '<button data-qc="'+esc(q.id)+'"'+(chon[q.id]?' class="on"':'')+'>'+(chon[q.id]?'✓ ':'')+esc((q.icon||'📦')+' '+q.ten)+'</button>'; }).join('') + '</div></div>';
 }
+function thQNhanh(){
+  if (!PL_QUEN) return '<div class="sub">Đang tải hóa đơn quen…</div>';
+  if (!PL_QUEN.length) return '<div class="sub">Chưa có – nhập hóa đơn rồi tick "Lưu làm hóa đơn quen" ở dưới.</div>';
+  return '<div class="pllc">' + PL_QUEN.map(function(q){ return '<button data-qn="'+esc(q.id)+'">'+esc((q.icon||'📦')+' '+q.ten)+'</button>'; }).join('') + '</div>';
+}
 function thQTong(Q){ return Q.dong.reduce(function(s, d){ return s + (+pSo(d.tien) || 0); }, 0); }
 function thQBlocks(F){
   if (!F.qs.length) return '<p class="sub" style="margin-top:10px">Tích vào hóa đơn quen ở trên – số lượng, giá điền sẵn theo lần trước, sửa được ngay.</p>';
@@ -4035,6 +4040,7 @@ function moThemHD(o){
   var ve = function(){
     var h = '<button class="x">‹ Đóng</button><h2 style="margin-top:10px;font-size:22px;color:var(--xanh)">＋ Thêm hóa đơn <small style="font:600 13px var(--B);color:var(--muc2)">· anh Đạt</small></h2>' +
       '<div class="plf"><span>Ngày</span><input type="date" id="thNgay" value="'+F.ngay+'" max="'+homNay()+'">' +
+      (F.k !== 'quen' ? '<span>⭐ Hóa đơn quen</span><div>' + thQNhanh() + '<div class="sub" style="margin-top:2px">bấm 1 cái là điền sẵn món, SL, giá – chỉ cần chọn ngày rồi Lưu</div></div>' : '') +
       '<span>Loại chi</span><div class="pllc">'+PL_LC.map(function(x){ return '<button data-lc="'+x[0]+'"'+(F.k===x[0]?' class="on"':'')+'>'+x[1]+' '+x[2]+'</button>'; }).join('')+'</div>';
     if (F.k === 'quen') h += '<span>Hóa đơn quen</span>' + thQChips(F);
     if (F.k === 'cd') h += '<span>Khoản</span><select id="thKhoan"><option value="">– chọn khoản –</option></select>';
@@ -4058,6 +4064,9 @@ function moThemHD(o){
       ve(); }; });
     var q = noi.querySelector('#thQuen'); if (q) q.onchange = function(){ doc(); var x = (PL_QUEN||[]).filter(function(z){ return z.id === q.value; })[0]; F.quenId = q.value; if (x) { F.moi = x.moi || x.ten; F.dong = x.mon.map(function(d){ return { ten: d.ten, sl: d.sl, dv: d.dv, gia: d.gia, tien: d.sl!==''&&d.gia!=='' ? Math.round(d.sl*d.gia) : '' }; }); } ve(); };
     thQBind(noi, F, doc, ve);
+    [].forEach.call(noi.querySelectorAll('[data-qn]'), function(b){ b.onclick = function(){ doc(); var x = (PL_QUEN || []).filter(function(z){ return z.id === b.getAttribute('data-qn'); })[0]; if (!x) return;
+      F.k = 'quen'; if (!F.qs.some(function(z){ return z.id === x.id; })) F.qs.push({ id: x.id, ten: x.ten, icon: x.icon || '📦', moi: x.moi || x.ten, dong: (x.mon || []).map(function(d){ return { ten: d.ten, sl: d.sl, dv: d.dv, gia: d.gia, tien: d.sl !== '' && d.gia !== '' ? Math.round(d.sl * d.gia) : '' }; }) });
+      ve(); }; });
     var kh = noi.querySelector('#thKhoan'); if (kh) layCD(F.ngay.slice(0,7)).then(function(ds){ kh.innerHTML = '<option value="">– chọn khoản –</option>' + ds.map(function(c){ return '<option value="'+esc(c.id)+'"'+(F.khoan===c.id?' selected':'')+'>'+esc((c.icon||'')+' '+c.ten)+'</option>'; }).join('') + '<option value=""'+(F.khoan===''?'':'')+'>Khoản khác (không có trong bảng)</option>';
       kh.onchange = function(){ F.khoan = kh.value; var c = ds.filter(function(z){ return z.id === kh.value; })[0]; var t = noi.querySelector('#thTen'); if (c && t && !t.value.trim()) { t.value = c.ten + ' ' + pThang(F.ngay.slice(0,7)); } }; }).catch(function(){});
     var lqc = noi.querySelector('#thLq'); if (lqc) lqc.onchange = function(){ doc(); F.lq = lqc.checked; if (F.lq && !F.lqTen) F.lqTen = (F.moi || F.ten || '').trim(); ve(); };
@@ -4084,6 +4093,7 @@ function moThemHD(o){
       api('chu_cp_them', p).then(function(r){ toast('Đã lưu hóa đơn ' + tien(r.tong) + (r.quenId ? ' + hóa đơn quen' : '') + ' ✓'); if (r.quenId) PL_QUEN = null; ov.remove(); plSauLuu(); })
         .catch(function(e){ b.disabled = false; b.textContent = '💾 Lưu hóa đơn'; toast(e.message); }); };
   };
+  if (!PL_QUEN) api('chu_quen_ds').then(function(j){ PL_QUEN = j.ds; if (document.body.contains(ov)) ve(); }).catch(function(){});
   ve();
 }
 
