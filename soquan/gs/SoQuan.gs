@@ -185,6 +185,7 @@ var SQ_API = {
   chu_pl_cd: function (p) { sqChu_(p.pass); return plCDXem_(p); },
   chu_pl_cd_luu: function (p) { sqChu_(p.pass); return plCDLuu_(p); },
   chu_pl_that: function (p) { sqChu_(p.pass); return plThatLuu_(p); },
+  chu_thue_luu: function (p) { sqChu_(p.pass); return plThueLuu_(p); },
   chu_pl_dt_nhap: function (p) { sqChu_(p.pass); return plDTNhap_(p); },
   chu_cp_them: function (p) { sqChu_(p.pass); return plThem_(p); },
   chu_cp_xoa: function (p) { sqChu_(p.pass); return plXoa_(p); },

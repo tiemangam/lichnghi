@@ -39,6 +39,58 @@ function plSoNgay_(th) { var p = th.split('-'); return new Date(Date.UTC(+p[0], 
 function plThangTruoc_(th) { var y = +th.slice(0, 4), m = +th.slice(5, 7); return m === 1 ? (y - 1) + '-12' : y + '-' + ('0' + (m - 1)).slice(-2); }
 function plKiemThang_(s) { if (!/^\d{4}-\d{2}$/.test(String(s || ''))) throw new Error('Tháng không hợp lệ.'); return String(s); }
 
+/* ---------- 🧾 Thuế theo Sapo Invoice (03/12/2026): anh nhập "Giá trị hóa đơn" tháng → thuế GTGT + TNCN thành 1 dòng chi P&L ---------- */
+var PL_THUE = 'PL_Thue', H_PL_THUE = ['Tháng', 'Giá trị hóa đơn', 'GTGT %', 'TNCN %', 'Lúc'];
+var PL_THUE_TL = { gtgt: 3, tncn: 1.5 };   // hộ kinh doanh ăn uống
+function plThueTL_() {
+  var o = sqJ_(PropertiesService.getScriptProperties().getProperty('THUE_TL'), null);
+  return o && isFinite(o.gtgt) && isFinite(o.tncn) ? { gtgt: +o.gtgt, tncn: +o.tncn } : { gtgt: PL_THUE_TL.gtgt, tncn: PL_THUE_TL.tncn };
+}
+function plTabThue_() { return sqTab_(PL_THUE, H_PL_THUE, function (sh) { sh.getRange('A:A').setNumberFormat('@'); }); }
+function plThueRows_() {
+  var sh = plTabThue_(), n = sh.getLastRow(), m = {};
+  if (n < 2) return m;
+  sh.getRange(2, 1, n - 1, 5).getValues().forEach(function (r, i) {
+    var th = String(r[0]).trim(); if (r[0] instanceof Date) th = Utilities.formatDate(r[0], TZ, 'yyyy-MM');
+    if (!/^\d{4}-\d{2}$/.test(th) || r[1] === '' || r[1] === null) return;
+    m[th] = { hd: Math.round(so_(r[1])), gtgt: r[2] === '' ? PL_THUE_TL.gtgt : +r[2], tncn: r[3] === '' ? PL_THUE_TL.tncn : +r[3], luc: String(r[4] || ''), row: i + 2 };
+  });
+  return m;
+}
+// tiền thuế 1 tháng: số thật (đã nhập) hoặc ước = TB tối đa 3 tháng trước gần nhất đã nhập × tỷ lệ (không có tháng trước → 0, "chưa nhập")
+function plThueThang_(rows, th) {
+  var x = rows[th], tl = plThueTL_();
+  if (x) { var pt = x.gtgt + x.tncn; return { th: th, nhap: true, hd: x.hd, gtgt: x.gtgt, tncn: x.tncn, thue: Math.round(x.hd * pt / 100), tGtgt: Math.round(x.hd * x.gtgt / 100), tTncn: Math.round(x.hd * x.tncn / 100), luc: x.luc }; }
+  var ks = Object.keys(rows).filter(function (k) { return k < th; }).sort().slice(-3);   // chỉ ước từ các tháng TRƯỚC đã nhập
+  var tb = ks.length ? ks.reduce(function (s, k) { return s + rows[k].hd; }, 0) / ks.length : 0;
+  return { th: th, nhap: false, hd: null, hdUoc: Math.round(tb), gtgt: tl.gtgt, tncn: tl.tncn, thue: Math.round(tb * (tl.gtgt + tl.tncn) / 100), uocTu: ks };
+}
+// quý chứa tháng th: 3 tháng, đã nhập / ước, hạn nộp = ngày cuối tháng đầu quý sau
+function plThueQuy_(rows, th) {
+  var y = +th.slice(0, 4), q = Math.floor((+th.slice(5, 7) - 1) / 3) + 1, ds = [], co = 0, uoc = 0;
+  for (var i = 1; i <= 3; i++) { var t = y + '-' + ('0' + ((q - 1) * 3 + i)).slice(-2), x = plThueThang_(rows, t); ds.push(x); if (x.nhap) co += x.thue; uoc += x.thue; }
+  var hy = q === 4 ? y + 1 : y, hm = q === 4 ? 1 : q * 3 + 1, han = hy + '-' + ('0' + hm).slice(-2) + '-' + ('0' + plSoNgay_(hy + '-' + ('0' + hm).slice(-2))).slice(-2);
+  return { nam: y, q: q, han: han, ds: ds, co: co, uoc: uoc, tl: plThueTL_() };
+}
+function plThueLuu_(p) {
+  var th = plKiemThang_(p.thang), xoa = p.hd === '' || p.hd === null || p.hd === undefined;
+  var hd = xoa ? 0 : Math.round(+String(p.hd).replace(/[^0-9]/g, '') || 0);
+  if (!xoa && !(hd > 0)) throw new Error('Số tiền hóa đơn không hợp lệ.');
+  var tl = plThueTL_(), g = p.gtgt === undefined || p.gtgt === '' ? null : +String(p.gtgt).replace(',', '.'), t = p.tncn === undefined || p.tncn === '' ? null : +String(p.tncn).replace(',', '.');
+  if (g !== null && !(g >= 0 && g <= 20)) throw new Error('Tỷ lệ GTGT không hợp lệ.');
+  if (t !== null && !(t >= 0 && t <= 20)) throw new Error('Tỷ lệ TNCN không hợp lệ.');
+  if (g !== null && t !== null && p.macDinh) PropertiesService.getScriptProperties().setProperty('THUE_TL', JSON.stringify({ gtgt: g, tncn: t }));
+  khoa_(function () {
+    var sh = plTabThue_(), rows = plThueRows_(), x = rows[th], cu = x || {};
+    if (xoa) { if (x) sh.deleteRow(x.row); return true; }
+    var row = [th, hd, g !== null ? g : (cu.gtgt !== undefined ? cu.gtgt : tl.gtgt), t !== null ? t : (cu.tncn !== undefined ? cu.tncn : tl.tncn), bayGio_()];
+    if (x) sh.getRange(x.row, 1, 1, 5).setValues([row]); else sh.getRange(sh.getLastRow() + 1, 1, 1, 5).setValues([row]);
+    return true;
+  });
+  var rows = plThueRows_();
+  return { thang: th, thue: plThueThang_(rows, th), quy: plThueQuy_(rows, th) };
+}
+
 /* ---------- chi phí cố định + số thật theo tháng ---------- */
 function plThangRows_() {
   var sh = plTabThang_(), n = sh.getLastRow(), m = {};
@@ -227,7 +279,7 @@ function plNap_(tu, den) {
     });
   });
   var huy = sqHuyRows_().filter(function (h) { return h.ngay >= tu && h.ngay <= den; });
-  return { phieu: plPhieuThang_(tu, den), quay: quay, huy: huy, dt: plNapDT_(tu, den), rows: plThangRows_() };
+  return { phieu: plPhieuThang_(tu, den), quay: quay, huy: huy, dt: plNapDT_(tu, den), rows: plThangRows_(), thue: plThueRows_() };
 }
 function plTinh_(N, th, n, ngayCuoi, t0) {
   t0 = Math.max(1, Math.min(n, Math.round(t0 || 1)));   // t0 > 1: chỉ tính khoảng ngày t0 → n (anh chọn Từ ngày → đến ngày)
@@ -306,6 +358,13 @@ function plTinh_(N, th, n, ngayCuoi, t0) {
   var ra = [mk('nvl'), mk('ga'), mk('banhmi'), mk('quay')];
   var luong = cdRows.filter(function (c) { return c.id === 'luong'; });
   ra = ra.concat(luong).concat(cdRows.filter(function (c) { return c.id !== 'luong'; })).concat([mk('luongkhac'), mk('sua'), mk('khac')]);
+  // 🧾 thuế theo Sapo Invoice (nộp theo quý, tính vào tháng xuất hóa đơn); tháng chưa nhập → ước
+  var TX = plThueThang_(N.thue || {}, th), tTien = Math.round(TX.thue * heSo), tlTxt = String(TX.gtgt).replace('.', ',') + '% + TNCN ' + String(TX.tncn).replace('.', ',') + '%';
+  ra.push({ k: 'thue', id: 'thue', ten: 'Thuế (GTGT ' + tlTxt + ')', icon: '🧾', nhom: 'khac', tien: tTien, thang: TX.thue, nguon: TX.nhap ? 'sapo' : (TX.thue ? 'uoc' : ''), chuaNhap: !TX.nhap && !TX.thue,
+    ghi: TX.nhap ? 'Sapo Invoice ' + sqTr_(TX.hd) + (full ? '' : ' × ' + soN + '/' + nd) : TX.thue ? 'chưa nhập – ước theo TB ' + TX.uocTu.length + ' tháng' + (full ? '' : ' × ' + soN + '/' + nd) : '',
+    ct: TX.nhap ? [{ ngay: '', ten: 'Sapo Invoice ' + pThangGs_(th), nd: 'giá trị hóa đơn ' + sqTr_(TX.hd), tien: TX.hd, uoc: 1 }, { ngay: '', ten: 'Thuế GTGT ' + String(TX.gtgt).replace('.', ',') + '%', nd: '', tien: TX.tGtgt, uoc: 1 }, { ngay: '', ten: 'Thuế TNCN ' + String(TX.tncn).replace('.', ',') + '%', nd: '', tien: TX.tTncn, uoc: 1 }]
+      : [{ ngay: '', ten: 'Ước tính (chưa nhập Sapo Invoice)', nd: TX.uocTu.length ? 'TB hóa đơn ' + TX.uocTu.join(', ') + ' = ' + sqTr_(TX.hdUoc) : '', tien: TX.thue, uoc: 1 }], thue: TX });
+  if (tTien && soN) ngay.forEach(function (g) { g.khac += tTien / soN; });
   ra.forEach(function (r) { r.pct = pc(r.tien); });
   var tong = ra.reduce(function (s, r) { return s + r.tien; }, 0);
   var bien = ra.filter(function (r) { return r.nhom === 'bd'; }).reduce(function (s, r) { return s + r.tien; }, 0);
@@ -338,6 +397,7 @@ function plLuongCt_(LT) {
   LT.ds.slice().sort(function (a, b) { return (b.tong + b.ung) - (a.tong + a.ung); }).forEach(function (x) { if (x.tong + x.ung) ct.push({ ngay: '', ten: '👤 ' + x.ten, nd: (x.vt || '') + (x.gio ? ' · ' + String(x.gio).replace('.', ',') + ' giờ' : '') + (x.le ? ' · nhân đôi ' + sqTr_(x.le) : '') + (x.ung ? ' · đã ứng ' + sqTr_(x.ung) + ', chuyển ' + sqTr_(x.tong) : ''), tien: x.tong + x.ung, uoc: 1 }); });
   return ct;
 }
+function pThangGs_(th) { return 'T' + (+th.slice(5)) + '/' + th.slice(0, 4); }
 function sqTr_(n) { var a = Math.abs(n); return a >= 1e6 ? (Math.round(n / 1e5) / 10).toString().replace('.', ',') + ' tr' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : Math.round(n) + 'đ'; }
 function plGon_(r) { // bỏ chi tiết để so sánh tháng trước nhẹ hơn
   return { thang: r.thang, n: r.n, nd: r.nd, t0: r.t0, tu: r.tu, R: r.vao.R, tong: r.tong, loi: r.loi, bien: r.bien, cd: r.cd, khac: r.khac, du: r.du, huy: r.huy.tien,
@@ -357,6 +417,7 @@ function plXem_(p) {
   if (t0 > 1) { var aT = plTinh_(N, th, n, hn); a.hv = aT.hv; a.ngayHV = aT.ngayHV; }   // hòa vốn vẫn tính theo cả tháng tới ngày chọn
   a.truoc = plGon_(b);
   a.ngayChon = ngay; a.homNay = hn; a.loaiTen = plTenLoai_();
+  a.thueQ = plThueQuy_(N.thue || {}, th);
   a.luongDC = plLuongDC_(th);
   return a;
 }
@@ -370,6 +431,7 @@ function plTongHop_(p) {
   var a = plTinh_(N, th, +cuoi.slice(8), hn), b = plTinh_(N, tr, plSoNgay_(tr), hn);
   a.homNay = hn; a.dangChay = cuoi < th + '-' + nd;
   a.truoc = plGon_(b); a.truoc.huyPctNVL = b.huy.pctNVL; a.truoc.that = b.that;
+  a.thueQ = plThueQuy_(N.thue || {}, th);
   a.luongDC = plLuongDC_(th);
   return a;
 }
