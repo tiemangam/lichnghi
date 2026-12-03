@@ -643,6 +643,9 @@ details.dcr > summary{cursor:pointer}details.dcr > summary::-webkit-details-mark
 .pltag.do{background:var(--don);color:var(--do)} .pltag.v{background:var(--vangn);color:#8a5d10}
 .plhv{background:var(--vangn);border:1.5px solid var(--vang);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.6}
 .plhv .big{font:700 28px var(--H);color:#8a5d10} .plhv .f{font-size:12.5px;color:var(--muc2)}
+.plthue{background:var(--vangn);border:1.5px solid var(--vang)} .pltin{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 8px} .pltin input{font:700 19px var(--H);text-align:right;width:190px;padding:7px 10px;border:2px solid var(--vang);border-radius:10px;background:#fff}
+.pltl{font-size:13px;margin:0 0 8px} .pltl input[inputmode]{width:56px;text-align:right;padding:4px 6px;border:1px solid var(--vien,#d9cfb4);border-radius:8px} .pltc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 18px;max-width:380px;font-size:14px} .pltc .t{font-weight:800;color:var(--do);border-top:1px solid var(--vang);padding-top:3px}
+.plq{display:flex;gap:8px;margin:6px 0} .plq>div{flex:1;border:1px solid var(--vien,#e4dcc6);border-radius:10px;padding:7px;text-align:center;font-size:12px;background:#fff} .plq b{display:block;font:700 16px var(--H)} .plq .chua{color:var(--muc2);border-style:dashed}
 .plpr{position:relative;height:22px;background:#fff;border:1.5px solid var(--vien);border-radius:11px;margin:8px 0 6px;overflow:hidden}
 .plpr i{position:absolute;left:0;top:0;bottom:0;background:#93A44A} .plpr span{position:absolute;left:8px;top:1px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.25)}
 .plch svg{width:100%;height:auto;display:block} .plchi{background:var(--nen);border-radius:10px;padding:7px 10px;font-size:13px;margin:6px 0;min-height:34px} .plch text{font:10px var(--B);fill:var(--muc2)}
@@ -3668,7 +3671,7 @@ function plSauLuu(){ PL.data = null; PL.thData = null; if (TAB==='pl') { if (PL.
 
 function vePL(){
   var j = PL.data; if (!j) return;
-  var R = j.vao.R, tr = j.truoc || {}, lai = j.loi >= 0;
+  var R = j.vao.R, tr = j.truoc || {}, lai = j.loi >= 0, rT = plThueR(j);
   var th = j.thang, tit = 'P&L · Lãi lỗ ' + pThang(th);
   var h = '';
   // cảnh báo dữ liệu
@@ -3680,11 +3683,12 @@ function vePL(){
   if (j.cdNguon==='macdinh') bao.push('Chưa nhập chi phí cố định (lương, nhà, điện…) → <button data-cd="1">⚙ nhập ngay</button>, không thì lời/lỗ bị cao hơn thật.');
   else if (j.cdNguon==='chep') bao.push('Chi phí cố định đang lấy theo ' + pThang(j.cdTu) + ' – <button data-cd="1">⚙ xem / sửa cho ' + pThang(th) + '</button>.');
   if (!j.du) bao.push(pThang(th) + ' app chưa ghi đủ hóa đơn (bắt đầu ghi đủ từ tháng 11) – chi phí nguyên liệu chưa đủ, chỉ doanh thu & lương là đúng.');
+  if (rT && rT.thue && !rT.thue.nhap && j.full) bao.push('Chưa nhập Sapo Invoice ' + pThang(th) + ' → thuế đang ' + (rT.tien ? 'ước ' + tr0(rT.tien) : 'bằng 0') + '. Nhập ở khung 🧾 bên phải.');
   if (bao.length) h += '<div class="plbao">' + bao.join('<br>') + '</div>';
   // KPI
   h += '<div class="plk"><div><small>Doanh thu thực</small><b>'+tr0(R)+'</b><span>TB '+tr0(j.vao.soNgay ? R/j.vao.soNgay : 0)+' / ngày'+(tr.R ? ' · '+pDoi(R, tr.R)+' cùng kỳ T'+(+tr.thang.slice(5)) : '')+'</span></div>' +
     '<div><small>Tổng chi phí</small><b>'+tr0(j.tong)+'</b><span>'+pPct(R ? j.tong/R : null)+' doanh thu · biến đổi '+pPct(R ? j.bien/R : null)+'</span></div>' +
-    '<div class="'+(lai?'lai':'lo')+'"><small>'+(lai?'Lời':'Lỗ')+(j.t0>1?' '+dm(j.tu)+' → '+dm(j.den):' đến '+dm(j.den))+'</small><b>'+(lai?'+':'−')+tr0(Math.abs(j.loi))+'</b><span>biên lời '+pPct(j.bienLoi)+'</span></div>' +
+    '<div class="'+(lai?'lai':'lo')+'"><small>'+(lai?'Lời':'Lỗ')+(rT&&rT.tien?' sau thuế':'')+(j.t0>1?' '+dm(j.tu)+' → '+dm(j.den):' đến '+dm(j.den))+'</small><b>'+(lai?'+':'−')+tr0(Math.abs(j.loi))+'</b><span>biên lời '+pPct(j.bienLoi)+(rT&&rT.tien?' · trước thuế '+tr0(j.loi+rT.tien):'')+'</span></div>' +
     '<div><small>Đầu tư (tách riêng)</small><b>'+tr0(j.dauTu.tien)+'</b><span>'+(j.dauTu.ct.length ? esc(j.dauTu.ct.slice(0,2).map(function(x){ return x.ten; }).join(', ')) : 'chưa có')+' · không trừ lãi lỗ</span></div></div>';
   // cột trái
   var v = j.vao, L = '<div class="card"><div class="plsec"><span>Tiền vào</span><span>'+j.vao.soNgay+' ngày có số</span></div>' +
@@ -3696,14 +3700,14 @@ function vePL(){
   j.ra.forEach(function(r){
     var ghi = r.ghi ? ' <small>('+esc(r.ghi)+')</small>' : '';
     if (r.chuaNhap) ghi = ' <small class="w">chưa nhập số</small>';
-    L += plLine(r.k, (r.icon||'')+' '+esc(r.ten)+ghi+(r.that?'<span class="pltag">số thật</span>':'')+(r.nguon==='bl'?'<span class="pltag">bảng lương</span>':''), r.tien, r.pct);
+    L += plLine(r.k, (r.icon||'')+' '+esc(r.ten)+ghi+(r.that?'<span class="pltag">số thật</span>':'')+(r.nguon==='bl'?'<span class="pltag">bảng lương</span>':'')+(r.nguon==='sapo'?'<span class="pltag">Sapo Invoice</span>':'')+(r.k==='thue'&&r.nguon==='uoc'?'<span class="pltag v">ước tính</span>':''), r.tien, r.pct);
     if (r.k==='nvl') L += '<button class="pln s'+(PL.chon==='huy'?' sel':'')+'" data-k="huy"><span>🗑️ trong đó hủy hàng (hư, quá hạn, rơi đổ) › <span class="pltag do">không cộng thêm</span>'+(j.huy.chuaGia?' <small>+'+j.huy.chuaGia+' món chưa có giá</small>':'')+'</span><b>'+tien(j.huy.tien).replace('đ','')+'</b><span class="pc">'+pPct(j.huy.pct)+'</span></button>';
   });
   L += '<div class="pln t"><span>Tổng chi phí</span><b>'+tien(j.tong).replace('đ','')+'</b><span class="pc">'+pPct(R ? j.tong/R : null)+'</span></div>' +
-    '<div class="pln '+(lai?'loi':'lo')+'" style="border:0"><span>→ '+(lai?'Lời':'Lỗ')+(j.t0>1?' '+dm(j.tu)+' → '+dm(j.den):' đến '+dm(j.den))+'</span><b>'+(lai?'+':'−')+tien(Math.abs(j.loi)).replace('đ','')+'</b><span class="pc">'+pPct(j.bienLoi)+'</span></div>' +
+    '<div class="pln '+(lai?'loi':'lo')+'" style="border:0"><span>→ '+(lai?'Lời':'Lỗ')+(rT&&rT.tien?' sau thuế':'')+(j.t0>1?' '+dm(j.tu)+' → '+dm(j.den):' đến '+dm(j.den))+'</span><b>'+(lai?'+':'−')+tien(Math.abs(j.loi)).replace('đ','')+'</b><span class="pc">'+pPct(j.bienLoi)+'</span></div>' +
     '<div class="sub">Bấm từng dòng (›) để xem các ngày đã chi. Ga, bánh mì app tự nhận theo tên trên hóa đơn / đi chợ / chi tại quầy; sai thì mở hóa đơn đổi "Loại chi".</div></div>';
   // cột phải
-  var P = '<div class="plhv">' + plHoaVon(j) + '</div>';
+  var P = plThueHtml(j, 'ngay') + '<div class="plhv"' + (rT ? ' style="margin-top:12px"' : '') + '>' + plHoaVon(j) + '</div>';
   P += '<div class="card plch" style="margin-top:12px"><div class="plsec"><span>Lời / lỗ từng ngày + cộng dồn</span><span>cột xanh = lời · đỏ = lỗ · đường = cộng dồn</span></div>' + plChart(j) + '</div>';
   P += '<div id="plDd" style="margin-top:12px"></div>';
   P += '<div class="card" style="margin-top:12px"><div class="plsec"><span>Đầu tư tháng này (không trừ lãi lỗ)</span><span>'+tr0(j.dauTu.tien)+'</span></div>' +
@@ -3712,9 +3716,51 @@ function vePL(){
   $('plTit').innerHTML = esc(tit) + (j.t0>1 ? ' <small>· chỉ tính '+dm(j.tu)+' → hết '+dm(j.den)+' ('+j.soN+' ngày, chi phí cố định chia '+j.soN+'/'+j.nd+')</small>' : ' <small>· tính đến hết '+THU[dow(j.den)].toLowerCase()+' '+dm(j.den)+' ('+j.n+'/'+j.nd+' ngày)</small>');
   [].forEach.call($('plBody').querySelectorAll('[data-k]'), function(b){ b.onclick = function(){ PL.chon = b.getAttribute('data-k'); [].forEach.call($('plBody').querySelectorAll('[data-k]'), function(z){ z.classList.toggle('sel', z===b); }); plMo(PL.chon); }; });
   [].forEach.call($('plBody').querySelectorAll('[data-cd]'), function(b){ b.onclick = function(){ moCoDinh(th); }; });
+  plThueGan($('plBody'), j);
   if (PL.chon && !MOBILE()) plMo(PL.chon); else if (!MOBILE()) $('plDd').innerHTML = '';
 }
 function tr0(n){ return tr(Math.round(n||0)); }
+/* ---------- 🧾 Thuế theo Sapo Invoice (03/12/2026) ---------- */
+function plThueR(j){ return (j.ra||[]).filter(function(x){ return x.k === 'thue'; })[0] || null; }
+function plThueHtml(j, che){
+  var r = plThueR(j), q = j.thueQ; if (!r || !q) return '';
+  var X = r.thue || {}, th = j.thang, R = j.vao.R;
+  var h = '<div class="card plthue"><div class="plsec"><span>🧾 Sapo Invoice ' + pThang(th) + ' · số đã xuất hóa đơn</span><span>' + (X.nhap ? '<span class="pltag">đã nhập</span>' : '<span class="pltag v">chưa nhập</span>') + '</span></div>' +
+    '<div class="pltin"><input id="thHD" inputmode="numeric" placeholder="vd 158.613.400" value="' + (X.nhap ? tien(X.hd).replace('đ','') : '') + '"><button class="btn" id="thLuu" style="width:auto;margin:0">💾 Lưu</button><button class="btn o" id="thTLb" style="width:auto;margin:0">⚙ Tỷ lệ</button>' + (X.nhap ? '<button class="btn o" id="thXoa" style="width:auto;margin:0;padding:6px 10px" title="Xóa số tháng này">✕</button>' : '') + '</div>' +
+    '<div class="pltl" id="thTL" style="display:none">Thuế GTGT <input id="thG" inputmode="decimal" value="' + String(X.gtgt).replace('.', ',') + '">% · TNCN <input id="thT" inputmode="decimal" value="' + String(X.tncn).replace('.', ',') + '">% <label style="margin-left:6px"><input type="checkbox" id="thMD" checked> dùng cho các tháng sau</label></div>' +
+    '<div class="pltc" id="thCalc"></div>' +
+    '<div class="sub" style="margin-top:8px">Lấy số "Giá trị hóa đơn" ở Sapo → Sapo Invoice → Tổng quan, chọn "Tháng trước". ' +
+    (X.nhap && j.full && R ? 'Hóa đơn xuất = ' + pPct(X.hd / R) + ' doanh thu thực. ' : '') +
+    (!X.nhap && X.thue ? 'Chưa nhập nên P&L đang <b>ước ' + tien(X.thue) + '</b> (TB hóa đơn ' + X.uocTu.map(function(t){ return 'T' + (+t.slice(5)); }).join(', ') + '). ' : '') +
+    (che === 'thang' ? 'Bấm ‹ › đầu trang để nhập tháng khác.' : 'Nhập tháng trước: bấm 📊 Tổng hợp tháng rồi ‹ ›.') + '</div></div>';
+  h += '<div class="card" style="margin-top:12px"><div class="plsec"><span>🗓 Thuế quý ' + q.q + '/' + q.nam + ' · nộp chậm nhất ' + dmy(q.han) + '</span></div><div class="plq">' +
+    q.ds.map(function(x){ return '<div class="' + (x.nhap ? '' : 'chua') + '">Tháng ' + (+x.th.slice(5)) + '<b>' + (x.nhap ? tr0(x.thue) : x.thue ? '≈ ' + tr0(x.thue) : 'chưa nhập') + '</b>' + (x.nhap ? tr0(x.hd) + ' HĐ' : x.thue ? 'ước' : '&nbsp;') + '</div>'; }).join('') +
+    '</div><div class="sub" style="color:var(--muc)">' + (function(){ var n = q.ds.filter(function(x){ return x.nhap; }).length;
+      return 'Đã nhập ' + n + '/3 tháng: <b>' + tr0(q.co) + '</b>' + (n === 3 ? ' · đủ cả quý' : q.uoc !== q.co ? ' · ước cả quý ≈ <b>' + tr0(q.uoc) + '</b> (tháng chưa nhập tính theo TB tháng trước)' : '') + (q.co || q.uoc ? ' → để riêng tiền thuế.' : '');
+    })() + '</div></div>';
+  return h;
+}
+function plThueGan(box, j){
+  var r = plThueR(j); if (!r || !$('thHD')) return; var X = r.thue || {}, el = function(id){ return box.querySelector('#' + id); };
+  var tl = function(id, d){ var v = parseFloat(String(el(id).value).replace(',', '.')); return isFinite(v) ? v : d; };
+  var calc = function(){
+    var hd = pSo(el('thHD').value), g = tl('thG', X.gtgt), t = tl('thT', X.tncn), a = Math.round(hd * g / 100), b = Math.round(hd * t / 100), f = function(v){ return String(v).replace('.', ','); };
+    el('thCalc').innerHTML = hd ? '<span>Thuế GTGT ' + f(g) + '%</span><b>' + tien(a).replace('đ','') + '</b><span>Thuế TNCN ' + f(t) + '%</span><b>' + tien(b).replace('đ','') + '</b><span class="t">Thuế ' + pThang(j.thang) + ' (' + f(Math.round((g + t) * 100) / 100) + '%)</span><span class="t">' + tien(a + b).replace('đ','') + '</span>' : '<span class="sub">Nhập số Sapo Invoice để tính thuế.</span>';
+  };
+  el('thHD').oninput = function(){ var n = pSo(this.value); this.value = n ? tien(n).replace('đ','') : ''; calc(); };
+  el('thTLb').onclick = function(){ var b = el('thTL'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
+  el('thG').oninput = el('thT').oninput = calc; calc();
+  var gui = function(hd, nut){
+    var o = { thang: j.thang, hd: hd };
+    if (el('thTL').style.display !== 'none') { o.gtgt = tl('thG', X.gtgt); o.tncn = tl('thT', X.tncn); o.macDinh = el('thMD').checked; }
+    nut.disabled = true;
+    api('chu_thue_luu', o).then(function(k){ toast(hd === '' ? 'Đã xóa số Sapo Invoice ' + pThang(j.thang) : 'Đã lưu · thuế ' + pThang(j.thang) + ' ' + tien(k.thue.thue) + ' ✓'); plSauLuu(); })
+      .catch(function(e){ nut.disabled = false; toast('⚠ ' + e.message); });
+  };
+  el('thLuu').onclick = function(){ var hd = pSo(el('thHD').value); if (!hd) { toast('Nhập số Sapo Invoice trước'); return; } gui(hd, this); };
+  if (el('thXoa')) el('thXoa').onclick = function(){ if (confirm('Xóa số Sapo Invoice ' + pThang(j.thang) + '? Thuế tháng này sẽ quay về ước tính.')) gui('', this); };
+  el('thHD').onkeydown = function(e){ if (e.key === 'Enter') el('thLuu').click(); };
+}
 /* ---------- 👥 Lương: chi tiết từ Bảng lương + đối chiếu 3 nơi (Bảng lương ↔ Ngân hàng) ---------- */
 function plLuongMo(j){
   var r = j.ra.filter(function(x){ return x.k === 'cd:luong'; })[0]; if (!r) return;
@@ -3806,6 +3852,7 @@ function plMo(k){
     tieuDe = (r.icon||'') + ' ' + r.ten; tong = r.tien; ct = r.ct;
     var rt = (tr2.ra || []).filter(function(x){ return x.k === k; })[0]; if (rt && (tr2.du || r.nhom==='cd')) soSanh = rt.tien;
     if (r.nguon === 'bl') chu = 'Số lấy từ Bảng lương (Nhân viên → Bảng lương, tổng chưa trừ ứng' + (r.bl && r.bl.luc ? ', cập nhật ' + new Date(r.bl.luc).toLocaleString('vi-VN') : '') + '). Thưởng nóng trả hằng ngày nằm ở dòng "Thưởng nóng & chi lương khác" – bảng lương ghi ' + tien(r.bl && r.bl.sum ? r.bl.sum.hot : 0) + '.';
+    else if (k === 'thue') chu = 'Thuế = giá trị hóa đơn Sapo Invoice × (GTGT + TNCN). Nộp theo quý nhưng tính vào tháng xuất hóa đơn; xem giữa tháng thì chia theo số ngày. Sửa số ở khung 🧾 Sapo Invoice.';
     else if (r.nhom === 'cd') chu = 'Chi phí cố định chia đều theo ngày. Có hóa đơn thật (vd tiền điện) thì app lấy số thật thay số ước tính. Sửa số ở ⚙ Chi phí cố định.';
     else chu = 'Bấm 1 dòng → mở hóa đơn (ảnh + sửa). Hóa đơn nào xếp nhầm loại thì đổi "Loại chi" ngay trong hóa đơn.';
     if (r.that) chu = 'Đang dùng số thật cuối tháng anh nhập (app ghi được ' + tien(r.app||0) + '). ' + chu;
@@ -3836,7 +3883,7 @@ function plDongThang(j){ // các dòng chi phí, lớn → nhỏ (hủy hàng n�
 }
 function vePLT(){
   var j = PL.thData; if (!j) return;
-  var R = j.vao.R, t = j.truoc, lai = j.loi >= 0, thT = 'T' + (+t.thang.slice(5));
+  var R = j.vao.R, t = j.truoc, lai = j.loi >= 0, thT = 'T' + (+t.thang.slice(5)), rT = plThueR(j);
   $('plTit').innerHTML = 'Tổng hợp ' + esc(pThang(j.thang)) + ' <small>· ' + (j.dangChay ? 'đang chạy, tính tới ' + dm(j.den) + ' (' + j.n + '/' + j.nd + ' ngày)' : Object.keys(j.that||{}).filter(function(k){ return k[0] !== '_'; }).length ? 'đã nhập số thật cuối tháng' : 'chưa nhập số thật cuối tháng') + '</small>';
   var h = '';
   var bao = [];
@@ -3849,30 +3896,31 @@ function vePLT(){
   var beNgay = j.ngayHV;
   h += '<div class="plk"><div><small>Doanh thu thực</small><b>'+tr0(R)+'</b><span>TB '+tr0(j.vao.soNgay ? (j.vao.Rapp!=null ? R/j.nd : R/j.vao.soNgay) : 0)+' / ngày'+(t.R ? ' · '+thT+' '+tr0(t.R)+' ('+pDoi(R, t.R)+')' : '')+'</span></div>' +
     '<div><small>Tổng chi phí</small><b>'+tr0(j.tong)+'</b><span>'+pPct(R ? j.tong/R : null)+' doanh thu</span></div>' +
-    '<div class="'+(lai?'lai':'lo')+'"><small>'+(lai?'Lời':'Lỗ')+' '+pThang(j.thang)+'</small><b>'+(lai?'+':'−')+tr0(Math.abs(j.loi))+'</b><span>biên lời '+pPct(j.bienLoi)+(t.R ? ' · '+thT+' '+(t.loi>=0?'+':'−')+tr0(Math.abs(t.loi)) : '')+'</span></div>' +
+    '<div class="'+(lai?'lai':'lo')+'"><small>'+(lai?'Lời':'Lỗ')+(rT&&rT.tien?' sau thuế':'')+' '+pThang(j.thang)+'</small><b>'+(lai?'+':'−')+tr0(Math.abs(j.loi))+'</b><span>biên lời '+pPct(j.bienLoi)+(t.R ? ' · '+thT+' '+(t.loi>=0?'+':'−')+tr0(Math.abs(t.loi)) : '')+'</span></div>' +
     '<div><small>Hòa vốn '+pThang(j.thang)+'</small><b>'+(j.hv ? tr0(j.hv.BE) : '–')+'</b><span>'+(beNgay ? 'đạt ngày '+dm(beNgay) : j.hv ? 'chưa đạt' : '')+'</span></div></div>';
   var ds = plDongThang(j), mx = Math.max.apply(null, ds.map(function(r){ return r.pct || 0; }).concat([0.01]));
   var tKey = {}; (t.ra||[]).forEach(function(r){ tKey[r.k] = r; });
   h += '<div class="plg" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)"><div class="card"><div class="plsec"><span>Chi phí chiếm bao nhiêu % doanh thu</span><span>so '+thT+'</span></div><table class="plth"><thead><tr><th>Khoản</th><th style="text-align:right">Số tiền</th><th style="width:30%"></th><th style="text-align:right">% DT</th><th>'+thT+'</th></tr></thead><tbody>' +
     ds.map(function(r){ var o = tKey[r.k], so = o && t.R ? o.tien / t.R : null, d = so!=null && r.pct!=null ? (r.pct - so) * 100 : null;
-      var row = '<tr'+(r.k==='cd:luong'?' class="click" data-luong="1" style="cursor:pointer"':'')+'><td>'+(r.icon||'')+' '+esc(r.ten)+(r.k==='cd:luong'?' ›':'')+(r.that||r.nguon==='that'?' <span class="pltag">số thật</span>':r.nguon==='bl'?' <span class="pltag">bảng lương</span>':r.nguon==='uoc'?' <span class="pltag v">ước tính</span>':r.nguon==='hd'?' <span class="pltag">hóa đơn</span>':'')+'</td><td class="n"><b>'+tr0(r.tien)+'</b></td><td><div class="plbr"><i style="width:'+Math.round((r.pct||0)/mx*100)+'%;'+(r.nhom==='cd'?'background:#93A44A':r.nhom==='khac'?'background:#B9AE8F':'')+'"></i></div></td><td class="n"><b>'+pPct(r.pct)+'</b></td><td class="sub">'+(so!=null ? pPct(so) + (d!=null && Math.abs(d) >= 0.1 ? ' <b style="color:'+(d>0?'var(--do)':'var(--xanh)')+'">'+(d>0?'▲':'▼')+Math.abs(d).toLocaleString('vi-VN',{maximumFractionDigits:1})+'</b>' : '') : '–')+'</td></tr>';
+      var row = '<tr'+(r.k==='cd:luong'?' class="click" data-luong="1" style="cursor:pointer"':'')+'><td>'+(r.icon||'')+' '+esc(r.ten)+(r.k==='cd:luong'?' ›':'')+(r.that||r.nguon==='that'?' <span class="pltag">số thật</span>':r.nguon==='bl'?' <span class="pltag">bảng lương</span>':r.nguon==='sapo'?' <span class="pltag">Sapo Invoice</span>':r.nguon==='uoc'?' <span class="pltag v">ước tính</span>':r.nguon==='hd'?' <span class="pltag">hóa đơn</span>':'')+'</td><td class="n"><b>'+tr0(r.tien)+'</b></td><td><div class="plbr"><i style="width:'+Math.round((r.pct||0)/mx*100)+'%;'+(r.nhom==='cd'?'background:#93A44A':r.nhom==='khac'?'background:#B9AE8F':'')+'"></i></div></td><td class="n"><b>'+pPct(r.pct)+'</b></td><td class="sub">'+(so!=null ? pPct(so) + (d!=null && Math.abs(d) >= 0.1 ? ' <b style="color:'+(d>0?'var(--do)':'var(--xanh)')+'">'+(d>0?'▲':'▼')+Math.abs(d).toLocaleString('vi-VN',{maximumFractionDigits:1})+'</b>' : '') : '–')+'</td></tr>';
       if (r.k === 'nvl') row += '<tr class="s"><td>🗑️ trong đó hủy hàng</td><td class="n"><b>'+tr0(j.huy.tien)+'</b></td><td><span class="pltag do">'+pPct(j.huy.pctNVL)+' của NVL</span></td><td class="n">'+pPct(j.huy.pct)+'</td><td class="sub">'+thT+': '+tr0(t.huy)+(t.huyPctNVL!=null?' ('+pPct(t.huyPctNVL)+' NVL)':'')+'</td></tr>';
       return row; }).join('') +
     '<tr class="t"><td>Tổng chi phí</td><td class="n">'+tr0(j.tong)+'</td><td></td><td class="n">'+pPct(R ? j.tong/R : null)+'</td><td class="sub">'+(t.R ? pPct(t.tong/t.R) : '–')+'</td></tr>' +
-    '<tr class="t" style="border:0"><td style="color:'+(lai?'var(--xanh)':'var(--do)')+'">'+(lai?'Lời':'Lỗ')+'</td><td class="n" style="color:'+(lai?'var(--xanh)':'var(--do)')+'">'+(lai?'+':'−')+tr0(Math.abs(j.loi))+'</td><td></td><td class="n">'+pPct(j.bienLoi)+'</td><td class="sub">'+(t.R ? pPct(t.loi/t.R) : '–')+'</td></tr></tbody></table>' +
+    '<tr class="t" style="border:0"><td style="color:'+(lai?'var(--xanh)':'var(--do)')+'">'+(lai?'Lời':'Lỗ')+(rT&&rT.tien?' sau thuế':'')+'</td><td class="n" style="color:'+(lai?'var(--xanh)':'var(--do)')+'">'+(lai?'+':'−')+tr0(Math.abs(j.loi))+'</td><td></td><td class="n">'+pPct(j.bienLoi)+'</td><td class="sub">'+(t.R ? pPct(t.loi/t.R) : '–')+'</td></tr></tbody></table>' +
     (j.dauTu.tien ? '<div class="sub" style="margin-top:8px">💡 Đầu tư tháng này (không trừ lãi lỗ): <b>'+tien(j.dauTu.tien)+'</b> – '+esc(j.dauTu.ct.map(function(x){ return x.ten; }).join(', '))+'</div>' : '') + '</div>';
   // nhóm + so tháng trước
   var g = function(o, k){ return o.R ? o[k] / o.R : null; };
-  h += '<div><div class="card"><div class="plsec"><span>Nhóm chi phí lớn</span></div>' +
+  h += '<div>' + (plThueHtml(j, 'thang') ? '<div style="margin-bottom:12px">' + plThueHtml(j, 'thang') + '</div>' : '') + '<div class="card"><div class="plsec"><span>Nhóm chi phí lớn</span></div>' +
     '<div class="pln" style="grid-template-columns:minmax(0,1fr) auto"><span>Nguyên liệu + ga + bánh mì + chi quầy <small>(biến đổi theo bán)</small></span><b>'+pPct(g(j.vao.R ? { R: R, bien: j.bien } : {}, 'bien'))+'</b></div>' +
     '<div class="pln" style="grid-template-columns:minmax(0,1fr) auto"><span>Lương + nhà + điện nước… <small>(cố định)</small></span><b>'+pPct(R ? j.cd/R : null)+'</b></div>' +
-    '<div class="pln" style="grid-template-columns:minmax(0,1fr) auto;border:0"><span>Còn lại <small>(thưởng nóng, sửa chữa, khác)</small></span><b>'+pPct(R ? j.khac/R : null)+'</b></div></div>' +
+    '<div class="pln" style="grid-template-columns:minmax(0,1fr) auto;border:0"><span>Còn lại <small>(thưởng nóng, sửa chữa, khác, thuế)</small></span><b>'+pPct(R ? j.khac/R : null)+'</b></div></div>' +
     '<div class="card" style="margin-top:12px"><div class="plsec"><span>So với '+pThang(t.thang)+'</span></div>' + plSoThang(j, t) + '</div></div></div>';
   $('plBody').innerHTML = h;
   $('plThatB').onclick = function(){ moSoThat(j.thang); };
   var trL = $('plBody').querySelector('[data-luong]'); if (trL) trL.onclick = function(){ plLuongMo(j); };
   [].forEach.call($('plBody').querySelectorAll('[data-that]'), function(b){ b.onclick = function(){ moSoThat(j.thang); }; });
   $('plXls').onclick = function(){ plExcel(j); };
+  plThueGan($('plBody'), j);
 }
 function plSoThang(j, t){
   if (!t.R) return '<p class="sub">'+pThang(t.thang)+' chưa có doanh thu trong app.</p>';
@@ -4310,7 +4358,7 @@ function dcTinh(th, pl, nh, tn, cp){
   Object.keys(dem).forEach(function(k){ if (dem[k] > nMax) { nMax = dem[k]; tkC = k; } });
   var tkDen = (tks[tkC] && tks[tkC].den) || '', han = sau + '-10', cut = tkDen && tkDen < han ? tkDen : han;
   var R = { th: th, m: m, mt: mt, tkTen: (tks[tkC] && tks[tkC].ten) || tkC, tkDen: tkDen, cut: cut, chot: sau + '-05', daChot: tkDen >= sau + '-05',
-    loi: pl.loi, R: pl.vao.R, chi: pl.tong, app: pl.vao.app || 0, ck: 0, lai: 0, ckN: {}, ra: {}, raDs: {}, bo: {}, boDs: {}, ro: [], khac: [], tm: 0, tmCa: 0, tmGiao: 0, tmNgay: 0, tmUoc: 0, uoc: [], moi: [], luong: null, luongCon: 0 };
+    loi: pl.loi + (plThueR(pl) ? plThueR(pl).tien : 0), thue: plThueR(pl) ? plThueR(pl).tien : 0, R: pl.vao.R, chi: pl.tong - (plThueR(pl) ? plThueR(pl).tien : 0), app: pl.vao.app || 0, ck: 0, lai: 0, ckN: {}, ra: {}, raDs: {}, bo: {}, boDs: {}, ro: [], khac: [], tm: 0, tmCa: 0, tmGiao: 0, tmNgay: 0, tmUoc: 0, uoc: [], moi: [], luong: null, luongCon: 0 };
   var luT = (pl.luongDC || []).filter(function(x){ return x.thang === th; })[0] || null, luTr = (pl.luongDC || []).filter(function(x){ return x.thang === thangKe(th, -1); })[0] || null;
   var maLuT = {}, maLuTr = {}; (luT && luT.ds || []).forEach(function(a){ if (a.ma) maLuT[a.ma] = a; }); (luTr && luTr.ds || []).forEach(function(a){ if (a.ma) maLuTr[a.ma] = 1; });
   var dauTu = ((pl.dauTu && pl.dauTu.ct) || []).map(function(c){ return c.tien; });
@@ -4452,13 +4500,13 @@ function dcHtml(R){
   var h = '<div style="display:flex;justify-content:flex-end;margin:-4px 0 6px"><button class="chip" id="dcLai">🔄 Tính lại</button></div>';
   if (!R.daChot) h += '<div class="dcwarn">⏳ <b>Chưa chốt tháng ' + R.m + '.</b> Sao kê ' + esc(R.tkTen) + ' mới tới ' + (R.tkDen ? dm(R.tkDen) : '–') + '. Lương & tiền mối ghi T' + R.m + ' trả tới ' + dm(R.chot) + ' chưa có → số dưới đây còn thiếu. Nạp sao kê tới ' + dm(R.chot) + ' ở tab 🏦 Ngân hàng rồi mở lại.</div>';
   h += '<div class="sub" style="margin:2px 0 10px">Chốt theo sao kê ' + esc(R.tkTen) + ' tới <b>' + (R.tkDen ? dm(R.tkDen) : '–') + '</b> · lương & mối ghi <b>T' + R.m + '</b> trả tới ' + dm(R.cut) + ' tính cho tháng ' + R.m + ' · Grab/Shopee/Be tính đủ như app · tiền mặt = TMTT cuối ngày (trừ tip), coi như Sơn đã chuyển đủ · bấm từng khoản chuyển khoản để gạt tháng / chọn là gì</div>';
-  h += '<div class="dck4"><div class="kpi dcg"><small>Lời theo P&L</small><b>' + tr0(R.loi) + '</b><span>doanh thu ' + tr0(R.R) + ' − chi ' + tr0(R.chi) + '</span></div>' +
+  h += '<div class="dck4"><div class="kpi dcg"><small>Lời theo P&L' + (R.thue ? ' (trước thuế)' : '') + '</small><b>' + tr0(R.loi) + '</b><span>doanh thu ' + tr0(R.R) + ' − chi ' + tr0(R.chi) + (R.thue ? ' · thuế ' + tr0(R.thue) + ' nộp theo quý, chưa trừ' : '') + '</span></div>' +
     '<div class="kpi"><small>Tiền thật làm ra</small><b>' + tr0(R.that) + '</b><span>ngân hàng + tiền mặt, đã bỏ khoản không phải chi phí' + (R.uoc.length ? ' · có ≈ ước tính' : '') + '</span></div>' +
     '<div class="kpi dcc ' + muc + '"><small>Chênh lệch</small><b>' + (R.chenh > 0 ? '+' : R.chenh < 0 ? '−' : '') + tr0(Math.abs(R.chenh)) + '</b><span>' + (muc === 'g' ? '✓ Khớp (lệch dưới 1%)' : '⚠ Xem nguyên nhân bên dưới') + '</span></div>' +
     '<div class="kpi dcoks">' + thanh(moOk, mo.length, '🧾 Mối', 'chưa thấy CK cho mối') + thanh(luOk, luCK, '👥 Lương T' + R.m, R.luong.chuaCo ? 'chưa có sao kê tháng sau' : 'chưa thấy CK lương') + '</div></div>';
   // ① cầu nối
   var L = '<div class="card dcbr"><h3>① Cầu nối: lời P&L → tiền thật <small>· bấm từng dòng xem giao dịch</small></h3>';
-  L += '<div class="dcr big"><span>Lời theo P&L tháng ' + R.m + '</span><b>' + dcT(R.loi) + '</b></div><div class="dcl">TIỀN VÀO</div>';
+  L += '<div class="dcr big"><span>Lời theo P&L tháng ' + R.m + (R.thue ? ' (trước thuế – thuế nộp theo quý)' : '') + '</span><b>' + dcT(R.loi) + '</b></div><div class="dcl">TIỀN VÀO</div>';
   L += dcDong('🏦', 'CK khách vào ' + esc(R.tkTen), R.ck, 1, R.ckDs && R.ckDs.length ? dcGd(R.ckDs.slice().sort(function(a, b){ return b.co - a.co; }).slice(0, 40)) + '<div class="sub" style="margin:-4px 0 8px">40 khoản lớn nhất · khoản nào là tiền vợ / nội bộ thì bấm vào gạt ra</div>' : '', 'bấm khoản lạ → 🔁 tiền vợ', '', 'ck');
   L += dcDong('🛵', 'Grab / Shopee / Be', R.app, 1, '', 'tính đủ như app, đã trừ phí sàn');
   L += dcDong('💵', 'Tiền mặt cuối ngày', R.tm, 1, '', R.tmNgay + ' ngày có sổ thu ngân · trừ tip · ca 1 giao lại ca 2 không tính 2 lần');
