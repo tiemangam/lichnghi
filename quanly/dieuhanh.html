@@ -2162,16 +2162,48 @@ function moSoSanh(g){
       '<div class="cmp3" style="margin-top:10px">'+theHD(rs[1].phieu, x, true, ls2)+theHD(rs[2].phieu, { ten: g.ten, khoa: g.khoa, id: g.truoc.id, ngay: g.truoc.ngay }, false, ls2) +
       '<div><div class="card"><h3 style="font-size:15px;color:var(--xanh)">Giá '+esc(g.ten)+' các lần mua</h3><div class="chart" style="box-shadow:none;padding:0">'+bieuDo(ls2, x)+'</div></div>' +
       (moi.ds.length ? '<div class="card" style="margin-top:10px"><h3 style="font-size:15px;color:var(--xanh)">Các lần mua của '+esc(moi.ten)+'</h3>'+moi.ds.slice(0,12).map(function(z){ return '<button class="tl'+(z.id===g.id?' on':'')+'" data-id="'+esc(z.id)+'" data-ng="'+z.ngay+'"><b>'+dm(z.ngay)+'</b><span>'+z.soDong+' dòng'+(z.nguoi?' · '+esc(z.nguoi):'')+'</span><b>'+tien(z.tong).replace('đ','')+'</b></button>'; }).join('')+'<div class="sub" style="margin-top:6px">Bấm ngày nào thì mở hóa đơn ngày đó</div></div>' : '') +
-      '</div></div><div class="acts2"><button class="btn o" id="ssHoi">💬 Hỏi '+esc(g.nguoi||'nhân viên')+'</button></div><div class="ask hide" id="ssAsk"></div>';
+      '</div></div><div class="acts2"><button class="btn" id="ssSua">✎ Sửa nhanh hóa đơn này</button><button class="btn o" id="ssHoi">💬 Hỏi '+esc(g.nguoi||'nhân viên')+'</button></div><div id="ssSuaBox"></div><div class="ask hide" id="ssAsk"></div>';
     noi.innerHTML = h; noi.querySelector('.x').onclick = function(){ ov.remove(); };
     [].forEach.call(noi.querySelectorAll('.imgbox'), function(b){ veAnh(b, b.getAttribute('data-fid'), JSON.parse(b.getAttribute('data-vung')||'null'), b.getAttribute('data-cls')); });
     [].forEach.call(noi.querySelectorAll('.tl[data-id]'), function(b){ b.onclick = function(){ ov.remove(); moHDId(b.getAttribute('data-id'), b.getAttribute('data-ng')); }; });
+    noi.querySelector('#ssSua').onclick = function(){ ssSuaNhanh(noi, g, ov); };
     noi.querySelector('#ssHoi').onclick = function(){ var box = noi.querySelector('#ssAsk'); box.classList.remove('hide');
       box.innerHTML = '<textarea rows="2" maxlength="300">'+esc(g.ten+' ngày '+dm(g.ngay)+' giá '+tien(g.gia)+'/'+(g.dv||'đv')+', lần trước '+dm(g.truoc.ngay)+' chỉ '+tien(g.truoc.gia)+'. Sao '+(up?'tăng':'giảm')+' vậy em?')+'</textarea><div class="row"><button class="btn">Gửi câu hỏi</button><button class="btn ph">Hủy</button></div>';
       box.querySelector('.ph').onclick = function(){ box.classList.add('hide'); };
       box.querySelector('.btn:not(.ph)').onclick = function(){ var t = box.querySelector('textarea').value.trim(); if (!t) return;
         api('chu_duyet', { id: g.id, tt: 'Hỏi lại', hoi: t }).then(function(){ toast('Đã gửi câu hỏi'); box.classList.add('hide'); taiCP(); }).catch(function(e){ toast(e.message); }); }; };
   }).catch(function(e){ noi.innerHTML = '<button class="x">‹ Đóng</button><div class="empty">'+esc(e.message)+'</div>'; noi.querySelector('.x').onclick = function(){ ov.remove(); }; });
+}
+// ✎ Sửa nhanh ngay trong màn so sánh 2 hóa đơn (04/12/2026): sửa SL / giá / tiền → chu_cp_sua → tự tải lại; backend nhớ vào SQ_HocMoi cho lần đọc sau
+function ssSuaNhanh(noi, g, ov){
+  var box = noi.querySelector('#ssSuaBox'), btn = noi.querySelector('#ssSua');
+  box.innerHTML = '<div class="loading">Đang mở hóa đơn…</div>'; btn.disabled = true;
+  var lay = cpTim(g.id) ? Promise.resolve(cpTim(g.id)) : api('chu_cp', { tu: g.ngay, den: g.ngay }).then(function(j){ return j.ds.filter(function(z){ return z.id===g.id; })[0]; });
+  lay.then(function(x){
+    if (!x) { box.innerHTML = '<div class="empty">Hóa đơn này chưa xác nhận nên chưa sửa ở đây được – bấm 💬 Hỏi nhân viên.</div>'; btn.disabled = false; return; }
+    var kTen = kdv(g.ten);
+    box.innerHTML = '<div class="card" style="margin-top:10px;border:2px solid var(--do)"><h3 style="font-size:16px;color:var(--xanh)">✎ Sửa nhanh · '+esc(x.tenMoi)+' · '+dm(x.ngay)+'</h3><div class="sub">Gõ 2 ô, ô còn lại tự tính. Lưu xong P&L, Chi phí và cảnh báo tự cập nhật; app nhớ cách đọc này cho lần sau.</div>'+
+      '<table class="ln" style="margin-top:8px"><thead><tr><th>Món</th><th>SL</th><th>ĐV</th><th>Giá</th><th>Tiền</th></tr></thead><tbody>'+x.mon.map(function(d, i){
+        var hl = kdv(d.ten)===kTen;
+        return '<tr data-r="'+i+'"'+(hl?' style="background:var(--vangn)"':'')+'><td><input class="t" data-f="ten" value="'+esc(d.ten)+'"></td><td><input data-f="sl" value="'+(d.sl===''||d.sl==null?'':soVN(d.sl))+'" style="width:60px"></td><td><input class="t" data-f="dv" value="'+esc(d.dv||'')+'" style="width:56px"></td><td><input data-f="gia" value="'+(d.gia===''||d.gia==null?'':d.gia)+'"></td><td><input data-f="tien" value="'+(d.tien||'')+'"></td></tr>'; }).join('')+
+      '<tr class="tot"><td colspan="4"><b>Cộng</b> <small class="sub">trước khi sửa '+tien(x.tong)+'</small></td><td><b id="ssCong">'+tien(x.tong).replace('đ','')+'</b></td></tr></tbody></table>'+
+      '<div class="acts2"><button class="btn" id="ssLuu">💾 Lưu sửa</button><button class="btn ph" id="ssHuy">Hủy</button></div></div>';
+    var docBang = function(){ return [].map.call(box.querySelectorAll('tr[data-r]'), function(tr2){ var v = function(f){ return tr2.querySelector('[data-f="'+f+'"]').value.trim(); };
+      var sl = v('sl').replace(/\./g,'').replace(',', '.'), gia = v('gia').replace(/[^0-9]/g,''), tn = v('tien').replace(/[^0-9]/g,'');
+      return { ten: v('ten'), sl: sl===''?'':+sl, dv: v('dv'), gia: gia===''?'':+gia, tien: tn===''?'':+tn }; }).filter(function(d){ return d.ten; }); };
+    var capNhat = function(){ var t = docBang().reduce(function(s,d){ return s + (d.tien===''?(d.sl!==''&&d.gia!==''?d.sl*d.gia:0):d.tien); }, 0); box.querySelector('#ssCong').textContent = tien(t).replace('đ',''); };
+    box.querySelector('tbody').addEventListener('input', function(e){ var tr2 = e.target.closest('tr[data-r]'); if (!tr2) return; var f = e.target.getAttribute('data-f');
+      var q = function(k){ return tr2.querySelector('[data-f="'+k+'"]'); }, sl = parseFloat(q('sl').value.replace(/\./g,'').replace(',', '.')), gia = +q('gia').value.replace(/[^0-9]/g,''), tn = +q('tien').value.replace(/[^0-9]/g,'');
+      if ((f==='sl'||f==='gia') && sl>0 && gia>0) q('tien').value = Math.round(sl*gia); else if (f==='tien' && sl>0 && tn>0) q('gia').value = Math.round(tn/sl);
+      capNhat(); });
+    var o = box.querySelector('tr[style] [data-f="sl"]') || box.querySelector('[data-f="sl"]'); if (o) { o.focus(); o.select(); }
+    box.querySelector('#ssHuy').onclick = function(){ box.innerHTML = ''; btn.disabled = false; };
+    box.querySelector('#ssLuu').onclick = function(){ var b = this, mon = docBang(); if (!mon.length) { toast('Phải còn ít nhất 1 dòng'); return; }
+      mon.forEach(function(d){ if (d.tien==='' && d.sl!=='' && d.gia!=='') d.tien = Math.round(d.sl*d.gia); });
+      b.disabled = true; b.textContent = 'Đang lưu…';
+      api('chu_cp_sua', { id: x.id, mon: mon }).then(function(){ toast('Đã sửa ✓ P&L, cảnh báo cập nhật · app nhớ cho lần sau'); ov.remove(); taiCP(); plSauLuu(); if (typeof cptTimLai === 'function') cptTimLai(); })
+        .catch(function(e){ b.disabled = false; b.textContent = '💾 Lưu sửa'; toast(e.message); }); };
+  }).catch(function(e){ box.innerHTML = '<div class="empty">'+esc(e.message)+'</div>'; btn.disabled = false; });
 }
 // mở 1 hóa đơn bất kỳ theo mã + ngày (từ lịch sử mối)
 function moHDId(id, ngay){
