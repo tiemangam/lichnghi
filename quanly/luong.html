@@ -45,6 +45,7 @@ button,select,input{font:inherit;color:inherit}
 /* staff rail */
 .rail{display:flex;flex-direction:column;gap:18px;position:sticky;top:12px}
 @media (max-width:860px){.rail{position:static}}
+.rail h3.lh{display:flex;align-items:center;justify-content:space-between}.whoRow{display:flex;gap:6px;align-items:stretch}.whoRow .who{flex:1;min-width:0}.xdel{border:1.5px solid #B11002;background:#fff;color:#B11002;border-radius:10px;padding:0 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}.xdel:hover{background:#B11002;color:#fff}
 .rail h3{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--green);font-weight:700}
 .list{display:flex;flex-direction:column;gap:4px}
 @media (max-width:860px){.list{flex-direction:row;overflow-x:auto;padding-bottom:6px}.list .who{flex:0 0 auto}}
@@ -291,7 +292,7 @@ table.cmp tr.cur td{font-weight:700;color:var(--green)}
 
   <div class="main" id="main">
     <aside class="rail" aria-label="Danh sách nhân viên">
-      <div><h3>Phục vụ &amp; quản lý</h3><div class="list" id="listPV"></div></div>
+      <div><h3 class="lh">Phục vụ &amp; quản lý <button type="button" class="tog" id="bListEdit" aria-pressed="false">✎ Sửa</button></h3><div class="list" id="listPV"></div></div>
       <div><h3>Bếp</h3><div class="list" id="listBEP"></div></div>
     <details class="hidden-list" id="xoaBox" hidden><summary>Đã xóa (<span id="xoaN">0</span>) – bấm để khôi phục</summary><div class="list" id="listXoa"></div></details>
       <div class="legend">
@@ -316,6 +317,7 @@ table.cmp tr.cur td{font-weight:700;color:var(--green)}
           <h3>Gửi cho <span class="pName">–</span></h3>
           <div class="stack">
             <button class="btn primary" id="bImg" type="button">⬇  Tải ảnh phiếu lương</button>
+            <button class="btn" id="bImgAll" type="button">⬇⬇  Tải ảnh tất cả nhân viên</button>
             <div class="toast" id="toast" role="status"></div>
           </div>
         </div>
@@ -335,8 +337,7 @@ table.cmp tr.cur td{font-weight:700;color:var(--green)}
           </div>
         </div>
 
-        <div class="panel"><h3>Bạn đã nghỉ làm?</h3><p>Xóa <b class="pName">–</b> khỏi tháng này và các tháng sau. Các tháng trước vẫn giữ nguyên, và lần gửi file chấm công sau sẽ không thêm lại.</p><button type="button" class="btn" id="bXoaNV" style="background:#B11002;color:#fff">🚪 Xóa khỏi tháng này trở đi</button></div>
-<div class="panel">
+        <div class="panel">
           <h3>Điều chỉnh lương · <span class="pName">–</span></h3>
           <p>Sửa số ở đây, phiếu lương và thực nhận tự cập nhật.</p>
           <div id="editor"></div>
@@ -519,12 +520,15 @@ function renderTotals(){
 }
 function renderList(){
   const m = M(); const all = staffOf(S.cur);
-  const mk = p => `<button class="who ${p.hidden ? 'is-hidden' : ''}" type="button" data-id="${p._id}" aria-current="${p._id === S.sel}">
+  const mk0 = p => `<button class="who ${p.hidden ? 'is-hidden' : ''}" type="button" data-id="${p._id}" aria-current="${p._id === S.sel}">
       <i class="dot" data-s="${p.status || 'wait'}" title="${STATUS[p.status || 'wait']}"></i>
       <span class="who-t"><span class="nm">${esc(p.name)}</span><span class="role">${esc(p.pos)}</span></span>
       <span class="amt">${m ? dots(calc(m, p).tong) : ''}</span></button>`;
+  const mk = p => S.listEdit ? '<div class="whoRow">' + mk0(p) + '<button class="xdel" type="button" data-xdel="' + p._id + '" title="Xóa ' + esc(p.name) + ' khỏi tháng này trở đi">🚪 Xóa</button></div>' : mk0(p);
+  const be = document.getElementById('bListEdit'); if (be){ be.setAttribute('aria-pressed', !!S.listEdit); be.textContent = S.listEdit ? '✓ Xong' : '✎ Sửa'; be.onclick = () => { S.listEdit = !S.listEdit; renderList(); }; }
   document.getElementById('listPV').innerHTML = all.filter(p => p.grp !== 'BEP').map(mk).join('');
   document.getElementById('listBEP').innerHTML = all.filter(p => p.grp === 'BEP').map(mk).join('');
+  document.querySelectorAll('#listPV [data-xdel], #listBEP [data-xdel]').forEach(b => b.onclick = () => { const p = (S.staff[S.cur] || {})[b.dataset.xdel]; if (p) xoaNV(p); });
   document.querySelectorAll('.who').forEach(b => b.onclick = () => {
     S.sel = b.dataset.id; S.edit = false; resetShot(); renderAll();
     if (matchMedia('(max-width:860px)').matches) document.getElementById('slip').scrollIntoView({behavior:'smooth', block:'start'});
@@ -765,10 +769,10 @@ function datXoa(p, v){
   pickDefault(); renderAll(); luuTong();
   try { dirtyDrive = true; } catch(e){}
 }
-function xoaNV(){
-  const p = P(); if (!p) return; const lbl = S.months[S.cur].label;
+function xoaNV(p){
+  p = p || P(); if (!p) return; const lbl = S.months[S.cur].label;
   if (!confirm('Xóa ' + p.name + ' khỏi tháng ' + lbl + ' và các tháng sau?\n\n• Từ tháng ' + lbl + ' trở đi không còn tên ' + p.name + ', tổng lương giảm theo.\n• Các tháng trước vẫn giữ nguyên.\n• Lần gửi file chấm công sau sẽ không thêm lại bạn này.\n• Xóa nhầm: mở mục “Đã xóa” bên trái để khôi phục.')) return;
-  datXoa(p, true); toast('Đã xóa ' + p.name + ' từ tháng ' + lbl + ' trở đi. Bấm “Lưu tổng vào Google Sheets” để cập nhật file BẢNG_LƯƠNG.');
+  datXoa(p, true); S.listEdit = false; renderList(); toast('Đã xóa ' + p.name + ' từ tháng ' + lbl + ' trở đi. Bấm “Lưu tổng vào Google Sheets” để cập nhật file BẢNG_LƯƠNG.');
 }
 function khoiPhucNV(id){
   const p = (S.staff[S.cur] || {})[id]; if (!p) return;
@@ -780,7 +784,6 @@ function renderXoa(){
   box.hidden = !gone.length; document.getElementById('xoaN').textContent = gone.length;
   document.getElementById('listXoa').innerHTML = gone.map(p => '<button class="who is-hidden" type="button" data-xid="' + esc(p._id) + '"><span class="who-t"><span class="nm">' + esc(p.name) + '</span><span class="role">' + esc(p.pos || '') + ' · bấm để khôi phục</span></span></button>').join('');
   document.querySelectorAll('#listXoa [data-xid]').forEach(b => b.onclick = () => khoiPhucNV(b.dataset.xid));
-  const bt = document.getElementById('bXoaNV'); if (bt){ bt.disabled = !P(); bt.onclick = xoaNV; }
 }
 function renderSide(){ renderXoa(); const p = P();
   document.querySelectorAll('.pName').forEach(e => e.textContent = p ? p.name : '–');
@@ -1280,6 +1283,30 @@ function message(m, p){
   return L.join('\n');
 }
 function toast(t){ document.getElementById('toast').textContent = t; }
+document.getElementById('bImgAll').onclick = async () => {
+  const btn = document.getElementById('bImgAll'), m = M(); if (!m) return;
+  if (!window.html2canvas){ toast('Chưa tải được công cụ tạo ảnh, thử lại sau giây lát.'); return; }
+  const list = staffOf(S.cur).filter(p => !p.hidden), keep = S.sel, old = btn.textContent;
+  if (!list.length) return;
+  btn.disabled = true; let ok = 0;
+  try {
+    for (let i = 0; i < list.length; i++){
+      const p = list[i];
+      btn.textContent = 'Đang tạo ' + (i + 1) + '/' + list.length + '…';
+      S.sel = p._id; S.edit = false; renderSlip();
+      const canvas = await makeCanvas();
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const a = document.createElement('a'), url = URL.createObjectURL(blob);
+      a.href = url; a.download = 'Phieu-luong-' + m.label.replace('/', '-') + '-' + p.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      ok++; await new Promise(r => setTimeout(r, 450));
+    }
+    toast('Đã tải ' + ok + ' ảnh phiếu lương. Nếu trình duyệt hỏi “Cho phép tải nhiều file”, bấm Cho phép.');
+  } catch(e){ toast('Tải được ' + ok + '/' + list.length + ' ảnh rồi bị lỗi, thử lại nhé.'); }
+  finally { S.sel = keep; btn.disabled = false; btn.textContent = old; renderAll(); }
+};
+
 function markSent(){ const p = P(); if (p && (p.status || 'wait') === 'wait'){ change({status: 'sent'}); syncSide(); } }
 let dl = null;
 async function makeCanvas(){
