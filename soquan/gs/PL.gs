@@ -507,6 +507,7 @@ function plSua_(p) {
     sqApiLuu_({ id: id, ngay: ngay, nhom: nhom, nguoiMua: ph.nguoiMua, tienNhan: ph.tienNhan, ghiChu: ghi,
       mon: mon.map(function (d) { return { ten: d.ten, sl: d.sl, dv: d.dv, gia: d.gia, tien: d.tien }; }) });
     var tong = mon.reduce(function (s, d) { return s + d.tien; }, 0), cu = m.dong || [];
+    var hocDs = plHocTuChu_(cu, ph.mon || [], mon);
     m.dong = mon.map(function (d, i) { var c = cu[i] || {}; return Object.assign({}, c, { ten: d.ten, sl: d.sl, dv: d.dv, gia: d.gia, tien: d.tien }); });
     var bo = Array.isArray(p.anhBo) ? p.anhBo.map(String) : [];
     m.anh = (m.anh || []).filter(function (f) { return bo.indexOf(f) < 0; }).concat(plAnhLuu_(p.anhThem, id));
@@ -516,8 +517,21 @@ function plSua_(p) {
     them.chuSua = bayGio_();
     m.them = them;
     sqGhiMeta_(m);
+    try { if (hocDs.length) sqHocTuSua_(moi, null, hocDs, 'anh Đạt'); } catch (e) {}
     return { id: id, tong: tong, ngay: ngay };
   });
+}
+// 04/12/2026: anh Đạt sửa dòng hóa đơn có chữ trên ảnh → ghi vào bộ nhớ theo mối (SQ_HocMoi) để Gemini đọc đúng lần sau
+function plHocTuChu_(cu, ct, mon) {
+  var out = [];
+  (mon || []).forEach(function (d, i) {
+    var c = cu[i] || {}, o = ct[i] || c;
+    if (!c.chu) return;
+    var khac = function (x) { return khongDau_(x.ten) !== khongDau_(d.ten) || String(x.sl) !== String(d.sl) || String(x.gia) !== String(d.gia) || String(x.tien) !== String(d.tien); };
+    if (!khac(o) && !khac(c)) return;
+    out.push({ sua: 1, chu: c.chu, ten: d.ten, sl: d.sl, dv: d.dv, gia: d.gia, tien: d.tien, aiTen: '', aiSl: '', aiGia: '', aiTien: '', ghi: 'anh Đạt sửa – mẫu cách đọc, giá lần sau lấy theo số trên ảnh' });
+  });
+  return out;
 }
 function plXoa_(p) {
   var id = sqKiemId_(p.id);

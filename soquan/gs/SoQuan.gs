@@ -837,7 +837,7 @@ function sqHocTuSua_(moi, ai, dong, nguoi) {
     if (!d.sua || !d.chu) return;
     var doi = khongDau_(d.ten) !== khongDau_(d.aiTen) || String(d.sl) !== String(d.aiSl) || String(d.gia) !== String(d.aiGia) || String(d.tien) !== String(d.aiTien);
     if (!doi) return;
-    them.push([moi || '', d.chu, d.ten, d.sl, d.dv, d.gia, d.tien, '', nguoi, bayGio_()]);
+    them.push([moi || '', d.chu, d.ten, d.sl, d.dv, d.gia, d.tien, d.ghi || '', nguoi, bayGio_()]);
   });
   if (!them.length) return 0;
   var sh = sqTabHoc_();
@@ -875,7 +875,7 @@ function sqPromptHD_(ds, alias, hoc, moiBiet) {
   if (moiBiet && moiBiet.length) L.push('CÁC MỐI QUEN của quán (nếu chứng từ là của mối nào thì ghi moi đúng tên đó): ' + moiBiet.slice(0, 40).join('; '));
   if (alias && alias.length) L.push('TÊN GỌI KHÁC đã biết (chữ trên hóa đơn → tên đúng): ' + alias.slice(0, 150).map(function (a) { return a.chu + ' → ' + a.ten; }).join('; '));
   if (hoc && hoc.length) {
-    L.push('', 'MẪU ĐÃ HỌC (nhân viên đã sửa đúng ở các lần trước – gặp chữ giống vậy thì đọc theo đúng cách này):');
+    L.push('', 'MẪU ĐÃ HỌC (đã sửa đúng ở các lần trước – chỉ học CÁCH ĐỌC chữ viết: chữ nào là tên món, số nào là số lượng, số nào là thành tiền, đơn vị tiền. KHÔNG lấy lại đơn giá/số lượng/thành tiền của mẫu: giá có thể đổi mỗi lần, luôn lấy số trên ảnh mới, đơn giá = thành tiền ÷ số lượng):');
     hoc.slice(0, 50).forEach(function (h) {
       L.push('- Mối «' + (h.moi || '?') + '»: trên ảnh ghi «' + h.chu + '» → món «' + h.ten + '»' + (h.sl !== '' ? ', ' + h.sl + ' ' + h.dv : '') +
         (h.gia !== '' ? ', đơn giá ' + h.gia + 'đ' : '') + (h.tien !== '' ? ', thành tiền ' + h.tien + 'đ' : '') + (h.ghi ? ' (' + h.ghi + ')' : ''));
