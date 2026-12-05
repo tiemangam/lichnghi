@@ -330,6 +330,7 @@ table.cmp tr.cur td{font-weight:700;color:var(--green)}
     </div>
   </section>
 
+  <div id="namBox"></div>
   <div class="main" id="main">
     <aside class="rail" aria-label="Danh sách nhân viên">
       <div><h3 class="lh">Phục vụ &amp; quản lý <button type="button" class="tog" id="bListEdit" aria-pressed="false">✎ Sửa</button></h3><div class="list" id="listPV"></div></div>
@@ -471,7 +472,7 @@ function calc(m, p){
     const anyPunch = l.some(s => s.vin || s.vout);
     if (h > 0 || (p.fixed && anyPunch)) nc++;
     gio += h;
-    const auto = p.noHot ? 0 : hotFor(dayKind(l), revOf(m, i), m.bonus);
+    const auto = (p.noHot && !(m.xl && m.revSapo)) ? 0 : hotFor(dayKind(l), revOf(m, i), m.bonus);
     const ov = p.hotOv && p.hotOv[i] != null ? Number(p.hotOv[i]) : null;
     const b = ov != null ? ov : auto;
     perDay[i] = {h, b, auto, ov: ov != null, kind: dayKind(l)};
@@ -542,6 +543,7 @@ function renderAll(){ luuTong(); renderTabs();
   document.getElementById('driveInfo').hidden = v13 || !!(m0 && (m0.xl || m0.t13));
   document.querySelector('.editbar').hidden = !!(m0 && (m0.xl || m0.t13));
   document.getElementById('revPanel').hidden = !!(m0 && m0.t13);
+  document.getElementById('namBox').innerHTML = !v13 && m0 && m0.t13 ? namHtml(m0.y) : '';
   if (v13){ renderT13(); return; }
   renderTotals(); renderList(); renderSlip(); renderSide(); renderEditor(); renderCompare(); renderRevenue(); renderDriveInfo(); }
 function resetShot(){ document.getElementById('shotPanel').hidden = true; document.getElementById('toast').textContent = ''; }
@@ -564,7 +566,7 @@ function renderTotals(){
   const m = M(); if (!m) return;
   const list = visible(S.cur);
   let total = 0, hot = 0; const counts = {wait:0, sent:0, ok:0, paid:0};
-  list.forEach(p => { const c = calc(m, p); total += c.tong; hot += c.hot; counts[p.status || 'wait']++; });
+  list.forEach(p => { const c = calc(m, p); total += c.tong; hot += hotCua(m, p, c); counts[p.status || 'wait']++; });
   const rev = (m.revenue || []).reduce((a, r) => a + (r.net || 0), 0);
   document.getElementById('sTotal').textContent = vnd(total);
   document.getElementById('sGross').textContent = vnd(total + list.reduce((a, p) => a + (p.ungTra || 0), 0));
@@ -722,7 +724,7 @@ function renderSlip(){
         <div><span>Đang ứng</span><b>${vnd(p.ungTon)}</b></div>
         <div><span>Trừ tháng này</span><b>−${vnd(p.ungTra)}</b></div>
         <div class="left"><span>Còn lại sang tháng sau</span><b>${vnd(c.ungCon)}</b></div></div></div>` : ''}
-    ${p.hotXl ? `<div class="sec"><div class="hot"><div><span>Thưởng nóng đã nhận</span><em>theo bảng lương Excel · không cộng vào thực nhận</em></div><b>${vnd(p.hotXl)}</b></div></div>` : p.noHot && !c.hot ? '' : `<div class="sec"><div class="hot"><div><span>Thưởng nóng đã nhận</span><em>${c.hotDays} ngày · đã nhận hằng ngày, không cộng vào thực nhận</em></div><b>${vnd(c.hot)}</b></div></div>`}
+    ${p.hotXl && !m.revSapo ? `<div class="sec"><div class="hot"><div><span>Thưởng nóng đã nhận</span><em>theo bảng lương Excel · không cộng vào thực nhận</em></div><b>${vnd(p.hotXl)}</b></div></div>` : p.noHot && !c.hot ? '' : `<div class="sec"><div class="hot"><div><span>Thưởng nóng đã nhận</span><em>${c.hotDays} ngày · đã nhận hằng ngày, không cộng vào thực nhận</em></div><b>${vnd(c.hot)}</b></div></div>`}
     <div class="sec"><h4>Ca làm trong tháng</h4>${shiftTable(m, p, c)}</div>
     <div class="slip-foot">
       Bạn kiểm tra lại <b>ngày công, giờ vào – ra</b> và các khoản lương. Nếu đúng, nhắn <b>“OK”</b> để Gặm chuyển khoản. Nếu có sai sót, báo lại để quán kiểm tra trước khi chuyển.
@@ -861,7 +863,7 @@ function renderCompare(){
   const rows = monthIds().map(mid => {
     const q = (S.staff[mid] || {})[p._id]; if (!q || q.xoa || S.months[mid].t13) return '';
     const c = calc(S.months[mid], q);
-    return `<tr class="${mid === S.cur ? 'cur' : ''}"><td>${esc(S.months[mid].label)}</td><td>${c.nc}</td><td>${q.fixed ? '–' : num(c.gio, 1)}</td><td>${dots(c.hot)}</td><td>${dots(c.tong)}</td></tr>`;
+    return `<tr class="${mid === S.cur ? 'cur' : ''}"><td>${esc(S.months[mid].label)}</td><td>${c.nc}</td><td>${q.fixed ? '–' : num(c.gio, 1)}</td><td>${dots(hotCua(S.months[mid], q, c))}</td><td>${dots(c.tong)}</td></tr>`;
   }).join('');
   box.innerHTML = `<table class="cmp"><thead><tr><th>Tháng</th><th>Công</th><th>Giờ</th><th>Th.nóng</th><th>Thực nhận</th></tr></thead><tbody>${rows}</tbody></table>
     ${monthIds().length < 2 ? '<p style="margin-top:8px">Từ tháng sau, các tháng sẽ hiện ở đây để so sánh.</p>' : ''}`;
@@ -1021,7 +1023,7 @@ document.getElementById('fRev2').addEventListener('change', async e => {
   try {
     const rv = parseRevenueRows(await readSheet(f));
     if (rv.m !== m.m || rv.y !== m.y){ out.textContent = `File là doanh thu tháng ${rv.m}/${rv.y}, không khớp tháng ${m.label}.`; return; }
-    m.revenue = rv.revenue; saveMonth(m); renderRevenue(); renderLight();
+    m.revenue = rv.revenue; if (m.xl) m.revSapo = true; saveMonth(m); renderRevenue(); renderLight();
     out.textContent = `Đã nhập doanh thu ${rv.revenue.length} ngày.`;
   } catch(err){ out.textContent = err.message; }
   e.target.value = '';
@@ -1480,6 +1482,7 @@ function renderT13(){
       <div class="stat"><small>Cộng lương cơ bản (bạn đã chọn)</small><strong>${vnd(sumCong)}</strong></div>
       <div class="stat total"><small>Tổng lương tháng 13</small><strong>${D.done ? vnd(sumSel) : 'chờ ' + esc(miss)}</strong></div>
       <div class="stat"><small>Đã áp dụng</small><strong>${daAp} / ${sel.length}</strong></div>
+      <div class="stat total"><small>Tổng chi lương cả năm</small><strong>${vnd(namData(y).tong)}</strong></div>
     </div>
     <div class="xlnote">Lương tháng 13 = <b>giờ × lương/giờ</b> cộng từ T1 → T12, rồi <b>chia 12</b>. Không cộng chuyên cần, trách nhiệm, doanh thu, đi chợ, thưởng nóng… Bạn vào giữa năm vẫn chia 12.
       ${D.done ? '' : `<br>🔒 Còn thiếu <b>${esc(miss)}</b> – đủ 12 tháng thì cột “Lương T13” mới hiện số và nút Áp dụng mới bấm được.`}
@@ -1494,7 +1497,7 @@ function renderT13(){
       <button class="btn primary sm" id="t13ApAll" ${D.done && sel.length ? '' : 'disabled'}>Áp dụng tất cả bạn đã chọn</button>
       ${S.months[t13Mid(y)] ? `<button class="btn sm" id="t13Go">Mở Phiếu lương tháng 13 →</button>` : ''}
       <span class="toast" id="t13Msg"></span>
-    </div>`;
+    </div>${namHtml(y)}`;
   box.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { const s2 = t13Chon(D); c.checked ? s2.add(c.dataset.ck) : s2.delete(c.dataset.ck); t13LuuChon(y, s2); renderT13(); });
   box.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => t13ApDung(D, [D.ppl[b.dataset.ap]]));
   box.querySelectorAll('[data-un]').forEach(b => b.onclick = () => { const q = ap[b.dataset.un]; if (!q || !confirm('Bỏ lương tháng 13 của ' + q.name + '?')) return; const c2 = Object.assign({}, q, {xoa: true}); delete c2._id; q.xoa = true; save(`staff-${t13Mid(y)}/${q._id}`, c2); renderT13(); });
@@ -1534,6 +1537,39 @@ function slip13(m, p){
       <div class="sig"><span>8/10 Nguyễn Thiện Thuật, Bình Thạnh</span><span>Gặm · Tháng 13/${esc(m.y)}</span></div></div>`;
 }
 
+/* ---------- 💰 Tổng chi lương cả năm: lương + phụ cấp + mọi khoản thưởng (chưa trừ ứng) + thưởng nóng + lương tháng 13 ---------- */
+function hotCua(m, p, c){ return (m.xl && !m.revSapo) ? (p.hotXl || 0) : c.hot; }
+function namData(y){
+  const mids = Array.from({length: 12}, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+  const rows = [], ban = {};
+  mids.forEach(mid => {
+    const m = S.months[mid]; if (!m || m.t13){ rows.push({mid, thieu: true}); return; }
+    let luong = 0, hot = 0;
+    staffOf(mid).forEach(p => { const c = calc(m, p), g = c.tong + (p.ungTra || 0), h = hotCua(m, p, c); luong += g; hot += h;
+      const b = ban[p._id] = ban[p._id] || {name: p.name, pos: p.pos, luong: 0, hot: 0, t13: 0}; b.name = p.name; b.pos = p.pos; b.luong += g; b.hot += h; });
+    rows.push({mid, m, luong, hot, nguon: m.uoc ? 'ước tính' : m.xl ? (m.revSapo ? 'Excel · th.nóng theo doanh thu' : 'Excel') : ''});
+  });
+  let t13 = 0; const m13 = S.months[t13Mid(y)];
+  if (m13) staffOf(t13Mid(y)).forEach(p => { const v = calc(m13, p).tong; t13 += v; const b = ban[p._id] = ban[p._id] || {name: p.name, pos: p.pos, luong: 0, hot: 0, t13: 0}; b.t13 += v; });
+  const luong = rows.reduce((a, r) => a + (r.luong || 0), 0), hot = rows.reduce((a, r) => a + (r.hot || 0), 0);
+  return {y, rows, luong, hot, t13, tong: luong + hot + t13, ban, thieu: rows.filter(r => r.thieu).map(r => 'T' + +r.mid.slice(5))};
+}
+function namHtml(y){
+  const N = namData(y);
+  const tr = N.rows.map(r => r.thieu ? `<tr><td>Tháng ${r.mid.slice(5)}/${y}</td><td colspan="3" style="color:var(--turmeric);text-align:right">chưa có</td></tr>`
+    : `<tr><td>Tháng ${esc(r.m.label)}${r.nguon ? ` <small style="color:var(--muted)">(${r.nguon})</small>` : ''}</td><td>${dots(r.luong)}</td><td>${dots(r.hot)}</td><td><b>${dots(r.luong + r.hot)}</b></td></tr>`).join('');
+  const bl = Object.values(N.ban).map(b => Object.assign(b, {tong: b.luong + b.hot + b.t13})).sort((a, b) => b.tong - a.tong);
+  return `<div class="panel" style="margin-top:18px">
+    <h3>💰 Tổng chi lương năm ${y}: <span style="color:var(--chili)">${vnd(N.tong)}</span></h3>
+    <p>Gồm lương giờ, phụ cấp, mọi khoản thưởng (chuyên cần, trách nhiệm, doanh thu, đi chợ…), chưa trừ tiền ứng + thưởng nóng + lương tháng 13 đã áp dụng.${N.thieu.length ? ` Còn thiếu <b>${N.thieu.join(', ')}</b>.` : ''}</p>
+    <div style="overflow-x:auto"><table class="m13"><thead><tr><th>Tháng</th><th>Lương + phụ cấp + thưởng</th><th>Thưởng nóng</th><th>Cộng</th></tr></thead><tbody>${tr}
+      <tr><td><b style="color:var(--chili)">🎁 Lương tháng 13</b></td><td>${dots(N.t13)}</td><td></td><td><b>${dots(N.t13)}</b></td></tr></tbody>
+      <tfoot><tr><td>Cả năm</td><td>${dots(N.luong + N.t13)}</td><td>${dots(N.hot)}</td><td style="color:var(--chili)">${vnd(N.tong)}</td></tr></tfoot></table></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--green);font-weight:600">Xem theo từng bạn (${bl.length})</summary>
+      <div style="overflow-x:auto"><table class="m13" style="margin-top:6px"><thead><tr><th>Nhân viên</th><th>Lương + thưởng</th><th>Thưởng nóng</th><th>Lương T13</th><th>Cả năm</th></tr></thead>
+      <tbody>${bl.map(b => `<tr><td>${esc(b.name)} <small style="color:var(--muted)">${esc(b.pos || '')}</small></td><td>${dots(b.luong)}</td><td>${dots(b.hot)}</td><td>${b.t13 ? dots(b.t13) : '–'}</td><td><b>${dots(b.tong)}</b></td></tr>`).join('')}</tbody></table></div></details>
+    <p style="margin-top:8px;font-size:11.5px">Tháng 1–8 (📁): thưởng nóng lấy theo số “thưởng nóng đã nhận” trong file Excel; khi tải file doanh thu Sapo của tháng đó (mục Doanh thu &amp; thưởng nóng) thì app tự tính lại theo doanh thu.</p></div>`;
+}
 /* ---------- 📁 Nhập bảng lương cũ từ file Excel (đã đổi sang .json): luong.html?nhap=1
    Ghép tên trong file với nhân viên đang có trong app để lương tháng 13 cộng đúng người. */
 function nhapXl(j, out){
