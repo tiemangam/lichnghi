@@ -874,9 +874,7 @@ function renderRevenue(){
   const m = M(); if (!m) return;
   const r = m.bonus || DEFAULT_BONUS, k = n => dots(n / 1e6) + 'tr';
   document.getElementById('rules').innerHTML =
-    `Doanh thu ngày ≥ <b>${k(r.t[0])}</b>: ca 2 & full ca <b>${dots(r.ca2[0])}đ</b><br>
-     ≥ <b>${k(r.t[1])}</b>: full ca / làm cả 2 ca <b>${dots(r.full[1])}đ</b>, ca 2 <b>${dots(r.ca2[1])}đ</b><br>
-     ≥ <b>${k(r.t[2])}</b>: full ca / làm cả 2 ca <b>${dots(r.full[2])}đ</b>, ca 2 <b>${dots(r.ca2[2])}đ</b><br>
+    r.t.map((t, i) => `${i ? '≥' : 'Doanh thu ngày ≥'} <b>${k(t)}</b>: full ca / làm cả 2 ca <b>${dots(r.full[i])}đ</b>, ca 2 <b>${dots(r.ca2[i])}đ</b><br>`).join('') + `
      <span style="color:var(--muted)">Full ca = vào trước 12:00 và ra sau 20:00, hoặc làm cả ca 1 lẫn ca 2. Ca 2 = có làm buổi tối (ra sau 20:00). Chỉ làm ca 1: không có thưởng nóng. Có thể sửa thưởng nóng từng ngày cho từng bạn bằng nút “✎ Sửa giờ & thưởng nóng” trên phiếu.</span>`;
   const grid = document.getElementById('revgrid');
   const act = document.activeElement && grid.contains(document.activeElement) ? document.activeElement.id : null;
