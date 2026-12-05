@@ -638,7 +638,7 @@ function shiftTable(m, p, c){
 }
 function payRows(p, c){
   const r = (l, v, sub, cls='') => `<div class="l">${l}${sub ? `<em>${esc(sub)}</em>` : ''}</div><div class="v ${cls}">${v}</div>`;
-  let h = p.lgUoc != null ? r('Lương cơ bản (ước tính)', vnd(c.lg), 'Tháng 8 mất dữ liệu chấm công – lấy bằng lương cơ bản tháng 7') : p.fixed ? r('Lương cứng', vnd(c.lg), `${dots(p.base)}đ ÷ 26 ngày × ${c.nc} ngày công`)
+  let h = p.lgUoc != null ? r(esc(p.lgTen || 'Lương cơ bản (ước tính)'), vnd(c.lg), p.lgSub || 'Tháng 8 mất dữ liệu chấm công – lấy bằng lương cơ bản tháng 7') : p.fixed ? r('Lương cứng', vnd(c.lg), `${dots(p.base)}đ ÷ 26 ngày × ${c.nc} ngày công`)
                   : r('Lương theo giờ', vnd(c.lg), `${num(c.gio)} giờ × ${vnd(p.rate)}/giờ`);
   c.leDays.forEach(x => {
     h += r(`⭐ Thưởng nhân đôi${x.mult > 2 ? ' (x' + x.mult + ')' : ''} · ${String(x.d).padStart(2,'0')}/${String(M().m).padStart(2,'0')}${x.label ? ' ' + esc(x.label) : ''}`, vnd(Math.round(x.amt)),
@@ -646,7 +646,7 @@ function payRows(p, c){
   });
   if (p.cc) h += r('Chuyên cần', vnd(p.cc));
   if (p.tn) h += r('Trách nhiệm', vnd(p.tn));
-  if (c.dt) h += r('Thưởng doanh thu', vnd(c.dt), c.dtNote && c.dtNote !== 'pend' ? c.dtNote : '');
+  if (c.dt) h += r(p.dtSub ? '% doanh thu' : 'Thưởng doanh thu', vnd(c.dt), c.dtNote && c.dtNote !== 'pend' ? c.dtNote : (p.dtSub || ''));
   else if (c.dtNote === 'pend') h += r('Thưởng doanh thu', 'Chờ chốt doanh thu', p.dtPct ? 'Dưới 600tr: 0,6% · từ 600tr: 1% doanh thu' : '1% doanh thu tháng', 'pend');
   if (p.khac) h += r('Phụ cấp & thưởng khác', vnd(p.khac), p.khacNote);
   if (p.qt) h += r(`<b style="color:var(--chili)">${esc(p.qtNote || 'Thưởng dịp lễ')}</b>`, vnd(p.qt), 'Quà riêng của Gặm dành cho bạn');
