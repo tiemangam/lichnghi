@@ -193,6 +193,46 @@ table.days tfoot td{border-bottom:none;padding-top:7px;font-weight:700;color:var
 .hidden-list{margin-top:4px}
 .hidden-list summary{font-size:11px;color:var(--muted);cursor:pointer}
 .who.is-hidden{opacity:.55}
+/* tháng lấy từ Excel (chỉ xem) + lương tháng 13 */
+.mtab.xl{background:#FBF4E3;border-style:dotted}
+.mtab.xl[aria-current="true"]{background:var(--green);border-color:var(--green);border-style:solid;color:var(--paper)}
+.mtab.t13{border-color:var(--chili);color:var(--chili)}
+.mtab.t13[aria-current="true"]{background:var(--chili);border-color:var(--chili);color:var(--paper)}
+.mtab.gift{border-color:var(--chili);background:var(--chili);color:#fff}
+.mtab.gift[aria-current="true"]{box-shadow:0 0 0 3px rgba(178,59,46,.25)}
+.xlnote{background:var(--gold-wash);border:1.5px dashed var(--turmeric);border-radius:10px;padding:9px 13px;font-size:12.5px;color:#5c4210;margin:14px 0 0}
+.xlnote b{color:#5c4210}
+#t13 .stats{margin:16px 0 4px}
+#t13 h2{font-family:var(--display);font-size:22px;color:var(--green);margin:18px 0 2px}
+#t13 .lg2{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:4px 0 10px}
+.t13wrap{overflow-x:auto;border-radius:12px;box-shadow:0 1px 0 var(--line),0 14px 34px -22px rgba(44,36,24,.45)}
+table.y13{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;background:var(--card);min-width:1080px}
+table.y13 th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--paper);background:var(--green);padding:8px 5px;text-align:right;white-space:nowrap}
+table.y13 th.l{text-align:left}
+table.y13 td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.y13 td.ck{text-align:center;width:30px} table.y13 td.ck input{accent-color:var(--green);width:17px;height:17px;cursor:pointer}
+table.y13 td.nm{text-align:left} table.y13 td.nm b{display:block;font-size:13px}
+table.y13 .tg{font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px;background:var(--paper-2);color:var(--muted)}
+table.y13 .tg.bep{background:#E7EEDD;color:var(--green-ink)} table.y13 .tg.ql{background:var(--green);color:var(--paper)}
+table.y13 td.z{color:#C4B9A0} table.y13 td.miss{color:var(--turmeric);font-weight:600}
+table.y13 td.tt{font-weight:700;background:var(--paper)}
+table.y13 td.v13{font-family:var(--display);font-size:15px;color:var(--chili);font-weight:800}
+table.y13 .lock{font-family:var(--body);font-size:11px;color:var(--turmeric);font-weight:700}
+table.y13 tr.off td{color:#A79C84} table.y13 tr.off td.v13{color:#C4B9A0;font-size:12px;font-family:var(--body);font-weight:600}
+table.y13 tr.gone td.nm b{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}
+table.y13 tfoot td{font-weight:700;color:var(--green);background:var(--paper);border-bottom:none}
+.ap{border:1.5px solid var(--chili);background:var(--chili);color:#fff;border-radius:8px;padding:5px 10px;font-weight:700;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.ap[disabled]{opacity:.35;cursor:not-allowed}
+.ap.done{background:transparent;color:var(--green);border-color:var(--green)}
+.ap.redo{background:var(--gold-wash);color:#7A5512;border-color:var(--turmeric)}
+.ap.un{background:transparent;color:var(--muted);border-color:var(--line);margin-left:4px}
+.t13bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 0}
+.t13bar .btn{width:auto}
+table.m13{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+table.m13 th{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:right;padding:4px 3px;border-bottom:1.5px solid var(--green)}
+table.m13 th:first-child,table.m13 td:first-child{text-align:left}
+table.m13 td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:right}
+table.m13 tfoot td{font-weight:700;color:var(--green);border-bottom:none;padding-top:7px}
 /* hot bonus strip on the slip */
 .hot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:10px;background:var(--ink);color:var(--paper);padding:10px 14px}
 .hot span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.8;display:block}
@@ -358,6 +398,7 @@ table.cmp tr.cur td{font-weight:700;color:var(--green)}
       </div>
     </section>
   </div>
+  <section id="t13" hidden></section>
   <p class="note-src" id="srcNote">Doanh thu dùng để tính thưởng nóng là doanh thu cuối cùng: doanh thu thực (đã trừ giảm giá) trừ phí trả đối tác và thuế sàn thu hộ. Thưởng nóng chỉ ghi trên phiếu để các bạn biết, không cộng vào thực nhận.</p>
 </div>
 
@@ -385,6 +426,7 @@ const wdShort = w => w === 'Chủ nhật' ? 'CN' : w.replace('Thứ ', 'T');
 const S = { months:{}, staff:{}, cur:null, sel:null, edit:false };
 let db = null;
 const monthIds = () => Object.keys(S.months).sort();
+const realIds = () => monthIds().filter(id => !(S.months[id] || {}).t13);
 const M = () => S.months[S.cur];
 const staffAll = mid => Object.values(S.staff[mid] || {}); const staffOf = mid => Object.values(S.staff[mid] || {}).filter(p => !p.xoa).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 const P = () => (S.staff[S.cur] || {})[S.sel];
@@ -392,7 +434,7 @@ function weekday(m, i){ return WDN[new Date(m.y, m.m - 1, i + 1).getDay()]; }
 function revOf(m, i){ const r = (m.revenue || []).find(x => x.d === i + 1); return r ? r.net : 0; }
 
 // ---------- payroll maths
-function hoursOf(s){ const a = toMin(s.vin), b = toMin(s.vout); return (a != null && b != null && b > a) ? Math.round((b - a) / 60 * 100) / 100 : 0; }
+function hoursOf(s){ if (s.h != null) return s.h; const a = toMin(s.vin), b = toMin(s.vout); return (a != null && b != null && b > a) ? Math.round((b - a) / 60 * 100) / 100 : 0; }
 function dayKind(list){
   const w = list.filter(s => hoursOf(s) > 0);
   if (!w.length) return '';
@@ -440,7 +482,7 @@ function calc(m, p){
     if (b){ hot += b; hotDays++; }
   }
   gio = Math.round(gio * 100) / 100;
-  const lg = p.fixed ? Math.round((p.base || 0) / 26 * nc) : Math.round(gio * (p.rate || 0));
+  const lg = p.lgUoc != null ? p.lgUoc : p.fixed ? Math.round((p.base || 0) / 26 * nc) : Math.round(gio * (p.rate || 0));
   le = Math.round(le);
   const D = dtOf(m, p), dt = D.dt;
   const tong = lg + le + (p.cc||0) + (p.tn||0) + dt + (p.khac||0) + (p.qt||0) - (p.ungTra||0);
@@ -480,7 +522,7 @@ function luuTong(){
     Object.keys(LDB.docs).filter(k => /^months\/\d{4}-\d{2}$/.test(k)).forEach(k => {
       const mid = k.slice(7), m = LDB.docs[k];
       const list = Object.keys(LDB.docs).filter(x => x.indexOf('staff-' + mid + '/') === 0).map(x => Object.assign({_id: x.split('/')[1]}, LDB.docs[x])).filter(p => !p.xoa);
-      if (!m || !m.ndays || !list.length) return;
+      if (!m || m.xl || m.t13 || !m.ndays || !list.length) return;
       const ds = list.map(p => { const c = calc(m, p); return {id: p._id, ten: p.name || '', vt: p.pos || '', nhom: p.grp || '', an: !!p.hidden, gio: c.gio, nc: c.nc, lg: c.lg, le: Math.round(c.le || 0), cc: p.cc || 0, tn: p.tn || 0, dt: c.dt || 0, khac: p.khac || 0, qt: p.qt || 0, ung: p.ungTra || 0, hot: c.hot || 0, tong: c.tong, tt: p.status || 'wait'}; });
       const sum = {}; ['lg','le','cc','tn','dt','khac','qt','ung','hot','tong'].forEach(f => sum[f] = ds.reduce((a, x) => a + (x[f] || 0), 0));
       const body = {thang: mid, ds, sum, gross: sum.tong + sum.ung, nd: (m.holidays || []).map(h => ({d: h.d, label: h.label || '', mult: h.mult || 2, chi: (h.chi || []).length}))};
@@ -491,16 +533,30 @@ function luuTong(){
     });
   }, 2500);
 }
-function renderAll(){ luuTong(); renderTabs(); renderTotals(); renderList(); renderSlip(); renderSide(); renderEditor(); renderCompare(); renderRevenue(); renderDriveInfo(); }
+function renderAll(){ luuTong(); renderTabs();
+  const v13 = S.view === 't13', m0 = M();
+  document.getElementById('main').hidden = v13; document.getElementById('t13').hidden = !v13;
+  document.getElementById('newPanel').hidden = v13 || !!(m0 && (m0.xl || m0.t13));
+  document.querySelector('.top .stats').hidden = v13;
+  document.getElementById('bDrive').hidden = v13 || !!(m0 && (m0.xl || m0.t13));
+  document.getElementById('driveInfo').hidden = v13 || !!(m0 && (m0.xl || m0.t13));
+  document.querySelector('.editbar').hidden = !!(m0 && (m0.xl || m0.t13));
+  document.getElementById('revPanel').hidden = !!(m0 && m0.t13);
+  if (v13){ renderT13(); return; }
+  renderTotals(); renderList(); renderSlip(); renderSide(); renderEditor(); renderCompare(); renderRevenue(); renderDriveInfo(); }
 function resetShot(){ document.getElementById('shotPanel').hidden = true; document.getElementById('toast').textContent = ''; }
 function renderLight(){ renderTotals(); renderList(); renderSlip(); renderEditorTotals(); renderCompare(); }
 
 function renderTabs(){
-  document.getElementById('mtabs').innerHTML = monthIds().map(id =>
-    `<button type="button" class="mtab" data-m="${id}" aria-current="${id === S.cur}">Tháng ${esc(S.months[id].label)}</button>`).join(' ');
-  document.querySelectorAll('.mtab[data-m]').forEach(b => b.onclick = () => { S.cur = b.dataset.m; S.edit = false; pickDefault(); resetShot(); renderAll(); });
+  const v13 = S.view === 't13';
+  document.getElementById('mtabs').innerHTML = monthIds().map(id => { const mo = S.months[id];
+    return `<button type="button" class="mtab${mo.xl ? ' xl' : ''}${mo.t13 ? ' t13' : ''}" data-m="${id}" aria-current="${!v13 && id === S.cur}" title="${mo.xl ? 'Lấy từ file Excel – chỉ để xem' : ''}">${mo.t13 ? '🎁 Phiếu lương tháng 13/' + mo.y : 'Tháng ' + esc(mo.label)}${mo.xl ? ' 📁' : ''}</button>`; }).join(' ')
+    + ` <button type="button" class="mtab gift" id="bT13" aria-current="${v13}">🎁 Tính lương tháng 13</button>`;
+  document.querySelectorAll('.mtab[data-m]').forEach(b => b.onclick = () => { S.view = null; S.cur = b.dataset.m; S.edit = false; pickDefault(); resetShot(); renderAll(); });
+  document.getElementById('bT13').onclick = () => { S.view = 't13'; resetShot(); renderAll(); };
   const m = M();
-  document.getElementById('period').textContent = m ? `Kỳ công 01 – ${String(m.ndays).padStart(2,'0')}/${String(m.m).padStart(2,'0')}/${m.y} · gửi từng bạn đối soát trước khi chuyển khoản` : 'Chưa có tháng nào – bấm “+ Tháng mới”.';
+  if (v13){ document.getElementById('period').textContent = `Lương tháng 13 năm ${t13Year()} · cộng lương cơ bản (giờ × lương/giờ) tháng 1 → 12, chia 12`; document.title = 'Lương tháng 13 · Gặm'; return; }
+  document.getElementById('period').textContent = m && m.t13 ? `Lương tháng 13 năm ${m.y} · phiếu riêng, không cộng vào lương tháng 12` : m ? `Kỳ công 01 – ${String(m.ndays).padStart(2,'0')}/${String(m.m).padStart(2,'0')}/${m.y} · gửi từng bạn đối soát trước khi chuyển khoản` : 'Chưa có tháng nào – bấm “+ Tháng mới”.';
   document.title = m ? `Phiếu lương Gặm ${m.label}` : 'Phiếu lương Gặm';
 }
 function visible(mid){ return staffOf(mid); }
@@ -540,7 +596,7 @@ function shiftTable(m, p, c){
   let cas = [...new Set(shifts.map(s => s.ca))];
   if (!cas.length) cas = Object.keys(p.std || {'Full ca':1});
   const ORD = ['Ca 1','Ca 2','Full ca']; cas.sort((a, b) => (ORD.indexOf(a) + 9) % 9 - (ORD.indexOf(b) + 9) % 9 || a.localeCompare(b));
-  if (!S.edit && !shifts.length) return `<p style="margin:6px 0 0;color:var(--muted);font-size:12px">Tháng này chưa có dữ liệu chấm công.</p>`;
+  if (!S.edit && !shifts.length) return `<p style="margin:6px 0 0;color:var(--muted);font-size:12px">${m.uoc ? 'Tháng này mất dữ liệu chấm công – lương là số ước tính theo tháng gần nhất.' : 'Tháng này chưa có dữ liệu chấm công.'}</p>`;
   const two = cas.length > 1;
   let rows = '', anyFix = false, anyEdit = false;
   const mark = s => { if (!s || !s.flag) return ''; if (s.flag.startsWith('Chỉnh tay')){ anyEdit = true; return ' ✎'; } anyFix = true; return ' ★'; };
@@ -580,7 +636,7 @@ function shiftTable(m, p, c){
 }
 function payRows(p, c){
   const r = (l, v, sub, cls='') => `<div class="l">${l}${sub ? `<em>${esc(sub)}</em>` : ''}</div><div class="v ${cls}">${v}</div>`;
-  let h = p.fixed ? r('Lương cứng', vnd(c.lg), `${dots(p.base)}đ ÷ 26 ngày × ${c.nc} ngày công`)
+  let h = p.lgUoc != null ? r('Lương cơ bản (ước tính)', vnd(c.lg), 'Tháng 8 mất dữ liệu chấm công – lấy bằng lương cơ bản tháng 7') : p.fixed ? r('Lương cứng', vnd(c.lg), `${dots(p.base)}đ ÷ 26 ngày × ${c.nc} ngày công`)
                   : r('Lương theo giờ', vnd(c.lg), `${num(c.gio)} giờ × ${vnd(p.rate)}/giờ`);
   c.leDays.forEach(x => {
     h += r(`⭐ Thưởng nhân đôi${x.mult > 2 ? ' (x' + x.mult + ')' : ''} · ${String(x.d).padStart(2,'0')}/${String(M().m).padStart(2,'0')}${x.label ? ' ' + esc(x.label) : ''}`, vnd(Math.round(x.amt)),
@@ -593,7 +649,7 @@ function payRows(p, c){
   if (p.khac) h += r('Phụ cấp & thưởng khác', vnd(p.khac), p.khacNote);
   if (p.qt) h += r(`<b style="color:var(--chili)">${esc(p.qtNote || 'Thưởng dịp lễ')}</b>`, vnd(p.qt), 'Quà riêng của Gặm dành cho bạn');
   h += `<div class="l sub">Tổng lương (chưa trừ ứng)</div><div class="v sub">${vnd(c.tong + (p.ungTra || 0))}</div>`;
-  h += r('Trừ ứng tháng này', p.ungTra ? '−' + vnd(p.ungTra) : '0đ', p.ungTon ? `Đang ứng ${vnd(p.ungTon)}` : '', p.ungTra ? 'neg' : '');
+  h += r(p.truNote ? esc(p.truNote) : 'Trừ ứng tháng này', p.ungTra ? '−' + vnd(p.ungTra) : '0đ', p.ungTon ? `Đang ứng ${vnd(p.ungTon)}` : '', p.ungTra ? 'neg' : '');
   h += `<div class="l tot">THỰC NHẬN</div><div class="v tot">${vnd(c.tong)}</div>`;
   return h;
 }
@@ -643,9 +699,10 @@ function ndMo(d){
 function renderSlip(){
   const m = M(), p = P(), el = document.getElementById('slip');
   if (!m || !p){ el.innerHTML = `<div class="empty">${m ? 'Chọn một bạn ở danh sách bên trái.' : 'Đang tải phiếu lương…'}</div>`; return; }
+  if (m.t13){ el.innerHTML = slip13(m, p); return; }
   const c = calc(m, p);
   const act = document.activeElement && document.activeElement.id && el.contains(document.activeElement) ? document.activeElement.id : null;
-  el.innerHTML = `
+  el.innerHTML = (m.xl ? `<div class="xlnote" data-html2canvas-ignore style="margin:0 0 10px">📁 Tháng này lấy từ <b>${esc(m.xlNguon || 'file Excel BẢNG LƯƠNG')}</b> – chỉ để xem, không tính vào P&amp;L / Ngân hàng.</div>` : '') + `
     <div class="slip-head">
       <div class="shop">TIỆM ĂN GẶM</div>
       <div class="tag">Nơi có những hương vị ký ức</div>
@@ -665,7 +722,7 @@ function renderSlip(){
         <div><span>Đang ứng</span><b>${vnd(p.ungTon)}</b></div>
         <div><span>Trừ tháng này</span><b>−${vnd(p.ungTra)}</b></div>
         <div class="left"><span>Còn lại sang tháng sau</span><b>${vnd(c.ungCon)}</b></div></div></div>` : ''}
-    ${p.noHot && !c.hot ? '' : `<div class="sec"><div class="hot"><div><span>Thưởng nóng đã nhận</span><em>${c.hotDays} ngày · đã nhận hằng ngày, không cộng vào thực nhận</em></div><b>${vnd(c.hot)}</b></div></div>`}
+    ${p.hotXl ? `<div class="sec"><div class="hot"><div><span>Thưởng nóng đã nhận</span><em>theo bảng lương Excel · không cộng vào thực nhận</em></div><b>${vnd(p.hotXl)}</b></div></div>` : p.noHot && !c.hot ? '' : `<div class="sec"><div class="hot"><div><span>Thưởng nóng đã nhận</span><em>${c.hotDays} ngày · đã nhận hằng ngày, không cộng vào thực nhận</em></div><b>${vnd(c.hot)}</b></div></div>`}
     <div class="sec"><h4>Ca làm trong tháng</h4>${shiftTable(m, p, c)}</div>
     <div class="slip-foot">
       Bạn kiểm tra lại <b>ngày công, giờ vào – ra</b> và các khoản lương. Nếu đúng, nhắn <b>“OK”</b> để Gặm chuyển khoản. Nếu có sai sót, báo lại để quán kiểm tra trước khi chuyển.
@@ -704,7 +761,7 @@ function onTime(e){
   p.shifts = (p.shifts || []).map(s => Object.assign({}, s));
   let s = p.shifts.find(x => x.i === i && x.ca === ca);
   if (!s){ s = {i, ca, vin:'', vout:'', flag:''}; p.shifts.push(s); }
-  s[k] = v; s.flag = 'Chỉnh tay';
+  s[k] = v; s.flag = 'Chỉnh tay'; delete s.h;
   if (!s.vin && !s.vout) p.shifts = p.shifts.filter(x => x !== s);
   p.shifts.sort((a, b) => a.i - b.i || a.ca.localeCompare(b.ca));
   saveStaff(p); renderLight();
@@ -719,6 +776,8 @@ const FIELDS = [
 function renderEditor(){
   const p = P(), box = document.getElementById('editor');
   if (!p){ box.innerHTML = ''; return; }
+  const m0 = M();
+  if (m0 && (m0.xl || m0.t13)){ box.innerHTML = `<p>${m0.xl ? 'Tháng lấy từ file Excel – chỉ để xem, không sửa ở đây.' : 'Số lương tháng 13 sửa ở mục <b>🎁 Tính lương tháng 13</b> (bấm Cập nhật lại).'}</p><div class="enet"><span>Thực nhận</span><b id="eNet"></b></div>`; renderEditorTotals(); return; }
   const auto = f => f.k === 'dt' && p.dtPct;
   const row = f => auto(f) ? `<label class="ef"><span>${f.l} (tự tính)</span><input id="f-dt-auto" readonly value="${dots(dtOf(M(), p).dt)}" title="Tự tính theo doanh thu tháng"></label>`
     : `<label class="ef"><span>${f.l}</span><input id="f-${f.k}" data-k="${f.k}" inputmode="numeric" autocomplete="off" value="${dots(p[f.k])}"></label>`;
@@ -800,7 +859,7 @@ function renderCompare(){
   const p = P(), box = document.getElementById('compare');
   if (!p){ box.innerHTML = ''; return; }
   const rows = monthIds().map(mid => {
-    const q = (S.staff[mid] || {})[p._id]; if (!q || q.xoa) return '';
+    const q = (S.staff[mid] || {})[p._id]; if (!q || q.xoa || S.months[mid].t13) return '';
     const c = calc(S.months[mid], q);
     return `<tr class="${mid === S.cur ? 'cur' : ''}"><td>${esc(S.months[mid].label)}</td><td>${c.nc}</td><td>${q.fixed ? '–' : num(c.gio, 1)}</td><td>${dots(c.hot)}</td><td>${dots(c.tong)}</td></tr>`;
   }).join('');
@@ -931,7 +990,7 @@ async function createMonth(){
     const att = parseAttendance(await readSheet(fa));
     const mid = `${att.y}-${String(att.m).padStart(2,'0')}`;
     if (S.months[mid]){ await capNhatThang(mid, att, fr, msg); return; }
-    const prevId = monthIds().filter(x => x < mid).pop();
+    const prevId = realIds().filter(x => x < mid).pop();
     const prev = prevId ? staffOf(prevId) : [];
     const month = {label: `${String(att.m).padStart(2,'0')}/${att.y}`, y: att.y, m: att.m, ndays: att.ndays, revenue: [], bonus: (prevId && S.months[prevId].bonus) || DEFAULT_BONUS, driveFileId: '', driveSavedAt: ''};
     if (fr){ const rv = parseRevenueRows(await readSheet(fr)); month.revenue = rv.revenue; }
@@ -1358,6 +1417,155 @@ function subscribeStaff(mid){
     else renderCompare();
   }, () => {});
 }
+/* ---------- 🎁 LƯƠNG THÁNG 13 ----------
+   Lương T13 = cộng lương cơ bản (giờ × lương/giờ, không gồm phụ cấp/thưởng) tháng 1 → 12 rồi chia 12.
+   Chọn bạn + phiếu đã áp dụng lưu ở months/YYYY-13 và staff-YYYY-13/<mã> (trang "Phiếu lương tháng 13", tách khỏi lương tháng 12). */
+function t13Year(){ const ids = realIds(); return ids.length ? +ids[ids.length - 1].slice(0, 4) : new Date().getFullYear(); }
+const t13Mid = y => `${y}-13`;
+function t13Data(y){
+  const mids = Array.from({length: 12}, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+  const have = mids.filter(id => S.months[id] && !S.months[id].t13);
+  const ppl = {};
+  have.forEach(mid => staffOf(mid).forEach(p => {
+    const c = calc(S.months[mid], p);
+    const o = ppl[p._id] = ppl[p._id] || {id: p._id, m: {}, first: mid};
+    Object.assign(o, {name: p.name, pos: p.pos || '', grp: p.grp || 'PV', last: mid});
+    o.m[mid] = {lg: c.lg, gio: c.gio, rate: p.rate || 0, fixed: !!p.fixed, uoc: p.lgUoc != null};
+  }));
+  const lastReal = realIds().filter(x => !S.months[x].xl).pop() || realIds().pop();
+  Object.values(ppl).forEach(o => { o.cong = Object.values(o.m).reduce((a, x) => a + x.lg, 0); o.t13 = Math.round(o.cong / 12); o.dangLam = o.last === lastReal; });
+  return {y, mids, have, missing: mids.filter(id => !have.includes(id)), ppl, done: have.length === 12};
+}
+function t13Default(o){ return o.grp === 'BEP' || (/quản lý/i.test(o.pos) && !/ca/i.test(o.pos)) || slug(o.name) === 'son'; }
+function t13Chon(D){
+  const doc = S.months[t13Mid(D.y)];
+  if (doc && Array.isArray(doc.chon)) return new Set(doc.chon);
+  return new Set(Object.values(D.ppl).filter(o => o.dangLam && t13Default(o)).map(o => o.id));
+}
+function t13LuuChon(y, set){
+  const mid = t13Mid(y), cu = S.months[mid] || {label: `13/${y}`, y, m: 13, ndays: 0, t13: true, revenue: []};
+  const m = Object.assign({}, cu, {chon: [...set]}); delete m._id;
+  S.months[mid] = Object.assign({_id: mid}, m); subscribeStaff(mid); saveMonth(m, mid);
+}
+function renderT13(){
+  const box = document.getElementById('t13'), y = t13Year(), D = t13Data(y), chon = t13Chon(D);
+  const ap = S.staff[t13Mid(y)] || {};
+  const order = o => (chon.has(o.id) ? 0 : 1) * 100 + (o.grp === 'BEP' ? 20 : 0) + (o.dangLam ? 0 : 50);
+  const list = Object.values(D.ppl).filter(o => o.dangLam || chon.has(o.id) || S.t13All).sort((a, b) => order(a) - order(b) || b.cong - a.cong);
+  const an = Object.values(D.ppl).filter(o => !o.dangLam && !chon.has(o.id)).length;
+  const sel = list.filter(o => chon.has(o.id));
+  const sumSel = sel.reduce((a, o) => a + o.t13, 0), sumCong = sel.reduce((a, o) => a + o.cong, 0);
+  const daAp = sel.filter(o => ap[o.id] && !ap[o.id].xoa).length;
+  const tr = v => v ? num(v / 1e6) : '';
+  const head = D.mids.map((mid, i) => `<th title="${S.months[mid] && S.months[mid].xl ? (S.months[mid].uoc ? 'Ước tính (mất dữ liệu)' : 'Lấy từ file Excel') : ''}">T${i + 1}${S.months[mid] && S.months[mid].uoc ? '*' : ''}</th>`).join('');
+  const rows = list.map(o => {
+    const on = chon.has(o.id), a = ap[o.id] && !ap[o.id].xoa ? ap[o.id] : null, so = a && a.t13 ? a.khac : 0;
+    const cells = D.mids.map(mid => !S.months[mid] ? '<td class="miss">chờ</td>' : o.m[mid] ? `<td>${tr(o.m[mid].lg) || '0'}</td>` : '<td class="z">–</td>').join('');
+    const tag = o.grp === 'BEP' ? '<span class="tg bep">Bếp</span>' : `<span class="tg ${/quản lý/i.test(o.pos) && !/ca/i.test(o.pos) ? 'ql' : ''}">${esc(o.pos || 'Phục vụ')}</span>`;
+    let v13 = !on ? 'không chọn' : D.done ? vnd(o.t13) : `<span class="lock">🔒 chờ đủ 12 tháng</span>`;
+    let btn = '';
+    if (on){
+      if (a && so === o.t13) btn = `<button class="ap done" data-ap="${o.id}" disabled>✓ Đã áp dụng</button><button class="ap un" data-un="${o.id}">Bỏ</button>`;
+      else if (a) btn = `<button class="ap redo" data-ap="${o.id}" ${D.done ? '' : 'disabled'}>Cập nhật lại (${dots(so)} → ${dots(o.t13)})</button><button class="ap un" data-un="${o.id}">Bỏ</button>`;
+      else btn = `<button class="ap" data-ap="${o.id}" ${D.done ? '' : 'disabled'}>Áp dụng</button>`;
+    }
+    return `<tr class="${on ? 'on' : 'off'} ${o.dangLam ? '' : 'gone'}"><td class="ck"><input type="checkbox" data-ck="${o.id}" ${on ? 'checked' : ''} aria-label="Chọn ${esc(o.name)}"></td>
+      <td class="nm"><b>${esc(o.name)}</b>${tag}${o.dangLam ? '' : ' <span class="tg">đã nghỉ</span>'}</td>${cells}<td class="tt">${tr(o.cong)}</td><td class="v13">${v13}</td><td>${btn}</td></tr>`;
+  }).join('');
+  const miss = D.missing.map(id => 'T' + +id.slice(5)).join(', ');
+  box.innerHTML = `
+    <div class="stats">
+      <div class="stat"><small>Đã chọn</small><strong>${sel.length} bạn</strong></div>
+      <div class="stat"><small>Tháng đã có</small><strong>${D.have.length} / 12</strong></div>
+      <div class="stat"><small>Cộng lương cơ bản (bạn đã chọn)</small><strong>${vnd(sumCong)}</strong></div>
+      <div class="stat total"><small>Tổng lương tháng 13</small><strong>${D.done ? vnd(sumSel) : 'chờ ' + esc(miss)}</strong></div>
+      <div class="stat"><small>Đã áp dụng</small><strong>${daAp} / ${sel.length}</strong></div>
+    </div>
+    <div class="xlnote">Lương tháng 13 = <b>giờ × lương/giờ</b> cộng từ T1 → T12, rồi <b>chia 12</b>. Không cộng chuyên cần, trách nhiệm, doanh thu, đi chợ, thưởng nóng… Bạn vào giữa năm vẫn chia 12.
+      ${D.done ? '' : `<br>🔒 Còn thiếu <b>${esc(miss)}</b> – đủ 12 tháng thì cột “Lương T13” mới hiện số và nút Áp dụng mới bấm được.`}
+      ${D.mids.some(id => S.months[id] && S.months[id].uoc) ? '<br>* Tháng có dấu * là số ước tính (mất dữ liệu, lấy theo tháng gần nhất).' : ''}</div>
+    <h2>Chọn bạn được lương tháng 13</h2>
+    <div class="lg2"><span>☑ Tích để chọn (mặc định: Sơn + Bếp)</span><span>Số = lương cơ bản từng tháng (triệu đồng)</span><span>📁 T1–T8 lấy từ file Excel – chỉ để xem</span></div>
+    <div class="t13wrap"><table class="y13"><thead><tr><th></th><th class="l">Nhân viên</th>${head}<th>Cộng</th><th>Lương T13 (÷12)</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td></td><td style="text-align:left">Tổng ${sel.length} bạn đã chọn</td>${D.mids.map(mid => `<td>${tr(sel.reduce((a, o) => a + (o.m[mid] ? o.m[mid].lg : 0), 0))}</td>`).join('')}<td>${tr(sumCong)}</td><td class="v13">${D.done ? vnd(sumSel) : ''}</td><td></td></tr></tfoot></table></div>
+    <div class="t13bar">
+      ${an || S.t13All ? `<button class="btn sm" id="t13All">${S.t13All ? 'Ẩn bạn đã nghỉ' : `Hiện ${an} bạn đã nghỉ`}</button>` : ''}
+      <button class="btn primary sm" id="t13ApAll" ${D.done && sel.length ? '' : 'disabled'}>Áp dụng tất cả bạn đã chọn</button>
+      ${S.months[t13Mid(y)] ? `<button class="btn sm" id="t13Go">Mở Phiếu lương tháng 13 →</button>` : ''}
+      <span class="toast" id="t13Msg"></span>
+    </div>`;
+  box.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { const s2 = t13Chon(D); c.checked ? s2.add(c.dataset.ck) : s2.delete(c.dataset.ck); t13LuuChon(y, s2); renderT13(); });
+  box.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => t13ApDung(D, [D.ppl[b.dataset.ap]]));
+  box.querySelectorAll('[data-un]').forEach(b => b.onclick = () => { const q = ap[b.dataset.un]; if (!q || !confirm('Bỏ lương tháng 13 của ' + q.name + '?')) return; const c2 = Object.assign({}, q, {xoa: true}); delete c2._id; q.xoa = true; save(`staff-${t13Mid(y)}/${q._id}`, c2); renderT13(); });
+  const a1 = document.getElementById('t13All'); if (a1) a1.onclick = () => { S.t13All = !S.t13All; renderT13(); };
+  document.getElementById('t13ApAll').onclick = () => t13ApDung(D, sel);
+  const g = document.getElementById('t13Go'); if (g) g.onclick = () => { S.view = null; S.cur = t13Mid(y); pickDefault(); renderAll(); };
+}
+async function t13ApDung(D, list){
+  if (!D.done || !list.length) return;
+  const mid = t13Mid(D.y), msg = t => { const e = document.getElementById('t13Msg'); if (e) e.textContent = t; };
+  if (!S.months[mid]) t13LuuChon(D.y, t13Chon(D));
+  const all = {}, luc = new Date().toISOString();
+  list.forEach((o, i) => {
+    all[`staff-${mid}/${o.id}`] = {name: o.name, pos: o.pos, grp: o.grp, order: i, sapo: '', fixed: false, std: {}, rate: 0, base: 0, cc: 0, tn: 0, dt: 0, dtPending: false,
+      khac: o.t13, khacNote: 'Lương tháng 13', qt: 0, phone: '', ungTon: 0, ungTra: 0, status: 'wait', hidden: false, noHot: true, shifts: [],
+      t13: {y: D.y, cong: o.cong, chia: 12, luc, thang: D.mids.map(m2 => ({mid: m2, label: S.months[m2].label, uoc: !!(o.m[m2] && o.m[m2].uoc), gio: o.m[m2] ? o.m[m2].gio : 0, rate: o.m[m2] ? o.m[m2].rate : 0, lg: o.m[m2] ? o.m[m2].lg : 0}))}};
+  });
+  msg('Đang lưu…');
+  try { subscribeStaff(mid); await db.setMany(all); msg(`Đã áp dụng lương tháng 13 cho ${list.length} bạn ✓`); renderT13(); }
+  catch(e){ msg('Chưa lưu được: ' + e.message); }
+}
+function slip13(m, p){
+  const t = p.t13 || {thang: []}, tong = calc(m, p).tong;
+  const rows = t.thang.map(x => `<tr><td>Tháng ${esc(x.label)}${x.uoc ? ' *' : ''}</td><td>${x.uoc ? 'ước tính' : x.lg ? num(x.gio) : '–'}</td><td>${x.lg && x.rate ? dots(x.rate) : '–'}</td><td>${x.lg ? dots(x.lg) : '–'}</td></tr>`).join('');
+  return `
+    <div class="slip-head"><div class="shop">TIỆM ĂN GẶM</div><div class="tag">Nơi có những hương vị ký ức</div>
+      <div class="doc">Phiếu lương tháng 13 · Năm ${esc(m.y)}</div>
+      <div class="stamp"><div><small>SINCE</small><b>2015</b><small>★ ★ ★</small></div></div></div>
+    <div class="slip-id"><div><div class="n">${esc(p.name)}</div><div class="p">Lương tháng 13 năm ${esc(m.y)}</div></div><span class="chip">${esc(p.pos)}</span></div>
+    <div class="net"><div><small>Lương tháng 13</small><strong>${vnd(tong)}</strong></div>
+      <div class="meta"><div><b>${dots(t.cong || 0)}</b><span>Cộng 12 tháng</span></div><div><b>÷ ${t.chia || 12}</b><span>tháng</span></div></div></div>
+    <div class="sec"><h4>Lương cơ bản từng tháng</h4>
+      <table class="m13"><thead><tr><th>Tháng</th><th>Giờ</th><th>Lương/giờ</th><th>Lương cơ bản</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="3">Cộng 12 tháng</td><td>${dots(t.cong || 0)}</td></tr><tr><td colspan="3">Chia 12 → Lương tháng 13</td><td style="color:var(--chili)">${vnd(tong)}</td></tr></tfoot></table>
+      <div class="fn"><i>i</i> Lương cơ bản = giờ làm × lương/giờ, không gồm phụ cấp và thưởng.${t.thang.some(x => x.uoc) ? ' * Tháng ước tính.' : ''}</div></div>
+    <div class="slip-foot">Cảm ơn bạn đã đồng hành cùng Gặm suốt năm ${esc(m.y)}! Bạn kiểm tra lại các tháng, nếu đúng nhắn <b>“OK”</b> để Gặm chuyển khoản.
+      <div class="sig"><span>8/10 Nguyễn Thiện Thuật, Bình Thạnh</span><span>Gặm · Tháng 13/${esc(m.y)}</span></div></div>`;
+}
+
+/* ---------- 📁 Nhập bảng lương cũ từ file Excel (đã đổi sang .json): luong.html?nhap=1
+   Ghép tên trong file với nhân viên đang có trong app để lương tháng 13 cộng đúng người. */
+function nhapXl(j, out){
+  const docs = j.docs || {}, ten = {};
+  Object.keys(docs).filter(k => k.startsWith('staff-')).forEach(k => { const id = k.split('/')[1]; ten[id] = ten[id] || docs[k].name; });
+  const appIds = realIds().filter(id => !S.months[id].xl), app = {};
+  appIds.forEach(mid => staffAll(mid).forEach(p => { app[p._id] = p; }));
+  const opts = Object.values(app).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  const tok = s => slug(s).split('-').filter(w => w && !['chi', 'anh', 'be', 'bep', 'nho', 'lon'].includes(w));
+  const doan = id => { const n = ten[id], sn = slug(n);
+    let h = opts.find(p => slug(p.name) === sn || slug(p.sapo || '') === sn || p._id === id); if (h) return h._id;
+    const t = tok(n); if (!t.length) return '';
+    h = opts.filter(p => { const q = tok(p.name + ' ' + (p.sapo || '')); return t.every(w => q.includes(w)); });
+    return h.length === 1 ? h[0]._id : ''; };
+  out.innerHTML = `<p>Ghép tên trong file với nhân viên trong app (để lương tháng 13 cộng đúng người). Bạn đã nghỉ thì để “Giữ tên trong file”.</p>
+    <table class="m13"><thead><tr><th>Tên trong file</th><th>Là nhân viên nào trong app</th></tr></thead><tbody>${Object.keys(ten).map(id => `<tr><td>${esc(ten[id])}</td><td><select data-g="${id}" class="in" style="width:100%">
+      <option value="">— Giữ tên trong file (đã nghỉ / không có trong app) —</option>${opts.map(p => `<option value="${esc(p._id)}" ${doan(id) === p._id ? 'selected' : ''}>${esc(p.name)} · ${esc(p.pos || '')}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
+    <div class="t13bar"><button class="btn primary sm" id="nhapLuu">Nhập ${Object.keys(docs).filter(k => k.startsWith('months/')).length} tháng vào Bảng lương</button><span class="toast" id="nhapMsg2"></span></div>`;
+  document.getElementById('nhapLuu').onclick = async () => {
+    const ghep = {}; out.querySelectorAll('[data-g]').forEach(s2 => ghep[s2.dataset.g] = s2.value);
+    const by = {};
+    Object.keys(docs).forEach(k => {
+      const [col, id] = k.split('/'); let key = k, d = Object.assign({}, docs[k]);
+      if (col.startsWith('staff-') && ghep[id]){ const a = app[ghep[id]]; key = col + '/' + ghep[id]; d.name = a.name; d.sapo = a.sapo || a.name; d.pos = a.pos || d.pos; d.grp = a.grp || d.grp; }
+      const mid = col === 'months' ? id : col.slice(6); (by[mid] = by[mid] || {})[key] = d;
+    });
+    const m2 = document.getElementById('nhapMsg2'), ks = Object.keys(by).sort(); let n = 0;
+    try { for (const mid of ks){ m2.textContent = `Đang nhập tháng ${mid}… (${++n}/${ks.length})`; await db.setMany(by[mid]); }
+      ks.forEach(mid => subscribeStaff(mid)); m2.textContent = `Đã nhập ${ks.length} tháng ✓ – bấm các tab tháng có 📁 để xem.`; }
+    catch(e){ m2.textContent = 'Lỗi: ' + e.message + ' – bấm lại để nhập tiếp.'; }
+  };
+}
 /* ---------- lưu trữ: Apps Script của Điều hành (tab SQ_Luong) thay cho bộ nhớ trang Claude ---------- */
 const LS = k => { try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } };
 const EXEC_L = LS('gam_sq_exec') || 'https://script.google.com/macros/s/AKfycbyuPUKFDtEW-Trp-Ycwkv4lC7eoYnUEA_WL0p0veag0qSTb5xisMXHqURxYKUC36CZs/exec';
@@ -1383,11 +1591,11 @@ const mcpL = { callTool: (srv, tool, input) => apiL('chu_luong_gs', {tool, input
 // nhập dữ liệu từ trang Phiếu lương cũ (chỉ dùng 1 lần khi chuyển): ?nhap=1
 if (/[?&]nhap=1/.test(location.search)){
   const box = document.createElement('div'); box.className = 'panel'; box.style.marginTop = '14px';
-  box.innerHTML = '<h3>Nhập dữ liệu từ trang Phiếu lương cũ</h3><input type="file" id="fNhap" accept=".json"><div class="toast" id="nhapMsg"></div>';
+  box.innerHTML = '<h3>📁 Nhập bảng lương cũ</h3><p>Chọn file .json Claude gửi (bảng lương lấy từ file Excel).</p><input type="file" id="fNhap" accept=".json"><div class="toast" id="nhapMsg"></div>';
   document.querySelector('.wrap').insertBefore(box, document.getElementById('main'));
   document.getElementById('fNhap').addEventListener('change', async e => {
     const f = e.target.files[0], out = document.getElementById('nhapMsg'); if (!f) return;
-    try { const j = JSON.parse(await f.text()); out.textContent = 'Đang nhập ' + Object.keys(j.docs).length + ' mục…'; await dbL.setMany(j.docs); out.textContent = 'Đã nhập ' + Object.keys(j.docs).length + ' mục ✓'; }
+    try { const j = JSON.parse(await f.text()); if (Object.values(j.docs || {}).some(d => d && d.xl)){ if (!db){ out.textContent = 'Chờ tải xong bảng lương rồi chọn lại file.'; return; } nhapXl(j, out); return; } out.textContent = 'Đang nhập ' + Object.keys(j.docs).length + ' mục…'; await dbL.setMany(j.docs); out.textContent = 'Đã nhập ' + Object.keys(j.docs).length + ' mục ✓'; }
     catch(err){ out.textContent = 'Lỗi: ' + err.message; }
   });
 }
@@ -1402,7 +1610,7 @@ if (/[?&]nhap=1/.test(location.search)){
       S.months[d.id] = Object.assign({_id: d.id}, JSON.parse(JSON.stringify(d.data())));
       subscribeStaff(d.id);
     });
-    if (!S.cur || !S.months[S.cur]) S.cur = monthIds().pop() || null;
+    if (!S.cur || !S.months[S.cur]) S.cur = realIds().filter(id => !S.months[id].xl).pop() || monthIds().pop() || null;
     if (!S.cur){ document.getElementById('slip').innerHTML = '<div class="empty">Chưa có tháng nào. Bấm “+ Tháng mới” và tải file chấm công Sapo lên.</div>'; renderTabs(); return; }
     pickDefault();
     if (typing()) { renderTabs(); renderLight(); } else renderAll();
