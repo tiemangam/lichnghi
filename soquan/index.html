@@ -45,8 +45,13 @@ h2{font-size:22px;color:var(--xanh)}
 .dbn{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.dbn::-webkit-scrollbar{display:none}
 .dbd{flex:none;width:52px;border:1.5px solid transparent;background:var(--the);border-radius:12px;padding:5px 0;text-align:center;font-size:11px;color:var(--muc2);box-shadow:var(--bong)}.dbd b{display:block;font:800 17px var(--H);color:var(--muc)}.dbd small{display:block;font-size:10px}.dbd i{display:block;font-style:normal;font-size:10px;font-weight:700;color:var(--do)}
 .dbd.on{background:var(--xanh);color:#e8ecd0}.dbd.on b{color:#fff}.dbd.on i{color:#ffd6cf}
-.dbk{background:var(--the);border-radius:14px;padding:10px 12px;margin-bottom:8px;border-left:5px solid #E0A82E;box-shadow:var(--bong)}.dbk.ok{border-left-color:#7d9a2e}.dbk.h{opacity:.55;border-left-color:#bbb}
-.dbk .h{display:flex;justify-content:space-between;align-items:center;gap:6px}.dbk .h b{font:800 18px var(--H)}.dbk small{display:block;color:var(--muc2);font-size:12.5px;margin-top:2px}.dbk small a{color:var(--xanh);font-weight:700}
+.dbk{background:var(--the);border-radius:16px;padding:12px 13px;margin-bottom:10px;border-left:6px solid #E0A82E;box-shadow:var(--bong)}.dbk.ok{border-left-color:#7d9a2e}.dbk.xong{border-left-color:#9aa;opacity:.85}.dbk.h{opacity:.55;border-left-color:#bbb}
+.dbt{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.dbt .l{min-width:0}.dbt .ten{font:800 25px/1.1 var(--H);color:var(--muc)}.dbt .ng{font:700 18px var(--B);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dbt .ng .pill{font-size:11.5px}
+.dbt .sdt{display:inline-block;font-size:17px;color:var(--xanh);font-weight:600;margin-top:3px;text-decoration:none}.dbt .gio{font:800 28px/1 var(--H);color:var(--xanh);text-align:right;white-space:nowrap}.dbt .gio small{display:block;font:600 11.5px var(--B);color:var(--muc2);margin-top:3px}
+.dbk .lb2{font-size:11px;font-weight:700;color:var(--muc2);text-transform:uppercase;letter-spacing:.4px;margin-top:9px}.dbk ol{padding-left:22px;margin:2px 0 0;font-size:15px}.dbk ol .gm{color:var(--muc2);font-size:13px}.dbk .gc{font-size:15px;margin-top:2px}
+.dbsua{background:#FFF3CF;border-radius:10px;padding:6px 9px;font-size:13.5px;margin-top:8px;color:#6b4e0e}
+.dbk .dba{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.dbk .dba button{border:1.5px solid var(--vien);background:#fff;border-radius:11px;padding:10px 0;font:600 14px var(--B);color:var(--muc)}.dbk .dba button.p{background:var(--xanh);border-color:var(--xanh);color:#fff}.dbk .dba button.x{color:var(--do)}
+.dbk .ai{font-size:12px;color:var(--muc2);margin-top:6px}
 .dbs{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;background:var(--nen);border-radius:10px;padding:6px 9px;margin-top:6px;font-size:12.5px}.dbs label{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-weight:700;color:var(--muc2)}.dbs .in{width:88px;padding:5px 8px;font-size:14px;text-align:right}.dbs b{grid-column:1 / -1;font:800 16px var(--H);color:var(--xanh)}
 .dba{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dba button,.dba a{border:1.5px solid var(--vien);background:#fff;border-radius:10px;padding:6px 11px;font-weight:700;font-size:13px;color:var(--xanh);text-decoration:none}.dba .p{background:var(--xanh);border-color:var(--xanh);color:#fff}.dba .x{color:var(--do);border-color:#e9b3aa}
 .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
@@ -2445,29 +2450,45 @@ function veDB(){
   ds.forEach(function(x){ if (ngays.indexOf(x.ngay) < 0) ngays.push(x.ngay); }); ngays.sort();
   var dem = function(d, l){ return ds.filter(function(x){ return x.ngay === d && (!l || (l === 'ban' ? x.loai === 'Đặt bàn' : x.loai === 'Mang về')) && x.tt !== 'Hủy'; }); };
   var moiL = function(l){ return ds.filter(function(x){ return x.tt === 'Mới' && (l === 'ban' ? x.loai === 'Đặt bàn' : x.loai === 'Mang về'); }).length; };
-  $('dbLoai').innerHTML = [['ban','🍽 Đặt bàn'],['mv','🛵 Mang về']].map(function(l){ var m = moiL(l[0]); return '<button class="chip'+(DB.loai===l[0]?' on':'')+'" data-l="'+l[0]+'">'+l[1]+(m?' <span class="pill r" style="margin-left:4px">'+m+' mới</span>':'')+'</button>'; }).join('');
+  $('dbLoai').innerHTML = [['ban','Đặt bàn'],['mv','Mang về']].map(function(l){ var m = moiL(l[0]); return '<button class="chip'+(DB.loai===l[0]?' on':'')+'" data-l="'+l[0]+'">'+l[1]+(m?' <span class="pill r" style="margin-left:4px">'+m+' mới</span>':'')+'</button>'; }).join('');
   $('dbNgay').innerHTML = ngays.map(function(d){ var a = dem(d, DB.loai), m = a.filter(function(x){ return x.tt === 'Mới'; }).length;
     return '<button class="dbd'+(d===DB.ngay?' on':'')+'" data-d="'+d+'">'+dbThu(d)+'<b>'+(+d.slice(8))+'</b><small>'+(a.length ? a.length + (DB.loai==='ban'?' bàn':' đơn') : '–')+'</small>'+(m?'<i>'+m+' mới</i>':'')+'</button>'; }).join('');
   var a = ds.filter(function(x){ return x.ngay === DB.ngay && (DB.loai === 'ban' ? x.loai === 'Đặt bàn' : x.loai === 'Mang về'); });
   var khach = a.filter(function(x){ return x.tt !== 'Hủy'; }).reduce(function(s, x){ return s + (+x.soNguoi || 0); }, 0);
-  $('dbDs').innerHTML = '<div class="sub" style="margin:4px 2px 8px;font-weight:700">'+dbThu(DB.ngay)+' '+dmy(DB.ngay)+' · '+a.length+(DB.loai==='ban' ? ' bàn · '+khach+' khách' : ' đơn')+'</div>' + (a.map(function(x){
-    var cls = x.tt === 'Mới' ? 'm' : x.tt === 'Hủy' ? 'h' : 'ok', pill = { 'Mới':'y', 'Đã xác nhận':'g', 'Đã đến':'g', 'Đã giao':'g', 'Hủy':'r' }[x.tt] || 'm';
-    var mon = x.mon.map(function(m){ return esc(m.ten) + (m.bt ? ' (' + esc(m.bt) + ')' : '') + ' ×' + m.sl; }).join(' · ');
-    var tra = x.loai === 'Mang về' ? x.tam - x.hoTro + (x.ship === '' ? 0 : +x.ship) : 0;
-    return '<div class="dbk '+cls+(x.id===DB.hl?' hl':'')+'" data-dbk="'+esc(x.id)+'"><div class="h"><b>'+(x.loai==='Mang về' ? (x.lien ? '⚡ Giao liền' : '🕖 '+esc(x.gio)) : esc(x.gio)+' · '+x.soNguoi+' người')+'</b><span class="pill '+pill+'">'+esc(x.tt)+(x.ban?' · Bàn '+esc(x.ban):'')+'</span></div>' +
-      '<small>'+esc(x.ten)+' · <a href="tel:'+esc(x.sdt)+'">'+esc(x.sdt)+'</a>'+(x.dip?' · '+esc(x.dip):'')+'</small>' +
-      (x.diaChi ? '<small>📍 '+esc(x.diaChi)+'</small>' : '') + (mon ? '<small>🍽 '+(x.loai==='Đặt bàn'?'Đặt trước: ':'')+mon+'</small>' : '') + (x.ghiChu ? '<small>📝 '+esc(x.ghiChu)+'</small>' : '') +
-      (x.loai === 'Mang về' ? '<div class="dbs"><span>Tạm tính '+tien(x.tam)+(x.hoTro?' − hỗ trợ ship '+tien(x.hoTro):'')+'</span><label>Phí ship <input class="in" inputmode="numeric" data-ship="'+esc(x.id)+'" value="'+(x.ship===''?'':Math.round(x.ship/1000))+'" placeholder="nghìn"></label><b>Khách trả '+(x.ship===''?tien(x.tam-x.hoTro)+' + ship':tien(tra))+'</b></div>' : (x.tam ? '<small>Tạm tính món đặt trước '+tien(x.tam)+'</small>' : '')) +
-      (x.nguoi ? '<small style="opacity:.7">'+esc(x.nguoi)+' cập nhật '+esc(String(x.cap).slice(-5))+'</small>' : '<small style="opacity:.7">Khách đặt lúc '+esc(String(x.tao).slice(-5))+' '+esc(String(x.tao).slice(0,5))+'</small>') +
-      '<div class="dba">' + (x.tt === 'Mới' ? '<button class="p" data-tt="Đã xác nhận" data-id="'+esc(x.id)+'">✓ Xác nhận</button>' : '') +
-      '<a href="tel:'+esc(x.sdt)+'">📞 Gọi</a>' + (x.loai === 'Đặt bàn' ? '<button data-ban="'+esc(x.id)+'">🪑 Xếp bàn</button>' : '') +
-      (x.tt !== 'Hủy' && x.tt !== 'Đã đến' && x.tt !== 'Đã giao' ? '<button data-tt="'+(x.loai==='Đặt bàn'?'Đã đến':'Đã giao')+'" data-id="'+esc(x.id)+'">'+(x.loai==='Đặt bàn'?'✓ Đã đến':'🛵 Đã giao')+'</button><button class="x" data-tt="Hủy" data-id="'+esc(x.id)+'">✕ Hủy</button>' : '') + '</div></div>'; }).join('') || '<p class="sub" style="padding:10px 2px">Chưa có '+(DB.loai==='ban'?'bàn đặt':'đơn mang về')+' ngày này.</p>');
+  $('dbDs').innerHTML = '<div class="sub" style="margin:4px 2px 8px;font-weight:700">'+dbThu(DB.ngay)+' '+dmy(DB.ngay)+' · '+a.length+(DB.loai==='ban' ? ' bàn · '+khach+' khách' : ' đơn')+'</div>' + (a.map(dbThe).join('') || '<p class="sub" style="padding:10px 2px">Chưa có '+(DB.loai==='ban'?'bàn đặt':'đơn mang về')+' ngày này.</p>');
   [].forEach.call($('dbLoai').querySelectorAll('[data-l]'), function(b){ b.onclick = function(){ DB.loai = b.getAttribute('data-l'); ls.set('gam_db_loai', DB.loai); veDB(); }; });
   [].forEach.call($('dbNgay').querySelectorAll('[data-d]'), function(b){ b.onclick = function(){ DB.ngay = b.getAttribute('data-d'); veDB(); }; });
   var cn = function(p, b){ if (b) b.disabled = true; api('nv_db_cn', p).then(function(r){ var i = DB.d.ds.findIndex(function(x){ return x.id === p.id; }); if (i >= 0) DB.d.ds[i] = r.don; DB.d.moi = DB.d.ds.filter(function(x){ return x.tt === 'Mới'; }).length; veDBDot(); veDB(); toast('Đã lưu ✓'); }).catch(function(e){ if (b) b.disabled = false; toast('Chưa lưu được: ' + e.message, 5000); }); };
   [].forEach.call($('dbDs').querySelectorAll('[data-tt]'), function(b){ b.onclick = function(){ var t = b.getAttribute('data-tt'); if (t === 'Hủy' && !confirm('Hủy đơn này?')) return; cn({ id: b.getAttribute('data-id'), tt: t }, b); }; });
   [].forEach.call($('dbDs').querySelectorAll('[data-ban]'), function(b){ b.onclick = function(){ var x = DB.d.ds.filter(function(z){ return z.id === b.getAttribute('data-ban'); })[0]; var v = prompt('Bàn số mấy?', x && x.ban || ''); if (v === null) return; cn({ id: x.id, ban: v.trim(), tt: x.tt === 'Mới' ? 'Đã xác nhận' : undefined }, b); }; });
   [].forEach.call($('dbDs').querySelectorAll('[data-ship]'), function(i){ i.onchange = function(){ var v = i.value.replace(/[^0-9]/g, ''); cn({ id: i.getAttribute('data-ship'), ship: v === '' ? '' : +v * 1000 }); }; });
+}
+/* thẻ đơn (mẫu 06/12): tên · giờ · số người · SĐT chữ to, món đánh số, ghi chú, dòng vàng khi khách sửa */
+function dbSdtDep(s){ s = String(s||''); return s.replace(/^(\d{4})(\d{3})(\d{3,4})$/, '$1 $2 $3'); }
+function dbKhi(x){ var hn = homNay(), h = +(String(x.gio||'').split(':')[0]||0); return x.ngay === hn ? (x.lien ? 'Hôm nay' : h >= 17 ? 'Tối nay' : 'Hôm nay') : x.ngay === cong1(hn, 1) ? 'Ngày mai' : dbThu(x.ngay) + ' ' + dmy(x.ngay).slice(0,5); }
+function dbThe(x){
+  var mv = x.loai === 'Mang về', cls = x.tt === 'Mới' ? 'm' : x.tt === 'Hủy' ? 'h' : (x.tt === 'Đã đến' || x.tt === 'Đã giao') ? 'xong' : 'ok';
+  var ttCls = { 'Đã xác nhận':'g', 'Đã đến':'g', 'Đã giao':'g', 'Hủy':'r' }[x.tt] || 'y';
+  var mon = (x.mon||[]).map(function(m){ return '<li>' + esc(m.ten) + (m.bt ? ' ' + esc(m.bt) : '') + ' × ' + m.sl + (mv ? ' <span class="gm">' + tien(m.sl * m.gia) + '</span>' : '') + '</li>'; }).join('');
+  var gc = [x.dip, x.ghiChu].filter(Boolean).map(esc).join(' · ');
+  var sua = (x.sua||[]).slice(-2).map(function(z){ return '<div class="dbsua"><b>Khách báo ' + esc(z.luc) + ':</b> ' + esc(z.nd) + '</div>'; }).join('');
+  var tra = mv ? x.tam - x.hoTro + (x.ship === '' ? 0 : +x.ship) : 0;
+  var cuoi = x.tt === 'Mới' ? 'Mới · khách đặt lúc ' + esc(String(x.tao).slice(-5)) : (x.nguoi ? esc(x.nguoi) + ' · ' + esc(x.tt) + ' · ' + esc(String(x.cap).slice(-5)) : esc(x.tt));
+  return '<div class="dbk '+cls+(x.id===DB.hl?' hl':'')+'" data-dbk="'+esc(x.id)+'">' +
+    '<div class="dbt"><div class="l"><div class="ten">'+esc(x.ten)+'</div>' +
+      '<div class="ng">' + (mv ? 'Mang về' : x.soNguoi + ' người') + (x.ban ? ' <span class="pill g">Bàn ' + esc(x.ban) + '</span>' : '') + (x.tt !== 'Mới' ? ' <span class="pill ' + ttCls + '">' + esc(x.tt) + '</span>' : '') + '</div>' +
+      '<a class="sdt" href="tel:'+esc(x.sdt)+'"><u>'+esc(dbSdtDep(x.sdt))+'</u> · bấm gọi</a></div>' +
+      '<div class="gio">' + (mv && x.lien ? 'Giao liền' : esc(x.gio)) + '<small>' + (mv && x.lien ? 'càng sớm càng tốt' : dbKhi(x)) + '</small></div></div>' +
+    (mv && x.diaChi ? '<div class="lb2">Địa chỉ giao</div><div class="gc">' + esc(x.diaChi) + '</div>' : '') +
+    (mon ? '<div class="lb2">' + (mv ? 'Món' : 'Món đặt trước') + '</div><ol>' + mon + '</ol>' : '') +
+    (gc ? '<div class="lb2">Ghi chú</div><div class="gc">' + gc + '</div>' : '') + sua +
+    (mv ? '<div class="dbs"><span>Tạm tính '+tien(x.tam)+(x.hoTro?' − hỗ trợ ship '+tien(x.hoTro):'')+'</span><label>Phí ship <input class="in" inputmode="numeric" data-ship="'+esc(x.id)+'" value="'+(x.ship===''?'':Math.round(x.ship/1000))+'" placeholder="nghìn"></label><b>Khách trả '+(x.ship===''?tien(x.tam-x.hoTro)+' + ship':tien(tra))+'</b></div>' : '') +
+    (x.tt === 'Hủy' ? '' : '<div class="dba">' +
+      (x.tt === 'Mới' ? '<button class="p" data-tt="Đã xác nhận" data-id="'+esc(x.id)+'">Xác nhận</button>' : '') +
+      (mv ? '' : '<button data-ban="'+esc(x.id)+'">' + (x.ban ? 'Đổi bàn' : 'Xếp bàn') + '</button>') +
+      (x.tt !== 'Đã đến' && x.tt !== 'Đã giao' ? '<button class="'+(x.tt === 'Mới' ? '' : 'p')+'" data-tt="'+(mv?'Đã giao':'Đã đến')+'" data-id="'+esc(x.id)+'">'+(mv?'Đã giao':'Khách đã đến')+'</button>' : '') +
+      (x.tt !== 'Đã đến' && x.tt !== 'Đã giao' ? '<button class="x" data-tt="Hủy" data-id="'+esc(x.id)+'">Hủy</button>' : '') + '</div>') +
+    '<div class="ai">' + cuoi + '</div></div>';
 }
 $('dbTai').onclick = function(){ taiDB(); };
 /* ---------- 🔔 THÔNG BÁO ĐƠN KHÁCH RA MÀN HÌNH KHÓA (thongbao.js + Firebase) ---------- */
