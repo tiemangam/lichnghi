@@ -2487,12 +2487,12 @@ function veTB(){
     $('tbThu').onclick = function(){ var b = this; b.disabled = true; api('nv_tb_thu', { token: TB.token() }).then(function(){ toast('Đã gửi thử – tắt màn hình chờ vài giây nha'); }).catch(function(e){ toast(e.message, 6000); }).then(function(){ b.disabled = false; }); };
     return;
   }
-  var nho = st === 'can-cai' ? 'iPhone phải Thêm vào Màn hình chính trước – bấm xem cách' : st === 'tu-choi' ? 'Máy đang chặn thông báo – bấm xem cách mở' : st === 'khong' ? 'Máy này không hỗ trợ – nhớ mở app xem đơn' : 'Máy này chưa nhận thông báo đặt bàn / mang về';
-  box.innerHTML = '<button class="tbbell" id="tbBat"><span class="ic">🔔</span><span style="flex:1"><b>Bật báo đơn khách</b><small>'+nho+'</small></span><span class="go">'+(st === 'chua' ? 'Bật' : 'Xem')+'</span></button>';
+  var nho = st === 'can-cai' ? 'iPhone phải Thêm vào Màn hình chính trước – bấm xem cách' : st === 'tu-choi' ? 'Máy đang chặn thông báo – bấm Bật để xem cách mở' : st === 'khong' ? 'Máy này không hỗ trợ – nhớ mở app xem đơn' : 'Máy này chưa nhận thông báo đặt bàn / mang về';
+  box.innerHTML = '<button class="tbbell" id="tbBat"><span class="ic">🔔</span><span style="flex:1"><b>Bật báo đơn khách</b><small>'+nho+'</small></span><span class="go">'+(st === 'chua' || st === 'tu-choi' ? 'Bật' : 'Xem')+'</span></button>';
   $('tbBat').onclick = function(){
-    if (st !== 'chua') return tbHuongDan(st);
-    var b = this; b.disabled = true; $('tbBat').querySelector('.go').textContent = '…';
-    TB.bat(tbLuu, S.ten).then(function(){ toast('Đã bật ✓ Có khách đặt là máy rung + hiện thông báo'); }).catch(function(e){ toast('Chưa bật được: ' + e.message, 6000); }).then(function(){ veTB(); });
+    if (st === 'can-cai' || st === 'khong') return tbHuongDan(st);
+    if (TB.moBat) TB.moBat(tbLuu, S.ten).then(function(ok){ if (ok) toast('Đã bật ✓ Có khách đặt là máy rung + hiện thông báo'); veTB(); });
+    else TB.bat(tbLuu, S.ten).then(function(){ toast('Đã bật ✓'); }).catch(function(e){ toast('Chưa bật được: ' + e.message, 6000); }).then(function(){ veTB(); });
   };
 }
 // mở từ thông báo: ô Đặt bàn, nhảy tới ngày + loại của đơn, tô vàng
