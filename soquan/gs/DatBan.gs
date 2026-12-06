@@ -10,7 +10,8 @@ function dbTabMenu_() { return sqTab_(SQ_MENU, H_SQ_MENU, function (sh) { sh.get
 function dbTab_() { return sqTab_(SQ_DB, H_SQ_DB, function (sh) { sh.getRange('A:D').setNumberFormat('@'); sh.getRange('F:J').setNumberFormat('@'); sh.getRange('N:S').setNumberFormat('@'); }); }
 function dbCai_() {
   var c = sqJ_(PropertiesService.getScriptProperties().getProperty('DB_CAI'), {}) || {};
-  if (c.luuY == null) c.luuY = 'Quán giữ bàn 15 phút. Tiệc trên 15 người vui lòng gọi 0917 203 778.';
+  if (c.luuY == null) c.luuY = 'Quán giữ bàn 15 phút. Tiệc trên 15 người vui lòng gọi 0853 09 2015.';
+  c.luuY = String(c.luuY).replace(/0917[\s.]?203[\s.]?778/g, '0853 09 2015');
   if (!Array.isArray(c.ship)) c.ship = [[100000, 10000], [200000, 20000]];
   if (!Array.isArray(c.hinh)) c.hinh = [];
   if (c.mo == null) c.mo = true;
@@ -39,15 +40,15 @@ function khMenu_() {
   return { menu: dbMenu_(false).map(function (x) { return { nhom: x.nhom, ten: x.ten, bt: x.bt, mo: x.mo }; }), cai: { luuY: c.luuY, ship: c.ship, hinh: c.hinh, mo: c.mo, gioMo: c.gioMo, gioDong: c.gioDong }, homNay: homNay_() };
 }
 function khDat_(p) {
-  var c = dbCai_(); if (!c.mo) throw new Error('Quán đang tạm ngưng nhận đơn online, vui lòng gọi 0917 203 778.');
+  var c = dbCai_(); if (!c.mo) throw new Error('Quán đang tạm ngưng nhận đơn online, vui lòng gọi 0853 09 2015.');
   var loai = p.loai === 'mangve' ? 'Mang về' : 'Đặt bàn';
   var ten = chu_(p.ten, 60), sdt = String(p.sdt || '').replace(/[^0-9+]/g, '').slice(0, 15);
   if (!ten) throw new Error('Vui lòng ghi tên.');
   if (!/^(\+?84|0)\d{8,10}$/.test(sdt)) throw new Error('Số điện thoại chưa đúng.');
   // chống spam: 1 số điện thoại tối đa 4 đơn / 30 phút, cả quán 80 đơn / giờ
   var cache = CacheService.getScriptCache(), k1 = 'DBS_' + sdt, k2 = 'DBS_ALL', n1 = +(cache.get(k1) || 0), n2 = +(cache.get(k2) || 0);
-  if (n1 >= 4) throw new Error('Bạn vừa gửi nhiều đơn, vui lòng chờ quán gọi lại hoặc gọi 0917 203 778.');
-  if (n2 >= 80) throw new Error('Quán đang nhận quá nhiều đơn, vui lòng gọi 0917 203 778.');
+  if (n1 >= 4) throw new Error('Bạn vừa gửi nhiều đơn, vui lòng chờ quán gọi lại hoặc gọi 0853 09 2015.');
+  if (n2 >= 80) throw new Error('Quán đang nhận quá nhiều đơn, vui lòng gọi 0853 09 2015.');
   var hn = homNay_(), ngay = /^\d{4}-\d{2}-\d{2}$/.test(String(p.ngay || '')) ? String(p.ngay) : hn;
   if (ngay < hn || ngay > congNgay_(hn, 60)) throw new Error('Ngày chưa đúng.');
   var lien = loai === 'Mang về' && !!p.lien, gio = lien ? '' : (/^\d{1,2}:\d{2}$/.test(String(p.gio || '')) ? String(p.gio) : '');
@@ -65,7 +66,8 @@ function khDat_(p) {
   var tam = mon.reduce(function (s, m) { return s + m.sl * m.gia; }, 0), hoTro = loai === 'Mang về' ? dbHoTro_(tam, c) : 0;
   var id = 'DB' + Utilities.formatDate(new Date(), TZ, 'ddMM') + Math.random().toString(36).slice(2, 6).toUpperCase();
   khoa_(function () {
-    dbTab_().appendRow([id, loai, ngay, gio, soNguoi, ten, sdt, diaChi, chu_(p.dip, 30), JSON.stringify(mon), tam, hoTro, '', chu_(p.ghiChu, 300), 'Mới', '', '', bayGio_(), '', lien ? 'x' : '']);
+    var shD = dbTab_(); shD.getRange('D:D').setNumberFormat('@'); shD.getRange('G:G').setNumberFormat('@');
+    shD.appendRow([id, loai, ngay, gio, soNguoi, ten, sdt, diaChi, chu_(p.dip, 30), JSON.stringify(mon), tam, hoTro, '', chu_(p.ghiChu, 300), 'Mới', '', '', bayGio_(), '', lien ? 'x' : '']);
   });
   cache.put(k1, String(n1 + 1), 1800); cache.put(k2, String(n2 + 1), 3600);
   try { dbBao_({ id: id, loai: loai, ngay: ngay, gio: gio, lien: lien, soNguoi: soNguoi, ten: ten, dip: chu_(p.dip, 30), soMon: mon.length, tam: tam, diaChi: diaChi }); } catch (e) { }
@@ -75,8 +77,11 @@ function khDat_(p) {
 function dbBao_(o) { if (typeof fcmGuiTatCa_ === 'function') fcmGuiTatCa_(o); }
 
 /* ---------- nhân viên / anh Đạt ---------- */
+// giờ / SĐT: ô sheet có thể tự đổi thành ngày-giờ hoặc số (mất số 0) → đọc lại cho đúng
+function dbGio_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'HH:mm') : String(v || ''); }
+function dbSdt_(v) { var s = String(v == null ? '' : v).trim(); return /^[1-9]\d{8,9}$/.test(s) ? '0' + s : s; }
 function dbDong_(r, row) {
-  return { row: row, id: String(r[0]), loai: String(r[1]), ngay: chuanNgay_(r[2]), gio: String(r[3] || ''), soNguoi: r[4] === '' ? '' : so_(r[4]), ten: String(r[5] || ''), sdt: String(r[6] || ''),
+  return { row: row, id: String(r[0]), loai: String(r[1]), ngay: chuanNgay_(r[2]), gio: dbGio_(r[3]), soNguoi: r[4] === '' ? '' : so_(r[4]), ten: String(r[5] || ''), sdt: dbSdt_(r[6]),
     diaChi: String(r[7] || ''), dip: String(r[8] || ''), mon: sqJ_(String(r[9] || ''), []), tam: so_(r[10]), hoTro: so_(r[11]), ship: r[12] === '' ? '' : so_(r[12]), ghiChu: String(r[13] || ''),
     tt: String(r[14] || 'Mới'), ban: String(r[15] || ''), nguoi: String(r[16] || ''), tao: String(r[17] || ''), cap: String(r[18] || ''), lien: String(r[19] || '') === 'x' };
 }
