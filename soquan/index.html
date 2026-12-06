@@ -355,7 +355,16 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .xhd{display:flex;gap:10px;background:var(--the);border-radius:14px;padding:10px;margin-top:8px;box-shadow:var(--bong);font-size:13px}.xhd .t{flex:1;min-width:0}.xhd .t b{font-size:15px}
 .xhd .im{width:64px;height:82px;border-radius:10px;background:#efe7d6 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px}
 .mini{border:1.5px solid var(--vien);background:#fff;border-radius:9px;padding:5px 11px;font-weight:700;font-size:12.5px;color:var(--xanh);margin-top:6px}
+/* 🔔 bật thông báo đơn khách */
+.tbbell{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:var(--the);border:2px solid var(--do);border-radius:16px;padding:11px 12px;box-shadow:var(--bong);margin-bottom:10px;font:inherit;color:inherit}
+.tbbell .ic{flex:none;width:42px;height:42px;border-radius:12px;background:#FBE7E2;display:grid;place-items:center;font-size:23px}
+.tbbell b{display:block;font:800 16px/1.15 var(--H);color:var(--do)}.tbbell small{display:block;font-size:12px;color:var(--muc2);line-height:1.35;margin-top:2px}
+.tbbell .go{flex:none;background:var(--do);color:#fff;border-radius:12px;padding:9px 12px;font-weight:700;font-size:13px}
+.tbok{display:flex;align-items:center;gap:8px;background:var(--xanhn);border-radius:14px;padding:8px 8px 8px 12px;font-size:12.5px;color:var(--xanh);font-weight:600;margin-bottom:10px}
+.tbok button{margin-left:auto;border:0;background:#fff;border-radius:10px;padding:6px 10px;font:600 12px var(--B);color:var(--muc2)}
+.dbk.hl{outline:3px solid #E0A526;box-shadow:0 0 0 7px rgba(224,165,38,.22)}
 </style>
+<script src="../thongbao.js"></script>
 </head>
 <body>
 
@@ -373,6 +382,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 <section id="v-home" class="v hide">
   <div class="top" id="topHome"><div class="sp"><b>Hôm nay nhập gì?</b><small id="homeNgay"></small></div><button class="who" id="doiNguoi"></button></div>
   <div class="pg">
+    <div id="tbBox"></div>
     <div class="grid2" id="tiles"></div>
     <div class="lbl">Phiếu của em mấy hôm nay</div>
     <div class="card" id="mine" style="padding:4px 12px"><p class="sub">Đang tải…</p></div>
@@ -807,6 +817,7 @@ function vaoHome(){
   if (S.D) { veMine(); veMoi(); veDot(); }
   taiDuLieu();
   taiDB();
+  veTB(); if (TB) TB.lamMoi(tbLuu, S.ten).then(function(){ veTB(); });
 }
 function taiDuLieu(){
   return api('nv_dulieu').then(function(j){ S.D = j; lsJ.set('gam_sq_D', j); var cn = (j.chucNang||[]).join(','); if (cn && cn !== (S.cn||[]).join(',')) { S.cn = j.chucNang; ls.set('gam_sq_cn', cn); if (S.view==='home') { vaoHome(); return j; } } veMine(); veMoi(); veDot(); return j; }).catch(function(e){
@@ -2443,7 +2454,7 @@ function veDB(){
     var cls = x.tt === 'Mới' ? 'm' : x.tt === 'Hủy' ? 'h' : 'ok', pill = { 'Mới':'y', 'Đã xác nhận':'g', 'Đã đến':'g', 'Đã giao':'g', 'Hủy':'r' }[x.tt] || 'm';
     var mon = x.mon.map(function(m){ return esc(m.ten) + (m.bt ? ' (' + esc(m.bt) + ')' : '') + ' ×' + m.sl; }).join(' · ');
     var tra = x.loai === 'Mang về' ? x.tam - x.hoTro + (x.ship === '' ? 0 : +x.ship) : 0;
-    return '<div class="dbk '+cls+'"><div class="h"><b>'+(x.loai==='Mang về' ? (x.lien ? '⚡ Giao liền' : '🕖 '+esc(x.gio)) : esc(x.gio)+' · '+x.soNguoi+' người')+'</b><span class="pill '+pill+'">'+esc(x.tt)+(x.ban?' · Bàn '+esc(x.ban):'')+'</span></div>' +
+    return '<div class="dbk '+cls+(x.id===DB.hl?' hl':'')+'" data-dbk="'+esc(x.id)+'"><div class="h"><b>'+(x.loai==='Mang về' ? (x.lien ? '⚡ Giao liền' : '🕖 '+esc(x.gio)) : esc(x.gio)+' · '+x.soNguoi+' người')+'</b><span class="pill '+pill+'">'+esc(x.tt)+(x.ban?' · Bàn '+esc(x.ban):'')+'</span></div>' +
       '<small>'+esc(x.ten)+' · <a href="tel:'+esc(x.sdt)+'">'+esc(x.sdt)+'</a>'+(x.dip?' · '+esc(x.dip):'')+'</small>' +
       (x.diaChi ? '<small>📍 '+esc(x.diaChi)+'</small>' : '') + (mon ? '<small>🍽 '+(x.loai==='Đặt bàn'?'Đặt trước: ':'')+mon+'</small>' : '') + (x.ghiChu ? '<small>📝 '+esc(x.ghiChu)+'</small>' : '') +
       (x.loai === 'Mang về' ? '<div class="dbs"><span>Tạm tính '+tien(x.tam)+(x.hoTro?' − hỗ trợ ship '+tien(x.hoTro):'')+'</span><label>Phí ship <input class="in" inputmode="numeric" data-ship="'+esc(x.id)+'" value="'+(x.ship===''?'':Math.round(x.ship/1000))+'" placeholder="nghìn"></label><b>Khách trả '+(x.ship===''?tien(x.tam-x.hoTro)+' + ship':tien(tra))+'</b></div>' : (x.tam ? '<small>Tạm tính món đặt trước '+tien(x.tam)+'</small>' : '')) +
@@ -2459,6 +2470,44 @@ function veDB(){
   [].forEach.call($('dbDs').querySelectorAll('[data-ship]'), function(i){ i.onchange = function(){ var v = i.value.replace(/[^0-9]/g, ''); cn({ id: i.getAttribute('data-ship'), ship: v === '' ? '' : +v * 1000 }); }; });
 }
 $('dbTai').onclick = function(){ taiDB(); };
+/* ---------- 🔔 THÔNG BÁO ĐƠN KHÁCH RA MÀN HÌNH KHÓA (thongbao.js + Firebase) ---------- */
+var TB = (function(){ try { if (NHUNG && window.parent.GamTB) return window.parent.GamTB; } catch(e){} return window.GamTB || null; })();
+function tbLuu(tok, cu){ return api('nv_tb_luu', { token: tok, cu: cu || '', may: TB.tenMay() }); }
+function tbHuongDan(st){
+  if (st === 'can-cai') alert('iPhone muốn nhận thông báo:\n\n1. Mở link Nhà Gặm bằng Safari (iOS 16.4 trở lên)\n2. Bấm nút Chia sẻ (ô vuông có mũi tên lên)\n3. Chọn "Thêm vào Màn hình chính"\n4. Mở app Nhà Gặm từ biểu tượng ngoài màn hình chính\n5. Vào Sổ quán → bấm 🔔 Bật');
+  else if (st === 'tu-choi') alert('Máy đang chặn thông báo của Nhà Gặm.\n\n• iPhone: Cài đặt → Thông báo → Nhà Gặm → bật Cho phép thông báo.\n• Android: giữ biểu tượng Nhà Gặm (hoặc Chrome) → Thông tin ứng dụng → Thông báo → Cho phép.\n\nXong mở lại app, bấm 🔔 Bật.');
+  else alert('Máy này chưa nhận được thông báo. Em nhớ mở app xem đơn khách thường xuyên nha.');
+}
+function veTB(){
+  var box = $('tbBox'); if (!box) return;
+  if (!TB) { box.innerHTML = ''; return; }
+  var st = TB.trangThai();
+  if (st === 'bat') {
+    box.innerHTML = '<div class="tbok">✅ Máy này đã nhận báo đơn khách<button id="tbThu">Thử 🔔</button></div>';
+    $('tbThu').onclick = function(){ var b = this; b.disabled = true; api('nv_tb_thu', { token: TB.token() }).then(function(){ toast('Đã gửi thử – tắt màn hình chờ vài giây nha'); }).catch(function(e){ toast(e.message, 6000); }).then(function(){ b.disabled = false; }); };
+    return;
+  }
+  var nho = st === 'can-cai' ? 'iPhone phải Thêm vào Màn hình chính trước – bấm xem cách' : st === 'tu-choi' ? 'Máy đang chặn thông báo – bấm xem cách mở' : st === 'khong' ? 'Máy này không hỗ trợ – nhớ mở app xem đơn' : 'Máy này chưa nhận thông báo đặt bàn / mang về';
+  box.innerHTML = '<button class="tbbell" id="tbBat"><span class="ic">🔔</span><span style="flex:1"><b>Bật báo đơn khách</b><small>'+nho+'</small></span><span class="go">'+(st === 'chua' ? 'Bật' : 'Xem')+'</span></button>';
+  $('tbBat').onclick = function(){
+    if (st !== 'chua') return tbHuongDan(st);
+    var b = this; b.disabled = true; $('tbBat').querySelector('.go').textContent = '…';
+    TB.bat(tbLuu, S.ten).then(function(){ toast('Đã bật ✓ Có khách đặt là máy rung + hiện thông báo'); }).catch(function(e){ toast('Chưa bật được: ' + e.message, 6000); }).then(function(){ veTB(); });
+  };
+}
+// mở từ thông báo: ô Đặt bàn, nhảy tới ngày + loại của đơn, tô vàng
+function moDBId(id){
+  if (!/^DB\w{4,12}$/.test(id) || !S.pin) return;
+  DB.hl = id; moDB();
+  taiDB().then(function(){
+    var x = DB.d && DB.d.ds.filter(function(z){ return z.id === id; })[0];
+    if (x) { DB.loai = x.loai === 'Mang về' ? 'mv' : 'ban'; DB.ngay = x.ngay; }
+    veDB();
+    var el = document.querySelector('[data-dbk="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+}
+window.addEventListener('message', function(e){ var m = /^gam-db:(DB\w{4,12})$/.exec(String(e.data || '')); if (m) moDBId(m[1]); });
+if (!NHUNG && 'serviceWorker' in navigator) { navigator.serviceWorker.addEventListener('message', function(e){ var d = e.data || {}; if (d.gam === 'db') moDBId(String(d.id || '')); }); try { navigator.serviceWorker.startMessages(); } catch(e){} }
 /* ---------- KIỂM CHI PHÍ NGÀY (kế toán) ---------- */
 var KC = { ngay: '', d: null };
 var THU_VN = ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
@@ -2691,6 +2740,7 @@ $('koTai').onclick = function(){ KO.w = null; taiKo(); };
 var dv2 = document.createElement('datalist'); dv2.id='dlDv2'; dv2.innerHTML = ['kg','quả','hũ','gói','con','bó','thùng','lít','bịch'].map(function(x){ return '<option value="'+x+'">'; }).join(''); document.body.appendChild(dv2);
 history.replaceState({ v: S.pin ? 'home' : 'pin' }, '', '#' + (S.pin ? 'home' : 'pin'));
 if (S.pin) vaoHome(); else { vePin(); show('pin', false); }
+var dbMo = (location.search.match(/[?&]db=(DB\w{4,12})/) || [])[1]; if (dbMo) moDBId(dbMo);
 try { if (NHUNG) parent.postMessage('gam-ready:sq', '*'); } catch(e){}
 })();
 </script>
