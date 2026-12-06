@@ -77,7 +77,7 @@ h3.hm{font:800 18px var(--H);color:var(--xanh);margin:16px 0 4px}h3.hm small,.lb
 .bxcolon{position:absolute;left:75%;transform:translateX(-50%);top:92px;line-height:46px;font:800 22px var(--H);pointer-events:none}
 .bxs .btn{margin-top:0}.bxn{text-align:center;font-size:12px;color:var(--muc2);margin-top:8px}
 .tg{display:inline-block;font-style:normal;background:#f2eddf;color:var(--muc2);border-radius:6px;font-size:11.5px;font-weight:600;padding:1px 7px;margin-top:3px}.tg.lau{background:#FFF3CF;color:#9a6a0a}.mon .h .tg{display:table}
-.lau{background:#FFF3CF;border:1.5px solid #ecd28a;border-radius:14px;padding:10px 10px 4px;margin:6px 0 8px}.lau h4{font:800 16px var(--H);color:#7a5408;margin:0}.lau p{font-size:12.5px;color:#6b4e0e;margin:1px 0 6px}
+.lau{background:#FFF3CF;border:1.5px solid #ecd28a;border-radius:14px;padding:10px 10px 4px;margin:6px 0 8px}.lau h4{font:800 16px var(--H);color:#7a5408;margin:0}.lau p{font-size:13.5px;line-height:1.5;color:#6b4e0e;margin:0 0 6px}.lau b{color:#7a5408}
 .warn{background:#FBE7E2;color:var(--do);border-radius:11px;padding:8px 10px;font-size:13px;font-weight:600;margin:4px 0 8px}
 .dcc{border:2px solid var(--xanh)}.bb{font-style:normal;color:var(--do)}
 </style></head>
@@ -159,7 +159,7 @@ function ganThongTin(){
 
 
 /* ---------- thời gian ra món (bảng tham chiếu của quán, cột "PV bình thường") ---------- */
-var RA = [[/mẹt\s*cá\s*lóc|cá\s*lóc/,25,30],[/gà\s*đốt/,30,35],[/gà\s*hấp|mắm\s*nhĩ/,30,35],[/lẩu/,20,30],[/mẹt/,10,15],[/gỏi\s*(mít|xoài)/,5,7],[/gỏi/,7,10],[/răng|sụn/,5,7],[/vịt\s*tiêu|cà\s*ri/,7,10],[/chân/,7,10],[/bún/,7,10],[/cơm|mì\s*xào/,5,7]];
+var RA = [[/chân/,7,10],[/mẹt\s*cá\s*lóc|cá\s*lóc/,25,30],[/gà\s*đốt/,30,35],[/gà\s*hấp|mắm\s*nhĩ/,30,35],[/lẩu/,20,30],[/mẹt/,10,15],[/gỏi\s*(mít|xoài)/,5,7],[/gỏi/,7,10],[/răng|sụn/,5,7],[/vịt\s*tiêu|cà\s*ri/,7,10],[/chân/,7,10],[/bún/,7,10],[/cơm|mì\s*xào/,5,7]];
 function raMon(ten){ var t = String(ten||'').toLowerCase(); for (var i = 0; i < RA.length; i++) if (RA[i][0].test(t)) return [RA[i][1], RA[i][2]]; return null; }
 function canhBaoRa(){
   var f = S.f, mvLien = S.loai === 'mangve' && f.lien; if (!f.gio && !mvLien) return '';
@@ -218,8 +218,11 @@ function veNhom(){
   var M = S.M.menu, nhom = []; M.forEach(function(x){ if (nhom.indexOf(x.nhom) < 0) nhom.push(x.nhom); });
   var h = '';
   if (S.M.cai.hinh.length) h += '<div class="hinh">' + S.M.cai.hinh.map(function(x, i){ return '<button data-h="'+i+'"><img src="'+esc(x.url)+'" alt="'+esc(x.ten)+'" loading="lazy"><span>Xem '+esc(x.ten)+'</span></button>'; }).join('') + '</div>';
-  var lau = M.filter(function(x){ var r = raMon(x.ten); return r && r[0] >= 20; });
-  if (lau.length) h += '<div class="lau"><h4>' + (S.loai === 'ban' ? 'Món làm lâu – nên đặt trước' : 'Món làm lâu') + '</h4><p>' + (S.loai === 'ban' ? 'Đặt trước, tới nơi là có món ngay, không phải chờ lâu.' : 'Các món này cần thời gian chuẩn bị lâu hơn, giao sẽ trễ hơn một chút.') + '</p>' + lau.map(veMon1).join('') + '</div>';
+  var lau = M.filter(function(x){ var r = raMon(x.ten); return r && r[0] >= 20; }), lo = 99, hi = 0;
+  lau.forEach(function(x){ var r = raMon(x.ten); lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); });
+  if (lau.length) h += '<div class="lau"><p><b>Món làm lâu:</b> ' + lau.slice(0, 5).map(function(x){ return esc(x.ten); }).join(', ') + ' cần chuẩn bị khoảng ' + lo + '–' + hi + ' phút. ' +
+    (S.loai === 'ban' ? 'Muốn ăn các món này, bạn chọn đặt trước ở menu bên dưới để tới nơi là có món ngay.' : 'Đơn có các món này sẽ giao lâu hơn một chút.') + '</p></div>';
+  h += '<div class="bo" style="margin:2px 2px 4px">Menu · ' + (S.loai === 'ban' ? 'chọn món đặt trước hoặc chỉ xem giá' : 'bấm nhóm để xem món') + '</div>';
   var cb = canhBaoRa(); if (cb) h += '<div class="warn">' + cb + '</div>';
   nhom.forEach(function(n){
     var ds = M.filter(function(x){ return x.nhom === n; }), co = 0;
@@ -232,8 +235,7 @@ function veNhom(){
 }
 function veMon1(x){
   var co = x.bt.reduce(function(s, b){ var g = S.gio[key(x.ten, b.t)]; return s + (g ? g.sl : 0); }, 0), mot = x.bt.length === 1, gMin = Math.min.apply(null, x.bt.map(function(b){ return b.gia; }));
-  var ra = raMon(x.ten);
-  return '<div class="mon'+(co?' on':'')+'"><button class="h" data-m="'+esc(x.ten)+'"><span><b>'+esc(x.ten)+'</b>'+(x.mo?'<small>'+esc(x.mo)+'</small>':'')+(ra?'<i class="tg'+(ra[0]>=20?' lau':'')+'">Chuẩn bị '+ra[0]+'–'+ra[1]+' phút</i>':'')+(!mot?'<small>'+x.bt.map(function(b){ return esc(b.t); }).join(' · ')+'</small>':'')+'</span><span class="gia">'+(mot?'':'từ ')+tien(gMin)+'</span></button>' +
+  return '<div class="mon'+(co?' on':'')+'"><button class="h" data-m="'+esc(x.ten)+'"><span><b>'+esc(x.ten)+'</b>'+(x.mo?'<small>'+esc(x.mo)+'</small>':'')+(!mot?'<small>'+x.bt.map(function(b){ return esc(b.t); }).join(' · ')+'</small>':'')+'</span><span class="gia">'+(mot?'':'từ ')+tien(gMin)+'</span></button>' +
     (mot || S.mo[x.ten] || co ? x.bt.map(function(b){ var g = S.gio[key(x.ten, b.t)], sl = g ? g.sl : 0;
       return '<div class="bt"><span>'+(b.t ? esc(b.t) : 'Số lượng')+(b.t?'<small>'+tien(b.gia)+'</small>':'')+'</span><span class="q" data-k="'+esc(x.ten)+'" data-b="'+esc(b.t)+'" data-gia="'+b.gia+'">'+(sl ? '<button data-d="-1">−</button><b>'+sl+'</b><button data-d="1">+</button>' : '<button class="them" data-d="1">+ Chọn</button>')+'</span></div>'; }).join('') : '') + '</div>';
 }
