@@ -54,7 +54,7 @@ h2{font:800 19px var(--H);color:var(--xanh);margin:0 0 6px}
 .bo{color:var(--muc2);font-size:12.5px;margin-top:4px}
 </style></head>
 <body><div class="wrap">
-<header><div class="lg" role="img" aria-label="Tiệm Ăn Gặm"></div><small>8/10 Nguyễn Thiện Thuật, Bình Thạnh · ☎ <a href="tel:0917203778" style="color:var(--kem)">0917 203 778</a></small></header>
+<header><div class="lg" role="img" aria-label="Tiệm Ăn Gặm"></div><small>8/10 Nguyễn Thiện Thuật, Bình Thạnh · ☎ <a href="tel:0853092015" style="color:var(--kem)">0853 09 2015</a></small></header>
 <main id="app"><div class="load">Đang tải menu…</div></main>
 </div>
 <div class="bar hide" id="bar"><div class="in2"><div><small id="barSub"></small><b id="barTong">0đ</b></div><button id="barBtn">Tiếp tục ›</button></div></div>
@@ -84,7 +84,7 @@ function ve(){
   var a = $('app'); if (!S.M) return;
   if (S.buoc === 'xong') return veXong();
   var h = '<div class="seg"><button data-l="ban" class="'+(S.loai==='ban'?'on':'')+'">🍽 Đặt bàn</button><button data-l="mangve" class="'+(S.loai==='mangve'?'on':'')+'">🛵 Mang về</button></div>';
-  if (!S.M.cai.mo) h += '<div class="note">Quán đang tạm ngưng nhận đơn online. Vui lòng gọi <a href="tel:0917203778">0917 203 778</a>.</div>';
+  if (!S.M.cai.mo) h += '<div class="note">Quán đang tạm ngưng nhận đơn online. Vui lòng gọi <a href="tel:0853092015">0853 09 2015</a>.</div>';
   if (S.M.cai.luuY) h += '<div class="note">📌 <b>Lưu ý:</b> '+esc(S.M.cai.luuY)+'</div>';
   if (S.buoc === 'mon') h += veMon(); else h += veForm();
   a.innerHTML = h;
@@ -183,7 +183,7 @@ function veXong(){
   $('app').innerHTML = '<div class="card xong"><div class="ic">'+(mv?'🛵':'🍽')+'</div><h2>'+(mv?'Quán đã nhận đơn!':'Quán đã nhận đặt bàn!')+'</h2>' +
     '<p>'+(mv ? 'Nhân viên sẽ gọi <b>'+esc(f.sdt)+'</b> để xác nhận và báo phí ship.' : '<b>'+esc(f.soNguoi)+' người</b> · '+thu(f.ngay)+' '+dm(f.ngay)+' lúc <b>'+esc(f.gio)+'</b><br>Nhân viên sẽ gọi <b>'+esc(f.sdt)+'</b> để xác nhận.')+'</p>' +
     (j && j.tam ? '<p>Tạm tính <b>'+tien(j.tam - (j.hoTro||0))+'</b>'+(mv?' + phí ship':'')+'</p>' : '') +
-    '<p class="bo">Mã đơn: '+esc(j && j.id || '')+' · Cần đổi hoặc hủy, gọi <a href="tel:0917203778">0917 203 778</a></p><button class="btn" id="lai">Đặt thêm</button></div>';
+    '<p class="bo">Mã đơn: '+esc(j && j.id || '')+' · Cần đổi hoặc hủy, gọi <a href="tel:0853092015">0853 09 2015</a></p><button class="btn" id="lai">Đặt thêm</button></div>';
   $('lai').onclick = function(){ S.buoc = 'mon'; ve(); };
   $('bar').classList.add('hide');
 }
@@ -194,6 +194,6 @@ function veBar(){
   $('barTong').textContent = tien(tt.t);
   $('barBtn').onclick = function(){ if (S.loai === 'mangve' && !tt.n) { alert('Bạn chọn món trước nhé.'); return; } S.buoc = 'form'; ve(); window.scrollTo(0, 0); };
 }
-api('kh_menu').then(function(j){ S.M = j; S.f.ngay = j.homNay || homNay(); ve(); }).catch(function(e){ $('app').innerHTML = '<div class="card">Chưa tải được menu: '+esc(e.message)+'.<br>Vui lòng gọi <a href="tel:0917203778">0917 203 778</a>.</div>'; });
+api('kh_menu').then(function(j){ S.M = j; S.f.ngay = j.homNay || homNay(); ve(); }).catch(function(e){ $('app').innerHTML = '<div class="card">Chưa tải được menu: '+esc(e.message)+'.<br>Vui lòng gọi <a href="tel:0853092015">0853 09 2015</a>.</div>'; });
 </script>
 </body></html>
