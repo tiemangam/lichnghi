@@ -92,5 +92,35 @@
       return guiLen(tok, luu, ten);
     }).catch(function () { return null; });
   }
-  window.GamTB = { trangThai: trangThai, bat: bat, lamMoi: lamMoi, tenMay: tenMay, token: function () { return ls.get('gam_tb_tok'); }, isIOS: isIOS };
+  // Bảng hỏi quyền nằm ở TRANG CHÍNH (không trong khung Sổ quán): iPhone chỉ cho hỏi quyền khi bấm ở trang chính
+  function moBat(luu, ten) {
+    return new Promise(function (xong) {
+      var cu = document.getElementById('gamTbBox'); if (cu) cu.remove();
+      var d = document.createElement('div'); d.id = 'gamTbBox';
+      d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(30,25,15,.55);display:flex;align-items:flex-end;justify-content:center;font-family:"Be Vietnam Pro",system-ui,sans-serif';
+      d.innerHTML = '<div style="background:#FFFCF5;color:#2C2418;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.2)">' +
+        '<div style="font:800 21px/1.2 \'Baloo 2\',sans-serif;color:#B11002">🔔 Bật báo đơn khách</div>' +
+        '<div id="gamTbMo" style="font-size:14.5px;line-height:1.5;margin-top:6px;color:#6E604A">Bấm nút xanh bên dưới, máy hỏi thì chọn <b>Cho phép</b>. Có khách đặt bàn / mang về là máy rung + hiện thông báo, kể cả khi tắt màn hình.</div>' +
+        '<button id="gamTbOk" style="width:100%;border:0;border-radius:14px;padding:14px;margin-top:14px;background:#445803;color:#fff;font:800 18px \'Baloo 2\',sans-serif">Cho phép thông báo</button>' +
+        '<div style="font-size:11px;color:#a89a7e;margin-top:8px;text-align:center">Kiểm tra: quyền ' + (window.Notification ? Notification.permission : 'không có') + ' · ' + (window === window.top ? 'trang chính' : 'trong khung') + ' · ' + (standalone() ? 'app' : 'trình duyệt') + '</div>' +
+        '<button id="gamTbDong" style="width:100%;border:0;background:none;padding:12px;margin-top:4px;color:#6E604A;font:600 15px inherit">Để sau</button></div>';
+      document.body.appendChild(d);
+      var dong = function (kq) { d.remove(); xong(kq); };
+      document.getElementById('gamTbDong').onclick = function () { dong(false); };
+      document.getElementById('gamTbOk').onclick = function () {
+        var b = this, mo = document.getElementById('gamTbMo'); b.disabled = true; b.textContent = 'Đang bật…';
+        bat(luu, ten).then(function () {
+          mo.innerHTML = '<b style="color:#445803">✅ Đã bật xong!</b> Máy này sẽ nhận báo đơn khách.'; b.style.display = 'none';
+          setTimeout(function () { dong(true); }, 1500);
+        }).catch(function (e) {
+          b.disabled = false; b.textContent = 'Thử lại';
+          var bichan = window.Notification && Notification.permission === 'denied';
+          mo.innerHTML = bichan
+            ? '<b style="color:#B11002">Máy đang chặn thông báo.</b><br>' + (isIOS ? '1. Mở <b>Cài đặt</b> → <b>Thông báo</b> → <b>Nhà Gặm</b> → bật <b>Cho phép thông báo</b>.<br>2. <b>Tắt hẳn app Nhà Gặm</b> (vuốt lên khỏi màn hình đa nhiệm).<br>3. Mở lại Nhà Gặm từ biểu tượng → Sổ quán → bấm Bật lần nữa.' : 'Giữ biểu tượng Nhà Gặm (hoặc Chrome) → Thông tin ứng dụng → Thông báo → Cho phép. Rồi mở lại app, bấm Bật.')
+            : '<b style="color:#B11002">Chưa bật được:</b> ' + String(e && e.message || e).replace(/[<>]/g, '') + '<br>Kiểm tra mạng rồi bấm Thử lại.';
+        });
+      };
+    });
+  }
+  window.GamTB = { trangThai: trangThai, bat: bat, moBat: moBat, lamMoi: lamMoi, tenMay: tenMay, token: function () { return ls.get('gam_tb_tok'); }, isIOS: isIOS };
 })();
