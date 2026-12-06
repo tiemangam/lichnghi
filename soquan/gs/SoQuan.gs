@@ -81,6 +81,9 @@ var SQ_API = {
   /* ---- khách: đặt bàn / mang về (không cần mật khẩu) ---- */
   kh_menu: function (p) { return khMenu_(); },
   kh_dat: function (p) { return khDat_(p); },
+  kh_don: function (p) { return khDon_(p); },
+  kh_tim: function (p) { return khTim_(p); },
+  kh_sua: function (p) { return khSua_(p); },
   nv_db_ds: function (p) { sqNV_(p.pin); return dbDs_(p); },
   nv_db_cn: function (p) { var nv = sqNV_(p.pin); return dbCapNhat_(nv.ten, p); },
   nv_tb_luu: function (p) { var nv = sqNV_(p.pin); return fcmLuu_(nv, p); },

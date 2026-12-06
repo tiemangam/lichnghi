@@ -4,10 +4,14 @@
  * Cài đặt (lưu ý, mức hỗ trợ ship, hình menu) ở Script Property DB_CAI.
  */
 var SQ_MENU = 'SQ_Menu', H_SQ_MENU = ['Nhóm', 'Món', 'Biến thể (JSON)', 'Bán', 'Thứ tự', 'Mô tả'];
-var SQ_DB = 'SQ_DatBan', H_SQ_DB = ['Mã', 'Loại', 'Ngày', 'Giờ', 'Số người', 'Tên', 'SĐT', 'Địa chỉ', 'Dịp', 'Món (JSON)', 'Tạm tính', 'Hỗ trợ ship', 'Phí ship', 'Ghi chú', 'Trạng thái', 'Bàn', 'Người xử lý', 'Tạo lúc', 'Cập nhật', 'Giao liền'];
+var SQ_DB = 'SQ_DatBan', H_SQ_DB = ['Mã', 'Loại', 'Ngày', 'Giờ', 'Số người', 'Tên', 'SĐT', 'Địa chỉ', 'Dịp', 'Món (JSON)', 'Tạm tính', 'Hỗ trợ ship', 'Phí ship', 'Ghi chú', 'Trạng thái', 'Bàn', 'Người xử lý', 'Tạo lúc', 'Cập nhật', 'Giao liền', 'Khóa', 'Mã KH', 'Khách sửa'];
 var DB_TT = ['Mới', 'Đã xác nhận', 'Đã đến', 'Đã giao', 'Hủy'];
 function dbTabMenu_() { return sqTab_(SQ_MENU, H_SQ_MENU, function (sh) { sh.getRange('A:C').setNumberFormat('@'); sh.getRange('F:F').setNumberFormat('@'); }); }
-function dbTab_() { return sqTab_(SQ_DB, H_SQ_DB, function (sh) { sh.getRange('A:D').setNumberFormat('@'); sh.getRange('F:J').setNumberFormat('@'); sh.getRange('N:S').setNumberFormat('@'); }); }
+function dbTab_() {
+  var sh = sqTab_(SQ_DB, H_SQ_DB, function (sh) { sh.getRange('A:D').setNumberFormat('@'); sh.getRange('F:J').setNumberFormat('@'); sh.getRange('N:S').setNumberFormat('@'); });
+  if (sh.getLastColumn() < H_SQ_DB.length) { sh.getRange(1, 21, 1, 3).setValues([['Khóa', 'Mã KH', 'Khách sửa']]).setFontWeight('bold').setBackground('#445803').setFontColor('#F8E8C4'); sh.getRange('U:W').setNumberFormat('@'); }
+  return sh;
+}
 function dbCai_() {
   var c = sqJ_(PropertiesService.getScriptProperties().getProperty('DB_CAI'), {}) || {};
   if (c.luuY == null) c.luuY = 'Quán giữ bàn 15 phút. Tiệc trên 15 người vui lòng gọi 0853 09 2015.';
@@ -64,14 +68,15 @@ function khDat_(p) {
   }).filter(Boolean);
   if (loai === 'Mang về' && !mon.length) throw new Error('Vui lòng chọn món.');
   var tam = mon.reduce(function (s, m) { return s + m.sl * m.gia; }, 0), hoTro = loai === 'Mang về' ? dbHoTro_(tam, c) : 0;
+  var khoaKH = Utilities.getUuid().replace(/-/g, '').slice(0, 20), maKH = String(1000 + Math.floor(Math.random() * 9000));
   var id = 'DB' + Utilities.formatDate(new Date(), TZ, 'ddMM') + Math.random().toString(36).slice(2, 6).toUpperCase();
   khoa_(function () {
     var shD = dbTab_(); shD.getRange('D:D').setNumberFormat('@'); shD.getRange('G:G').setNumberFormat('@');
-    shD.appendRow([id, loai, ngay, gio, soNguoi, ten, sdt, diaChi, chu_(p.dip, 30), JSON.stringify(mon), tam, hoTro, '', chu_(p.ghiChu, 300), 'Mới', '', '', bayGio_(), '', lien ? 'x' : '']);
+    shD.appendRow([id, loai, ngay, gio, soNguoi, ten, sdt, diaChi, chu_(p.dip, 60), JSON.stringify(mon), tam, hoTro, '', chu_(p.ghiChu, 300), 'Mới', '', '', bayGio_(), '', lien ? 'x' : '', khoaKH, maKH, '']);
   });
   cache.put(k1, String(n1 + 1), 1800); cache.put(k2, String(n2 + 1), 3600);
-  try { dbBao_({ id: id, loai: loai, ngay: ngay, gio: gio, lien: lien, soNguoi: soNguoi, ten: ten, dip: chu_(p.dip, 30), soMon: mon.length, tam: tam, diaChi: diaChi }); } catch (e) { }
-  return { id: id, tam: tam, hoTro: hoTro };
+  try { dbBao_({ id: id, loai: loai, ngay: ngay, gio: gio, lien: lien, soNguoi: soNguoi, ten: ten, dip: chu_(p.dip, 60), soMon: mon.length, tam: tam, diaChi: diaChi }); } catch (e) { }
+  return { id: id, tam: tam, hoTro: hoTro, khoa: khoaKH, ma: maKH };
 }
 // gửi thông báo (Firebase) – có khóa FCM thì gửi, chưa có thì bỏ qua
 function dbBao_(o) { if (typeof fcmGuiTatCa_ === 'function') fcmGuiTatCa_(o); }
@@ -83,7 +88,7 @@ function dbSdt_(v) { var s = String(v == null ? '' : v).trim(); return /^[1-9]\d
 function dbDong_(r, row) {
   return { row: row, id: String(r[0]), loai: String(r[1]), ngay: chuanNgay_(r[2]), gio: dbGio_(r[3]), soNguoi: r[4] === '' ? '' : so_(r[4]), ten: String(r[5] || ''), sdt: dbSdt_(r[6]),
     diaChi: String(r[7] || ''), dip: String(r[8] || ''), mon: sqJ_(String(r[9] || ''), []), tam: so_(r[10]), hoTro: so_(r[11]), ship: r[12] === '' ? '' : so_(r[12]), ghiChu: String(r[13] || ''),
-    tt: String(r[14] || 'Mới'), ban: String(r[15] || ''), nguoi: String(r[16] || ''), tao: String(r[17] || ''), cap: String(r[18] || ''), lien: String(r[19] || '') === 'x' };
+    tt: String(r[14] || 'Mới'), ban: String(r[15] || ''), nguoi: String(r[16] || ''), tao: String(r[17] || ''), cap: String(r[18] || ''), lien: String(r[19] || '') === 'x', ma: String(r[21] || ''), sua: sqJ_(String(r[22] || ''), []) };
 }
 function dbDs_(p) {
   var hn = homNay_(), tu = /^\d{4}-\d{2}-\d{2}$/.test(String(p.tu || '')) ? p.tu : congNgay_(hn, -1), den = /^\d{4}-\d{2}-\d{2}$/.test(String(p.den || '')) ? p.den : congNgay_(hn, 14);
@@ -148,4 +153,98 @@ function dbCaiLuu_(p) {
   if (/^\d{1,2}:\d{2}$/.test(String(p.gioMo || ''))) c.gioMo = p.gioMo; if (/^\d{1,2}:\d{2}$/.test(String(p.gioDong || ''))) c.gioDong = p.gioDong;
   PropertiesService.getScriptProperties().setProperty('DB_CAI', JSON.stringify(c));
   return { cai: c };
+}
+
+/* ---------- KHÁCH TỰ XEM / SỬA ĐƠN (báo trễ, đổi số người, đổi giờ, hủy, nhắn quán) ----------
+ * Máy khách giữ {id, khoa} sau khi đặt. Đổi máy: nhập SĐT + mã 4 số (cột Mã KH).
+ * Mỗi lần sửa ghi vào cột "Khách sửa" (JSON) + báo máy nhân viên.
+ */
+function khView_(x) {
+  return { id: x.id, loai: x.loai, ngay: x.ngay, gio: x.gio, lien: x.lien, soNguoi: x.soNguoi, ten: x.ten, dip: x.dip, ghiChu: x.ghiChu, mon: x.mon,
+    tam: x.tam, hoTro: x.hoTro, ship: x.ship, tt: x.tt, ban: x.ban, diaChi: x.diaChi, ma: x.ma, sua: (x.sua || []).slice(-5), duoc: khDuoc_(x) };
+}
+// khách còn được sửa gì: đặt bàn đổi/hủy tới đúng giờ đặt, báo trễ tới 90 phút sau giờ đặt; mang về chỉ hủy khi quán chưa xác nhận
+function khDuoc_(x) {
+  var now = Date.now(), o = { doi: false, tre: false, huy: false, nhan: false };
+  if (x.tt === 'Hủy' || x.tt === 'Đã đến' || x.tt === 'Đã giao') return o;
+  if (x.loai === 'Mang về') { o.huy = x.tt === 'Mới'; o.nhan = true; return o; }
+  var t = new Date(x.ngay + 'T' + (/^\d{1,2}:\d{2}$/.test(x.gio) ? ('0' + x.gio).slice(-5) : '23:59') + ':00+07:00').getTime();
+  o.doi = o.huy = now <= t; o.tre = now <= t + 90 * 60000; o.nhan = now <= t + 3 * 3600000;
+  return o;
+}
+function khTimDong_(id) {
+  var sh = dbTab_(), n = sh.getLastRow(); if (n < 2) return null;
+  var ids = sh.getRange(2, 1, n - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { var row = i + 2, r = sh.getRange(row, 1, 1, H_SQ_DB.length).getValues()[0]; return { sh: sh, row: row, r: r, x: dbDong_(r, row) }; }
+  return null;
+}
+function khDon_(p) {
+  var ds = (Array.isArray(p.ds) ? p.ds : []).slice(0, 10), kq = [];
+  if (!ds.length) return { ds: [] };
+  var sh = dbTab_(), n = sh.getLastRow(); if (n < 2) return { ds: [] };
+  var all = sh.getRange(2, 1, n - 1, H_SQ_DB.length).getValues(), can = {};
+  ds.forEach(function (d) { if (d && d.id) can[String(d.id)] = String(d.khoa || ''); });
+  all.forEach(function (r, i) { var id = String(r[0]); if (can[id] && can[id] === String(r[20] || '')) kq.push(khView_(dbDong_(r, i + 2))); });
+  return { ds: kq, homNay: homNay_() };
+}
+function khTim_(p) {
+  var sdt = String(p.sdt || '').replace(/[^0-9]/g, ''), ma = String(p.ma || '').replace(/\D/g, '');
+  if (!/^0\d{8,10}$/.test(sdt) || !/^\d{4}$/.test(ma)) throw new Error('Nhập đúng số điện thoại và mã đơn 4 số.');
+  var cache = CacheService.getScriptCache(), k = 'DBT_' + sdt, n1 = +(cache.get(k) || 0);
+  if (n1 >= 6) throw new Error('Bạn thử nhiều lần quá, vui lòng gọi quán 0853 09 2015.');
+  cache.put(k, String(n1 + 1), 1800);
+  var sh = dbTab_(), n = sh.getLastRow(), hn = congNgay_(homNay_(), -1), kq = null;
+  if (n > 1) sh.getRange(2, 1, n - 1, H_SQ_DB.length).getValues().forEach(function (r, i) {
+    if (String(r[21] || '') === ma && dbSdt_(r[6]).replace(/\D/g, '') === sdt) { var x = dbDong_(r, i + 2); if (x.ngay >= hn) kq = { don: khView_(x), khoa: String(r[20] || '') }; }
+  });
+  if (!kq || !kq.khoa) throw new Error('Không tìm thấy đơn. Kiểm tra lại SĐT và mã đơn, hoặc gọi 0853 09 2015.');
+  return kq;
+}
+function khSua_(p) {
+  var id = String(p.id || ''), khoa = String(p.khoa || ''), kieu = String(p.kieu || '');
+  if (!/^DB\w{4,12}$/.test(id) || khoa.length < 10) throw new Error('Không tìm thấy đơn.');
+  var cache = CacheService.getScriptCache(), ck = 'DBK_' + id, n1 = +(cache.get(ck) || 0);
+  if (n1 >= 12) throw new Error('Bạn sửa nhiều lần quá, vui lòng gọi quán 0853 09 2015.');
+  var dmy = function (s) { return String(s).slice(8) + '/' + String(s).slice(5, 7); };
+  var kq = khoa_(function () {
+    var d = khTimDong_(id); if (!d || String(d.r[20] || '') !== khoa) throw new Error('Không tìm thấy đơn.');
+    var x = d.x, o = khDuoc_(x), sh = d.sh, row = d.row, nd = '', loi = chu_(p.loiNhan, 200);
+    if (kieu === 'tre') {
+      if (!o.tre) throw new Error('Đã quá giờ báo trễ, vui lòng gọi quán 0853 09 2015.');
+      var ph = Math.round(so_(p.phut)); if ([10, 15, 20, 30, 45, 60, 90].indexOf(ph) < 0) throw new Error('Chọn số phút trễ.');
+      nd = 'báo đến trễ ' + ph + ' phút';
+    } else if (kieu === 'nguoi') {
+      if (!o.doi) throw new Error('Đã tới giờ đặt bàn, vui lòng gọi quán 0853 09 2015.');
+      var sn = Math.round(so_(p.soNguoi)); if (!(sn >= 1 && sn <= 200)) throw new Error('Số người chưa đúng.');
+      if (sn === +x.soNguoi) throw new Error('Số người vẫn như cũ.');
+      sh.getRange(row, 5).setValue(sn); nd = 'đổi số người ' + x.soNguoi + ' → ' + sn;
+    } else if (kieu === 'gio') {
+      if (!o.doi) throw new Error('Đã tới giờ đặt bàn, vui lòng gọi quán 0853 09 2015.');
+      var hn = homNay_(), ng = /^\d{4}-\d{2}-\d{2}$/.test(String(p.ngay || '')) ? String(p.ngay) : x.ngay, g = String(p.gio || '');
+      if (ng < hn || ng > congNgay_(hn, 60)) throw new Error('Ngày chưa đúng.');
+      if (!/^\d{1,2}:\d{2}$/.test(g)) throw new Error('Chọn giờ mới.');
+      if (ng === x.ngay && g === x.gio) throw new Error('Giờ vẫn như cũ.');
+      sh.getRange(row, 4).setNumberFormat('@'); sh.getRange(row, 3, 1, 2).setValues([[ng, g]]);
+      nd = 'đổi giờ ' + x.gio + (ng !== x.ngay ? ' ' + dmy(x.ngay) : '') + ' → ' + g + (ng !== x.ngay ? ' ' + dmy(ng) : '');
+    } else if (kieu === 'huy') {
+      if (!o.huy) throw new Error(x.loai === 'Mang về' ? 'Quán đã nhận làm đơn, muốn hủy vui lòng gọi 0853 09 2015.' : 'Đã tới giờ đặt bàn, vui lòng gọi quán 0853 09 2015.');
+      sh.getRange(row, 15).setValue('Hủy'); nd = x.loai === 'Mang về' ? 'hủy đơn mang về' : 'hủy bàn';
+    } else if (kieu === 'nhan') {
+      if (!o.nhan) throw new Error('Vui lòng gọi quán 0853 09 2015.');
+      if (!loi) throw new Error('Ghi lời nhắn giúp quán nha.');
+      nd = 'nhắn quán';
+    } else throw new Error('Thao tác chưa đúng.');
+    if (loi) nd += ': "' + loi + '"';
+    var sua = (x.sua || []).concat([{ luc: Utilities.formatDate(new Date(), TZ, 'HH:mm dd/MM'), nd: nd }]).slice(-10);
+    sh.getRange(row, 23).setNumberFormat('@').setValue(JSON.stringify(sua));
+    sh.getRange(row, 17).setValue('Khách'); sh.getRange(row, 19).setValue(bayGio_());
+    var moi = dbDong_(sh.getRange(row, 1, 1, H_SQ_DB.length).getValues()[0], row);
+    return { x: moi, nd: nd };
+  });
+  cache.put(ck, String(n1 + 1), 3600);
+  try { if (typeof fcmGui_ === 'function' && PropertiesService.getScriptProperties().getProperty('FCM_SA')) {
+    var tk = fcmTokens_().map(function (t) { return t.token; }), x2 = kq.x;
+    if (tk.length) fcmGui_(tk, { title: 'Khách sửa đơn · ' + x2.ten + (x2.loai === 'Mang về' ? ' (mang về)' : ' · ' + x2.gio + ' · ' + x2.soNguoi + ' người'), body: x2.ten + ' ' + kq.nd, tag: 'gam-db-' + x2.id, id: x2.id });
+  } } catch (e) { }
+  return { don: khView_(kq.x) };
 }
