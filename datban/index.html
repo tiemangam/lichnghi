@@ -165,9 +165,9 @@ function canhBaoRa(){
   var f = S.f, mvLien = S.loai === 'mangve' && f.lien; if (!f.gio && !mvLien) return '';
   var max = 0, ten = ''; Object.keys(S.gio).forEach(function(k){ var r = raMon(S.gio[k].ten); if (r && r[1] > max) { max = r[1]; ten = S.gio[k].ten; } });
   if (!max) return '';
-  if (mvLien) return max >= 20 ? 'Đơn có ' + esc(ten) + ' cần khoảng ' + max + ' phút chuẩn bị, quán sẽ giao sau khi món xong.' : '';
+  if (mvLien) return max >= 20 ? 'Đơn có ' + esc(ten) + ' cần khoảng ' + max + ' phút để chuẩn bị, quán sẽ giao ngay khi món xong ạ.' : '';
   var den = new Date(f.ngay + 'T' + f.gio + ':00+07:00').getTime(), con = Math.round((den - Date.now()) / 60000);
-  return con < max ? esc(ten) + ' cần khoảng ' + max + ' phút chuẩn bị, ' + (S.loai === 'ban' ? 'bạn tới sớm có thể phải chờ một chút.' : 'giờ giao có thể trễ hơn một chút.') : '';
+  return con < max ? esc(ten) + ' cần khoảng ' + max + ' phút để chuẩn bị, ' + (S.loai === 'ban' ? 'món có thể ra sau giờ bạn tới một chút, quán sẽ cố gắng phục vụ sớm nhất ạ.' : 'giờ giao có thể trễ hơn một chút, mong bạn thông cảm ạ.') : '';
 }
 /* ---------- chọn ngày giờ kiểu bánh xe (kéo như Zalo) ---------- */
 var THU_DAI = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
@@ -220,7 +220,8 @@ function veNhom(){
   if (S.M.cai.hinh.length) h += '<div class="hinh">' + S.M.cai.hinh.map(function(x, i){ return '<button data-h="'+i+'"><img src="'+esc(x.url)+'" alt="'+esc(x.ten)+'" loading="lazy"><span>Xem '+esc(x.ten)+'</span></button>'; }).join('') + '</div>';
   var lau = M.filter(function(x){ var r = raMon(x.ten); return r && r[0] >= 20; }), lo = 99, hi = 0;
   lau.forEach(function(x){ var r = raMon(x.ten); lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); });
-  if (lau.length) h += '<div class="lau"><p><b>Món làm lâu:</b> ' + lau.slice(0, 5).map(function(x){ return esc(x.ten); }).join(', ') + ' cần chuẩn bị khoảng ' + lo + '–' + hi + ' phút. ' +
+  if (lau.length) h += '<div class="lau"><p><b>Món chuẩn bị công phu:</b> Cá Lóc Quay Me, Gà Đốt Ô Thum, Gà Hấp Mắm Nhĩ – mỗi món cần khoảng 20–30 phút để chuẩn bị. ' +
+    (S.loai === 'ban' ? 'Nếu dùng các món này, nhờ bạn đặt trước giúp quán để quán chuẩn bị chu đáo hơn ạ.' : 'Đơn có các món này quán sẽ giao chậm hơn một chút, mong bạn thông cảm ạ.') + '</p></div>';
     (S.loai === 'ban' ? 'Muốn ăn các món này, bạn chọn đặt trước ở menu bên dưới để tới nơi là có món ngay.' : 'Đơn có các món này sẽ giao lâu hơn một chút.') + '</p></div>';
   h += '<div class="bo" style="margin:2px 2px 4px">Menu · ' + (S.loai === 'ban' ? 'chọn món đặt trước hoặc chỉ xem giá' : 'bấm nhóm để xem món') + '</div>';
   var cb = canhBaoRa(); if (cb) h += '<div class="warn">' + cb + '</div>';
