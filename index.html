@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://n-script.googleusercontent.com">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-gam-192.png">
+<link rel="apple-touch-icon" href="icon-gam-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -300,6 +300,7 @@ body.app #cai{display:none}
   <div class="foot">Tiệm Ăn Gặm · từ năm 2015<br>8/10 Nguyễn Thiện Thuật, Bình Thạnh</div>
 </div>
 
+<script src="thongbao.js"></script>
 <script>
 (function(){
   var EXEC = 'https://script.google.com/macros/s/AKfycbyn5RT0xOX4pNvnxKIBuAvgvbvzNL4oj7eI-rMSK8OC87kALr5XgXsE7GiDbiqFGSop/exec';
@@ -655,6 +656,15 @@ body.app #cai{display:none}
       else if (cur === 'qt') { var g = get(); if (APPS[g]) show(g); else { tabs(''); $('pick').classList.add('on'); } }
     });
 
+    /* 🔔 bấm thông báo đơn khách → mở Sổ quán → ô Đặt bàn, tô vàng đơn đó */
+    var moDon = function(id){
+      if (!/^DB\w{4,12}$/.test(id)) return;
+      if (frames.sq) { show('sq'); try { frames.sq.f.contentWindow.postMessage('gam-db:' + id, '*'); } catch(e){} }
+      else { APPS.sq.url = 'soquan/?db=' + id; show('sq'); }
+    };
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){ var d = e.data || {}; if (d.gam === 'db') moDon(String(d.id || '')); }); try { navigator.serviceWorker.startMessages(); } catch(e){}
+    var dbQ = (location.search.match(/[?&]db=(DB\w{4,12})/) || [])[1];
+    if (dbQ) { history.replaceState(null, '', location.pathname + '?mo=1'); moDon(dbQ); return; }
     var hash = (location.hash || '').replace('#', '');
     if (/^qt/.test(hash)) { QT.route(); return; }
     var first = APPS[hash] ? hash : get();

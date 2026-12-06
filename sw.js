@@ -1,5 +1,5 @@
 // Nhà Gặm (trước là Gặm Lịch nghỉ) – service worker: giữ sẵn khung app + quy trình để mở nhanh, đọc được cả khi mất mạng; lịch nghỉ vẫn lấy trực tiếp từ Google
-var V = 'gam-lichnghi-v21';
+var V = 'gam-lichnghi-v22';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png', './quytrinh.js', './img/qt2.png', './img/qt5.png', './img/qt7.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
@@ -14,4 +14,36 @@ self.addEventListener('fetch', function (e) {
     if (r.ok) { var copy = r.clone(); caches.open(V).then(function (c) { c.put(e.request, copy); }); }
     return r;
   }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
+});
+
+/* 🔔 Đơn khách (đặt bàn / mang về) gửi qua Firebase → luôn hiện thông báo, kể cả khi tắt màn hình / không mở app */
+self.addEventListener('push', function (e) {
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { data: { body: e.data ? e.data.text() : '' } }; }
+  var m = d.data || d.notification || d;
+  var id = String(m.id || '');
+  e.waitUntil(self.registration.showNotification(m.title || 'Nhà Gặm · có đơn mới', {
+    body: m.body || 'Bấm để xem đơn khách',
+    icon: 'icon-gam-192.png',
+    badge: 'badge-gam-96.png',
+    tag: m.tag || ('gam-db-' + id),
+    renotify: true,
+    requireInteraction: true,
+    vibrate: [250, 120, 250, 120, 400],
+    data: { id: id }
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var id = (e.notification.data && e.notification.data.id) || '';
+  var url = new URL('./?mo=1' + (id ? '&db=' + encodeURIComponent(id) : ''), self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    var goc = self.registration.scope;
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i], p = c.url.replace(goc, '');
+      if (c.url.indexOf(goc) === 0 && !/^(soquan|quanly|datban)\//.test(p) && 'focus' in c) {
+        return c.focus().then(function (w) { (w || c).postMessage({ gam: 'db', id: id }); });
+      }
+    }
+    return self.clients.openWindow(url);
+  }));
 });
