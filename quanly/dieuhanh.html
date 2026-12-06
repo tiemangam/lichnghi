@@ -698,7 +698,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 #t-db .card{margin-bottom:12px}#t-db .card h3{font:700 17px var(--H);color:var(--xanh);margin:0 0 8px}#t-db .card h3 small{font:600 12px var(--B);color:var(--muc2)}
 .dqlk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--xanhn);border-radius:12px;padding:8px 12px;font-size:13px}.dqlk code{font-weight:700;color:var(--xanh);word-break:break-all}
 .dqd{border:1.5px solid var(--vien);border-radius:12px;padding:9px 12px;margin-top:8px;background:#fff}.dqd.moi{border-color:var(--do);background:var(--don)}.dqd.huy{opacity:.55}
-.dqd .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700}.dqd .m{font-size:12.5px;color:var(--muc2);margin-top:4px;line-height:1.5}
+.dqd .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700}.dqt{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.dqt .ten{font:800 22px/1.15 var(--H)}.dqt .ng{font-weight:700;font-size:16px;margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dqt .sdt{display:inline-block;font-size:16px;font-weight:700;color:var(--xanh);margin-top:2px}.dqt .gio{font:800 26px/1 var(--H);color:var(--xanh);white-space:nowrap}.dqd .lb2{font-size:11px;font-weight:700;color:var(--muc2);text-transform:uppercase;letter-spacing:.4px;margin-top:8px}.dqd ol{margin:2px 0 0;padding-left:22px;font-size:14px}.dqd .gc{font-size:14px;margin-top:2px}.dqsua{background:#FFF3CF;border-radius:9px;padding:5px 9px;font-size:13px;margin-top:7px;color:#6b4e0e}.dqd .ai{font-size:11.5px;color:var(--muc2);margin-top:6px}.dqd .m{font-size:12.5px;color:var(--muc2);margin-top:4px;line-height:1.5}
 .dqd .a{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dqd .a button{border:1.5px solid var(--vien);background:var(--the);border-radius:9px;padding:5px 10px;font-weight:700;font-size:12.5px;color:var(--muc2)}.dqd .a .ok{background:var(--xanh);border-color:var(--xanh);color:#fff}.dqd .a .x{color:var(--do);box-shadow:none}
 .dqng{font:700 13px var(--B);color:var(--xanh);margin:14px 0 2px;letter-spacing:.04em}
 .dqn{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -1301,17 +1301,21 @@ function veDQDon(){
   if (!ds.length) h += '<div class="empty">Chưa có đơn nào. Gửi link trên cho khách là đơn sẽ hiện ở đây và trong Sổ Quán của phục vụ.</div>';
   ds.forEach(function(x){
     if (x.ngay !== ng) { ng = x.ngay; h += '<div class="dqng">' + (ng === j.homNay ? 'HÔM NAY · ' : ng === cong(j.homNay, 1) ? 'NGÀY MAI · ' : '') + THU2[dow(ng)] + ' ' + dmy(ng) + '</div>'; }
-    var pill = { 'Mới':'r', 'Đã xác nhận':'y', 'Đã đến':'g', 'Đã giao':'g', 'Hủy':'m' }[x.tt] || 'm';
-    var khach = x.loai === 'Mang về' ? x.tam - x.hoTro + (x.ship || 0) : 0;
-    h += '<div class="dqd' + (x.tt === 'Mới' ? ' moi' : x.tt === 'Hủy' ? ' huy' : '') + '"><div class="t"><span>' + (x.loai === 'Mang về' ? '🛵 ' : '🍽 ') + (x.lien ? 'Giao liền' : esc(x.gio)) + ' · ' + esc(x.ten) +
-      (x.loai === 'Đặt bàn' ? ' · ' + x.soNguoi + ' người' : '') + '</span><span class="pill ' + pill + '">' + esc(x.tt) + (x.ban ? ' · bàn ' + esc(x.ban) : '') + '</span></div>' +
-      '<div class="m">📞 <a href="tel:' + esc(x.sdt) + '">' + esc(x.sdt) + '</a>' + (x.diaChi ? ' · 📍 ' + esc(x.diaChi) : '') + (x.dip ? ' · 🎉 ' + esc(x.dip) : '') + ' · <small>' + esc(x.id) + '</small>' +
-      (x.mon && x.mon.length ? '<br>🧾 ' + dqMon(x) + ' · <b>' + tien(x.tam) + '</b>' : '') +
-      (x.loai === 'Mang về' ? '<br>Hỗ trợ ship −' + tien(x.hoTro) + ' · phí ship ' + (x.ship === '' ? '<b>chưa nhập</b>' : tien(x.ship)) + ' → khách trả <b>' + (x.ship === '' ? '?' : tien(khach)) + '</b>' : '') +
-      (x.ghiChu ? '<br>📝 ' + esc(x.ghiChu) : '') + (x.nguoi ? '<br><small>' + esc(x.nguoi) + ' · ' + esc(x.cap) + '</small>' : '') + '</div>' +
+    var mv = x.loai === 'Mang về', pill = { 'Mới':'r', 'Đã xác nhận':'y', 'Đã đến':'g', 'Đã giao':'g', 'Hủy':'m' }[x.tt] || 'm';
+    var khach = mv ? x.tam - x.hoTro + (x.ship || 0) : 0, sdtDep = String(x.sdt||'').replace(/^(\d{4})(\d{3})(\d{3,4})$/, '$1 $2 $3');
+    var gc = [x.dip, x.ghiChu].filter(Boolean).map(esc).join(' · ');
+    h += '<div class="dqd' + (x.tt === 'Mới' ? ' moi' : x.tt === 'Hủy' ? ' huy' : '') + '">' +
+      '<div class="dqt"><div><div class="ten">' + esc(x.ten) + '</div><div class="ng">' + (mv ? 'Mang về' : x.soNguoi + ' người') + (x.ban ? ' <span class="pill g">Bàn ' + esc(x.ban) + '</span>' : '') + ' <span class="pill ' + pill + '">' + esc(x.tt) + '</span></div>' +
+        '<a class="sdt" href="tel:' + esc(x.sdt) + '">' + esc(sdtDep) + '</a></div><div class="gio">' + (mv && x.lien ? 'Giao liền' : esc(x.gio)) + '</div></div>' +
+      (mv && x.diaChi ? '<div class="lb2">Địa chỉ giao</div><div class="gc">' + esc(x.diaChi) + '</div>' : '') +
+      (x.mon && x.mon.length ? '<div class="lb2">' + (mv ? 'Món' : 'Món đặt trước') + ' · ' + tien(x.tam) + '</div><ol>' + x.mon.map(function(m){ return '<li>' + esc(m.ten) + (m.bt ? ' ' + esc(m.bt) : '') + ' × ' + m.sl + '</li>'; }).join('') + '</ol>' : '') +
+      (gc ? '<div class="lb2">Ghi chú</div><div class="gc">' + gc + '</div>' : '') +
+      (x.sua || []).slice(-2).map(function(z){ return '<div class="dqsua"><b>Khách báo ' + esc(z.luc) + ':</b> ' + esc(z.nd) + '</div>'; }).join('') +
+      (mv ? '<div class="gc" style="font-size:13px;color:var(--muc2);margin-top:6px">Hỗ trợ ship −' + tien(x.hoTro) + ' · phí ship ' + (x.ship === '' ? '<b>chưa nhập</b>' : tien(x.ship)) + ' → khách trả <b>' + (x.ship === '' ? '?' : tien(khach)) + '</b></div>' : '') +
+      '<div class="ai">' + (x.tt === 'Mới' ? 'Khách đặt lúc ' + esc(String(x.tao).slice(-5)) : (x.nguoi ? esc(x.nguoi) + ' · ' + esc(x.cap) : '')) + ' · ' + esc(x.id) + '</div>' +
       (x.tt === 'Hủy' ? '' : '<div class="a" data-id="' + esc(x.id) + '">' +
-        (x.tt === 'Mới' ? '<button class="ok" data-tt="Đã xác nhận">✓ Xác nhận</button>' : '') +
-        (x.loai === 'Đặt bàn' ? '<button data-k="ban">🪑 Xếp bàn</button>' + (x.tt !== 'Đã đến' ? '<button data-tt="Đã đến">Khách đã đến</button>' : '') : '<button data-k="ship">🛵 Phí ship</button>' + (x.tt !== 'Đã giao' ? '<button data-tt="Đã giao">Đã giao</button>' : '')) +
+        (x.tt === 'Mới' ? '<button class="ok" data-tt="Đã xác nhận">Xác nhận</button>' : '') +
+        (!mv ? '<button data-k="ban">' + (x.ban ? 'Đổi bàn' : 'Xếp bàn') + '</button>' + (x.tt !== 'Đã đến' ? '<button data-tt="Đã đến">Khách đã đến</button>' : '') : '<button data-k="ship">Phí ship</button>' + (x.tt !== 'Đã giao' ? '<button data-tt="Đã giao">Đã giao</button>' : '')) +
         '<button class="x" data-tt="Hủy">Hủy</button></div>') + '</div>';
   });
   $('dqBody').innerHTML = h;
