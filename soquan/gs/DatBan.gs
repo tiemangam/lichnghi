@@ -68,7 +68,7 @@ function khDat_(p) {
     dbTab_().appendRow([id, loai, ngay, gio, soNguoi, ten, sdt, diaChi, chu_(p.dip, 30), JSON.stringify(mon), tam, hoTro, '', chu_(p.ghiChu, 300), 'Mới', '', '', bayGio_(), '', lien ? 'x' : '']);
   });
   cache.put(k1, String(n1 + 1), 1800); cache.put(k2, String(n2 + 1), 3600);
-  try { dbBao_({ id: id, loai: loai, ngay: ngay, gio: gio, lien: lien, soNguoi: soNguoi, ten: ten, dip: chu_(p.dip, 30), soMon: mon.length, tam: tam }); } catch (e) { }
+  try { dbBao_({ id: id, loai: loai, ngay: ngay, gio: gio, lien: lien, soNguoi: soNguoi, ten: ten, dip: chu_(p.dip, 30), soMon: mon.length, tam: tam, diaChi: diaChi }); } catch (e) { }
   return { id: id, tam: tam, hoTro: hoTro };
 }
 // gửi thông báo (Firebase) – có khóa FCM thì gửi, chưa có thì bỏ qua
