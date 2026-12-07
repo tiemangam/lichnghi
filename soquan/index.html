@@ -408,7 +408,21 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .b2sh{background:var(--nen);width:100%;max-width:560px;max-height:94vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden}
 .b2sh .hd2{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px}.b2sh .hd2 b{font:800 22px var(--H)}.b2sh .hd2 small{display:block;font-size:12px;color:var(--muc2)}
 .b2sh .xx{width:38px;height:38px;border-radius:50%;border:0;background:var(--xanh);color:var(--kem);font-size:18px}
-.b2sh .cu2{overflow-y:auto;padding:0 16px 10px;flex:1}.b2sh label{display:block;font-size:12px;font-weight:700;color:var(--muc2);margin:11px 0 5px}.b2sh label .in{margin-top:5px;color:var(--muc);font-weight:500}
+.b2sh .cu2{overflow-y:auto;overflow-x:hidden;padding:0 16px 10px;flex:1;touch-action:pan-y;overscroll-behavior:contain}
+.b2sh{overflow-x:hidden;touch-action:pan-y}.b2sh .r2>*{min-width:0}.b2sh .in{width:100%;min-width:0;max-width:100%}
+.b2sh input[type=date],.b2sh input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;height:48px;line-height:30px}
+.b2pk{position:fixed;inset:0;z-index:90;background:var(--nen);display:flex;flex-direction:column;max-width:560px;margin:0 auto;overflow-x:hidden}
+.b2pk .hd2{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 8px}.b2pk .hd2 b{font:800 21px var(--H)}
+.b2pk .tim{margin:0 16px 8px;width:calc(100% - 32px)!important;display:block}.b2pk .hd2 .btn{width:auto;flex:none;white-space:nowrap}.b2pk .hd2 b{flex:1;min-width:0}.b2pk .cu3{overflow-y:auto;overflow-x:hidden;flex:1;padding:0 12px 12px;touch-action:pan-y}
+.b2pk .nh{display:flex;justify-content:space-between;align-items:center;width:100%;border:1.5px solid var(--vien);background:var(--the);border-radius:13px;padding:12px 14px;margin-top:8px;font:800 17px var(--H);color:var(--muc);text-align:left}
+.b2pk .nh small{font:500 12.5px var(--B);color:var(--muc2)}.b2pk .nh i{font-style:normal;background:var(--do);color:#fff;border-radius:99px;font:700 12px var(--B);padding:2px 8px;margin-right:6px}
+.b2pk .nh.mo{border-color:var(--xanh);border-radius:13px 13px 0 0;background:#f8faee}.b2pk .nds{border:1.5px solid var(--xanh);border-top:0;border-radius:0 0 13px 13px;background:#fff;padding:2px 10px}
+.b2pk .mn{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #F0E9DA}.b2pk .mn:last-child{border:0}
+.b2pk .mn .a{width:46px;height:46px;border-radius:10px;flex:none;background:#EFE4CC center/cover}.b2pk .mn .c{flex:1;min-width:0}.b2pk .mn .c b{display:block;font-size:14.5px;line-height:1.25}
+.b2pk .bt{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;font-size:13px;color:var(--muc2)}
+.b2pk .q{display:flex;align-items:center;gap:6px;flex:none}.b2pk .q button{width:32px;height:32px;border:0;border-radius:9px;background:var(--xanhn);color:var(--xanh);font:800 18px var(--B)}.b2pk .q b{min-width:18px;text-align:center;font:800 16px var(--H);color:var(--muc)}
+.b2pk .q button.add1{width:auto;padding:0 12px;font-size:13.5px;background:var(--xanh);color:#fff}
+.b2pk .ft2{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--vien);background:var(--the)}.b2pk .ft2 .btn{margin:0;width:100%}.b2sh label{display:block;font-size:12px;font-weight:700;color:var(--muc2);margin:11px 0 5px}.b2sh label .in{margin-top:5px;color:var(--muc);font-weight:500}
 .b2sh .in.big{font:800 19px var(--H);color:var(--xanh);text-align:center}.b2sh .r2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .b2step{display:flex;align-items:center;justify-content:space-between;background:var(--the);border:1.5px solid var(--vien);border-radius:13px;padding:5px}.b2step button{width:38px;height:36px;border-radius:10px;border:0;background:#F1EAD9;font-size:20px;color:var(--xanh);font-weight:700}.b2step b{font:800 22px var(--H)}
 .b2step.sm{flex:none;width:120px}.b2pick{display:flex;gap:6px;align-items:center;margin-top:6px}.b2pick select{flex:1;min-width:0}
@@ -2622,6 +2636,40 @@ function dbMini(x){
   else tag = '<span class="b2tag r">Chưa tới</span>';
   return '<div class="b2mini"><div class="tm' + (x.tt === 'Hủy' || x.tt === 'Không tới' ? ' x' : '') + '"><b>' + esc(x.gio) + '</b></div><div class="c"><b>' + esc(x.ten) + '</b><small>' + x.soNguoi + ' người' + (x.ban ? ' · bàn ' + esc(x.ban) : '') + (x.den ? ' · đến ' + esc(String(x.den).slice(-5)) : '') + (x.tt === 'Hủy' || x.tt === 'Không tới' ? ' · ' + esc(x.nguoi) + ' ' + esc(String(x.cap).slice(-5)) : '') + '</small></div>' + tag + '</div>';
 }
+/* chọn món đặt trước: nhóm món bấm sổ ra, mỗi phần có − số +  (giống trang khách) */
+function dbChonMon(ds, xong){
+  var IMG = 'https://fnb.dktcdn.net/media/100/091/796/products/', anhU = function(a){ a = String(a || ''); return !a ? '' : /^https?:\/\//.test(a) ? a : IMG + a; };
+  var p = document.createElement('div'); p.className = 'b2pk'; document.body.appendChild(p);
+  var mo = {}, tim = '', menu = null;
+  var sl = function(ten, bt){ var x = ds.filter(function(m){ return m.ten === ten && (m.bt || '') === (bt || ''); })[0]; return x ? x.sl : 0; };
+  var dat = function(ten, bt, d){ var x = ds.filter(function(m){ return m.ten === ten && (m.bt || '') === (bt || ''); })[0];
+    if (!x) { if (d > 0) ds.push({ ten: ten, bt: bt, sl: d, kem: [], ln: '' }); } else { x.sl += d; if (x.sl <= 0) ds.splice(ds.indexOf(x), 1); } };
+  var kd = function(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); };
+  function ve2(){
+    if (!menu) { p.innerHTML = '<div class="hd2"><b>Chọn món đặt trước</b></div><div class="sub" style="padding:20px">Đang tải menu…</div>'; return; }
+    var nhs = []; menu.forEach(function(m){ if (nhs.indexOf(m.nhom) < 0) nhs.push(m.nhom); });
+    var t = kd(tim), tong = ds.reduce(function(a, m){ return a + m.sl; }, 0);
+    var h = '<div class="hd2"><b>Chọn món đặt trước</b><button class="btn" id="pkXong" style="margin:0;padding:8px 14px">Xong' + (tong ? ' · ' + tong + ' món' : '') + '</button></div>' +
+      '<input class="in tim" id="pkTim" placeholder="🔎 Tìm món…" value="' + esc(tim) + '"><div class="cu3">';
+    nhs.forEach(function(n){
+      var l = menu.filter(function(m){ return m.nhom === n && (!t || kd(m.ten).indexOf(t) >= 0); }); if (!l.length) return;
+      var co = l.reduce(function(a, m){ return a + m.bt.reduce(function(b, x){ return b + sl(m.ten, x.t); }, 0); }, 0), m1 = !!mo[n] || !!t;
+      h += '<button class="nh' + (m1 ? ' mo' : '') + '" data-pn="' + esc(n) + '"><span>' + esc(n) + ' <small>· ' + l.length + ' món</small></span><span>' + (co ? '<i>' + co + '</i>' : '') + (m1 ? '▴' : '▾') + '</span></button>';
+      if (m1) h += '<div class="nds">' + l.map(function(m){ var a = anhU(m.anh);
+        return '<div class="mn"><div class="a"' + (a ? ' style="background-image:url(\'' + esc(a) + '\')"' : '') + '></div><div class="c"><b>' + esc(m.ten) + '</b>' +
+          m.bt.map(function(x){ var s1 = sl(m.ten, x.t), k = esc(m.ten) + '|' + esc(x.t);
+            return '<div class="bt"><span>' + (x.t ? esc(x.t) + ' · ' : '') + tien(x.gia) + '</span><span class="q">' + (s1 ? '<button data-pq="' + k + '" data-d="-1">−</button><b>' + s1 + '</b><button data-pq="' + k + '" data-d="1">+</button>' : '<button class="add1" data-pq="' + k + '" data-d="1">+ Chọn</button>') + '</span></div>'; }).join('') + '</div></div>'; }).join('') + '</div>';
+    });
+    p.innerHTML = h + '</div>';
+    var cu = p.querySelector('.cu3');
+    $('pkXong').onclick = function(){ p.remove(); xong(); };
+    $('pkTim').oninput = function(){ tim = this.value; var c = this.selectionStart; ve2(); var i = $('pkTim'); i.focus(); i.setSelectionRange(c, c); };
+    [].forEach.call(p.querySelectorAll('[data-pn]'), function(b){ b.onclick = function(){ var n = b.getAttribute('data-pn'), y = cu.scrollTop; mo[n] = !mo[n]; ve2(); p.querySelector('.cu3').scrollTop = y; }; });
+    [].forEach.call(p.querySelectorAll('[data-pq]'), function(b){ b.onclick = function(){ var k = b.getAttribute('data-pq').split('|'), y = cu.scrollTop; dat(k[0], k[1], +b.getAttribute('data-d')); ve2(); p.querySelector('.cu3').scrollTop = y; }; });
+  }
+  ve2();
+  dbMenu().then(function(m){ menu = m; ve2(); }).catch(function(e){ p.innerHTML = '<div class="hd2"><b>Chọn món</b><button class="btn" id="pkXong" style="margin:0">Đóng</button></div><div class="sub" style="padding:20px">Chưa tải được menu: ' + esc(e.message) + '</div>'; $('pkXong').onclick = function(){ p.remove(); }; });
+}
 /* tạo / sửa đơn đặt bàn (phục vụ, quản lý) */
 var DB_NGUON = ['Gọi điện', 'Zalo', 'Facebook', 'Tại quán'], DB_NHAN = ['Ghế trẻ em', 'Sinh nhật', 'Kỷ niệm', 'Tiệc công ty'];
 function dbMenu(){ if (DB.menu) return Promise.resolve(DB.menu); return api('kh_menu', {}).then(function(j){ DB.menu = j.menu; return j.menu; }); }
@@ -2640,7 +2688,7 @@ function dbForm(x){
       '<label>Ghi chú</label><div class="chips">' + DB_NHAN.map(function(n){ return '<button class="chip' + (f.nhan.indexOf(n) >= 0 ? ' on' : '') + '" data-nh="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
       '<input class="in" id="fdGc" value="' + esc(f.ghiChu) + '" placeholder="Ghi chú thêm…" style="margin-top:6px">' +
       '<label>Món đặt trước · không bắt buộc</label>' + f.mon.map(function(mm, i){ return '<div class="b2fm"><span><b>' + mm.sl + '×</b> ' + esc(mm.ten) + (mm.bt ? ' · ' + esc(mm.bt) : '') + '</span><button data-xm="' + i + '">✕</button></div>'; }).join('') +
-      '<div id="fdChon"><button class="b2add" id="fdThemMon">+ Chọn món</button></div>' +
+      '<div id="fdChon"><button class="b2add" id="fdThemMon">' + (f.mon.length ? '✎ Thêm / bớt món' : '+ Chọn món') + '</button></div>' +
       '<div class="err" id="fdErr" style="color:var(--do);font-weight:600;margin-top:8px"></div></div>' +
       '<div class="ft2"><button class="btn" id="fdLuu">' + (sua ? 'Lưu thay đổi' : 'Lưu đặt bàn') + '</button>' + (sua ? '' : '<small>Lưu xong → điện thoại mọi người rung "Đặt bàn mới"</small>') + '</div></div>';
     $('fdX').onclick = dong;
@@ -2648,14 +2696,7 @@ function dbForm(x){
     [].forEach.call(m.querySelectorAll('[data-ng]'), function(b){ b.onclick = function(){ doc(); f.nguon = b.getAttribute('data-ng'); ve(); }; });
     [].forEach.call(m.querySelectorAll('[data-nh]'), function(b){ b.onclick = function(){ doc(); var n = b.getAttribute('data-nh'), i = f.nhan.indexOf(n); if (i >= 0) f.nhan.splice(i, 1); else f.nhan.push(n); ve(); }; });
     [].forEach.call(m.querySelectorAll('[data-xm]'), function(b){ b.onclick = function(){ doc(); f.mon.splice(+b.getAttribute('data-xm'), 1); ve(); }; });
-    $('fdThemMon').onclick = function(){ doc(); var o = $('fdChon'); o.innerHTML = '<div class="sub">Đang tải menu…</div>';
-      dbMenu().then(function(menu){
-        var opt = '<option value="">– Chọn món –</option>', nh = '';
-        menu.forEach(function(mm, i){ if (mm.nhom !== nh) { opt += (nh ? '</optgroup>' : '') + '<optgroup label="' + esc(mm.nhom) + '">'; nh = mm.nhom; } mm.bt.forEach(function(b, k){ opt += '<option value="' + i + '|' + k + '">' + esc(mm.ten) + (b.t ? ' · ' + esc(b.t) : '') + ' – ' + tien(b.gia) + '</option>'; }); });
-        o.innerHTML = '<div class="b2pick"><select class="in" id="fdMon">' + opt + '</optgroup></select><div class="b2step sm"><button id="fdSlT">−</button><b id="fdSl">1</b><button id="fdSlC">+</button></div><button class="btn" id="fdOk" style="margin:0;padding:10px">Thêm</button></div>';
-        var sl = 1; $('fdSlT').onclick = function(){ sl = Math.max(1, sl - 1); $('fdSl').textContent = sl; }; $('fdSlC').onclick = function(){ sl = Math.min(99, sl + 1); $('fdSl').textContent = sl; };
-        $('fdOk').onclick = function(){ var v = $('fdMon').value; if (!v) return; var p = v.split('|'), mm = menu[+p[0]], b = mm.bt[+p[1]]; f.mon.push({ ten: mm.ten, bt: b.t, sl: sl, kem: [], ln: '' }); ve(); };
-      }).catch(function(e){ o.innerHTML = '<div class="sub">Chưa tải được menu: ' + esc(e.message) + '</div>'; }); };
+    $('fdThemMon').onclick = function(){ doc(); dbChonMon(f.mon, ve); };
     $('fdLuu').onclick = function(){ doc(); var err = $('fdErr'), b = this;
       if (!f.gio) return err.textContent = 'Chọn giờ.'; if (!f.ten) return err.textContent = 'Ghi tên khách.';
       b.disabled = true; b.textContent = 'Đang lưu…';
