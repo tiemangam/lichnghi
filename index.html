@@ -363,6 +363,17 @@ body.app #cai{display:none}
     [].forEach.call(document.querySelectorAll('[data-bp]'), function(b){
       b.onclick = function(){ show(b.getAttribute('data-bp')); };
     });
+    /* tự cập nhật: mở lại app (hoặc mỗi 15 phút) mà Sổ quán trên mạng có bản mới → tải lại khung Sổ quán */
+    var sqBan = '', anLuc = 0;
+    function ktBanMoi(){
+      fetch('soquan/', { method: 'HEAD', cache: 'no-cache' }).then(function(r){
+        var lm = r.headers.get('last-modified') || ''; if (!lm) return;
+        if (!sqBan) { sqBan = lm; return; }
+        if (lm !== sqBan) { sqBan = lm; if (frames.sq) { frames.sq.f.src = APPS.sq.url.replace(/[?#].*$/, '') + '?v=' + Date.now(); } }
+      }).catch(function(){});
+    }
+    ktBanMoi(); setInterval(function(){ if (!document.hidden) ktBanMoi(); }, 15 * 60000);
+    document.addEventListener('visibilitychange', function(){ if (document.hidden) anLuc = Date.now(); else if (Date.now() - anLuc > 60000) ktBanMoi(); });
 
     /* ================= TAB QUY TRÌNH ================= */
     var QT = (function(){
