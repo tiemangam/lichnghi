@@ -341,7 +341,7 @@ function veFormMV(){
   var h = '<button class="lnk" id="quayLai">‹ Quay lại chọn món</button>';
   h += '<div class="card dcc"><h2>Giao tới đâu?</h2>' +
     '<label class="lb">Số nhà, tên đường <i class="bb">*</i></label><input class="in" id="fDcSo" placeholder="VD: 12/3 Phan Xích Long" value="'+esc(f.dcSo)+'" autocomplete="address-line1">' +
-    '<label class="lb">Phường <i class="bb">*</i></label><input class="in" id="fDcPh" placeholder="VD: Phường Cầu Kiệu" value="'+esc(f.dcPh)+'" autocomplete="address-level3">' +
+    '<label class="lb">Phường <small>(không bắt buộc)</small></label><input class="in" id="fDcPh" placeholder="VD: Phường Cầu Kiệu" value="'+esc(f.dcPh)+'" autocomplete="address-level3">' +
     '<label class="lb">Chỉ đường thêm <small>(hẻm, tòa nhà, tầng, gửi bảo vệ…)</small></label><input class="in" id="fDcChi" placeholder="VD: hẻm đối diện Circle K, nhà cổng xanh" value="'+esc(f.dcChi)+'">' + '</div>';
   h += '<div class="card"><h2>Thông tin giao hàng</h2>';
   h += '<label class="lb">Khi nào giao?</label><div class="chips"><button data-lien="1" class="'+(f.lien?'on':'')+'">Giao liền</button><button data-lien="0" class="'+(!f.lien?'on':'')+'">Hẹn giờ</button></div>';
@@ -370,7 +370,6 @@ function gui(){
   if (!f.ten) return bao('Vui lòng ghi tên.', $('fTen'));
   if (!/^(\+?84|0)\d{8,10}$/.test(f.sdt.replace(/[\s.]/g, ''))) return bao('Số điện thoại chưa đúng.', $('fSdt'));
   if (mv && f.dcSo.length < 4) return bao('Vui lòng ghi số nhà, tên đường.', $('fDcSo'));
-  if (mv && f.dcPh.length < 2) return bao('Vui lòng ghi phường.', $('fDcPh'));
   if (mv && !f.dua) return bao('Bạn có cần đũa muỗng không?');
   if (mv && !f.lien && !f.gio) return bao('Vui lòng chọn giờ giao.');
   var mon = Object.keys(S.gio).map(function(k){ var g = S.gio[k]; return { ten: g.ten, bt: g.bt, sl: g.sl, kem: g.kem || [], ln: g.ln || '' }; });
