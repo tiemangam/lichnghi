@@ -1367,6 +1367,7 @@ function veDQMenu(){
   var ban = all.filter(function(x){ return x.ban; }).length;
   var h = '<div class="card"><h3>Menu bán online <small>' + ban + '/' + all.length + ' món đang bán · khách chỉ thấy món có tick ✓</small></h3>' +
     '<div class="bar" style="gap:8px;flex-wrap:wrap"><button class="btn" id="dqNap">📥 Nạp món từ Sapo</button><input id="dqTim" placeholder="🔎 Tìm món…" value="' + esc(DQ.tim) + '" style="border:1.5px solid var(--vien);border-radius:10px;padding:7px 10px;flex:1;min-width:140px"></div>' +
+    '<div style="margin-top:8px"><a class="btn" href="menu.html?chu=1" target="_blank" style="text-decoration:none;display:inline-block;padding:7px 14px">📷 Menu &amp; ảnh (ảnh bìa, ảnh món, mô tả, món ăn kèm)</a></div>' +
     '<div class="sub" style="margin-top:6px">Nạp lại bao nhiêu lần cũng được: món đã có giữ nguyên giá và tick anh đã chỉnh, chỉ thêm món / size mới.</div>' +
     '<div class="dqn"><button class="chip' + (!DQ.nhom ? ' on' : '') + '" data-n="">Tất cả</button>' + nhs.map(function(n){ return '<button class="chip' + (DQ.nhom === n ? ' on' : '') + '" data-n="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' +
     (ds.length ? '<div class="bar" style="gap:6px"><button class="btn ph" id="dqBanHet" style="padding:5px 10px">✓ Bán hết ' + (DQ.nhom ? 'nhóm này' : 'đang lọc') + '</button><button class="btn ph" id="dqBoHet" style="padding:5px 10px">Bỏ hết ' + (DQ.nhom ? 'nhóm này' : 'đang lọc') + '</button></div>' : '') +

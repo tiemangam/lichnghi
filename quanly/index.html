@@ -342,6 +342,7 @@ body.nhung{background:var(--giay)}
     <button data-v="ls">Lịch sử</button>
     <button data-v="kho">📦 Kho<span class="n" id="nKho"></span></button>
     <button data-v="sapo">📥 Gửi Sapo</button>
+    <button data-v="menu">🍽 Menu &amp; ảnh</button>
     <button data-v="dh" id="btnDH" class="hide kxa">Điều hành<span class="n" id="nDH"></span></button>
   </div>
   <div id="views">
@@ -405,6 +406,7 @@ body.nhung{background:var(--giay)}
       </div>
       <div id="lsList"><p class="empty">Đang tải…</p></div>
     </div></div></div>
+    <div class="view" id="v-menu"></div>
     <div class="view kview" id="v-kho"><div class="kscr"><div class="kin" id="khoBox"></div></div></div>
     <div class="view kview" id="v-sapo"><div class="kscr"><div class="kin" id="spBox"></div></div></div>
     <div class="view" id="v-dh"></div>
@@ -489,6 +491,7 @@ body.nhung{background:var(--giay)}
     if (v==='dh') mkDH();
     if (v==='kho') KQ.show();
     if (v==='sapo') KQ.spShow();
+    if (v==='menu' && !$('v-menu').firstChild) $('v-menu').innerHTML = '<iframe src="menu.html" style="border:0;width:100%;height:100%;display:block" title="Menu & ảnh"></iframe>';
     if (v==='vc' && window.vcShow) vcShow();
     if (!NHUNG) ls.set('gam_ql_view', v);
   }
@@ -1098,7 +1101,7 @@ body.nhung{background:var(--giay)}
     if (chu) $('bar').querySelector('[data-v="moi"]').firstChild.textContent = 'Thông báo mới'; // chỉ máy anh Đạt
     if (chu) setTimeout(mkDH, 2500); // tải sẵn Điều hành để có số việc cần xử lý trên nút
     if (!KEY) { show('dh'); return; }
-    var v = ls.get('gam_ql_view'); show(v==='pv'||v==='bep'||v==='ls'||v==='vc'||v==='kho'||v==='sapo'||(v==='dh'&&chu) ? v : 'moi');
+    var v = ls.get('gam_ql_view'); show(v==='pv'||v==='bep'||v==='ls'||v==='vc'||v==='kho'||v==='sapo'||v==='menu'||(v==='dh'&&chu) ? v : 'moi');
     poll(); preload(); setInterval(function(){ if (!document.hidden) poll(); }, 30000);
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) poll(); });
   }

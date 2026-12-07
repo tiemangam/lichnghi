@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Menu & ảnh – Tiệm Ăn Gặm</title>
+<meta name="theme-color" content="#3E5104">
+<link rel="icon" href="../icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--nen:#F4EBD6;--the:#FFFDF7;--xanh:#3E5104;--xanhn:#E8EDD3;--kem:#F8E8C4;--do:#B11002;--don:#FBE4DF;--muc:#241D12;--muc2:#7A6C55;--vien:#EADFC6;--H:'Baloo 2',sans-serif;--B:'Be Vietnam Pro',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--B);background:var(--nen);color:var(--muc);font-size:15px;max-width:620px;margin:0 auto;padding-bottom:40px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.hd{padding:16px 16px 4px;display:flex;justify-content:space-between;align-items:flex-end}.hd b{font:800 25px/1 var(--H)}.hd small{display:block;font-size:12px;color:var(--muc2);margin-top:3px}
+.bd{padding:10px 14px}
+.lb{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--xanh);font-weight:700;margin:14px 2px 7px}
+.cov{height:160px;border-radius:20px;background:var(--xanh) center/cover;position:relative;overflow:hidden}
+.cov .ed{position:absolute;right:10px;bottom:10px;background:var(--the);border:0;border-radius:11px;padding:8px 13px;font-size:13.5px;font-weight:700;color:var(--xanh);box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.note{background:var(--the);border-radius:15px;padding:10px 12px;margin-top:10px}
+.in{width:100%;background:#fff;border:1.5px solid var(--vien);border-radius:12px;padding:9px 11px;font-size:15px}.in:focus{outline:2px solid var(--xanh);outline-offset:-1px}
+textarea.in{resize:vertical;min-height:62px;line-height:1.45}
+.btn{border:0;background:var(--xanh);color:#fff;border-radius:13px;padding:11px 16px;font-weight:700;font-size:15px}.btn.o{background:var(--the);color:var(--xanh);border:1.5px solid var(--xanh)}.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;position:sticky;top:0;background:var(--nen);z-index:3}.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:0;border-radius:99px;padding:7px 13px;font-size:13.5px;font-weight:600;background:#EADFC6;color:var(--muc2)}.cats button.on{background:var(--muc);color:var(--kem)}
+.it{display:flex;gap:11px;align-items:center;background:var(--the);border-radius:16px;padding:9px;margin-bottom:8px;box-shadow:0 2px 8px rgba(50,35,10,.06)}
+.it .a{width:60px;height:60px;border-radius:12px;flex:none;background:#EFE4CC center/cover}.it .a.k{background:repeating-linear-gradient(45deg,#F3E8CF 0 6px,#EFE2C4 6px 12px);display:grid;place-items:center;font-size:18px}
+.it .c{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0}.it .c b{display:block;font-size:14.5px;font-weight:700}.it .c .pr{font:800 15px var(--H);color:var(--xanh)}.it .c .pr em{font-style:normal;color:var(--muc2);font-weight:600;font-size:12px;font-family:var(--B)}
+.it .c .miss{font-size:11.5px;color:var(--do);font-weight:600}.it.off{opacity:.55}
+.sw{width:44px;height:26px;border-radius:13px;background:var(--xanh);position:relative;flex:none;border:0}.sw:after{content:'';position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.off{background:#D3C9B3}.sw.off:after{right:auto;left:3px}
+.sub{color:var(--muc2);font-size:12.5px}
+.mo{position:fixed;inset:0;background:rgba(20,16,8,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--nen);width:100%;max-width:620px;max-height:94vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.sh .cu{overflow-y:auto;flex:1}
+.dimg{height:200px;background:#EFE4CC center/cover;position:relative;flex:none}.dimg.k{background:repeating-linear-gradient(45deg,#F3E8CF 0 8px,#EFE2C4 8px 16px)}
+.dimg .ed{position:absolute;right:12px;bottom:12px;background:var(--the);border:0;border-radius:11px;padding:8px 13px;font-size:13.5px;font-weight:700;color:var(--xanh)}
+.dimg .x{position:absolute;left:12px;top:12px;width:36px;height:36px;border-radius:50%;background:var(--the);border:0;font-size:17px}
+.dh{padding:12px 16px 0}.dh input{font:800 22px var(--H);border:0;background:transparent;width:100%;padding:0}.dh small{display:block;font-size:12px;color:var(--muc2)}
+.f{padding:0 16px 12px}.f label{display:block;font-size:12px;font-weight:700;color:var(--muc2);margin:12px 0 5px}
+.gr{display:grid;grid-template-columns:1fr 110px 30px;gap:6px;align-items:center;margin-bottom:6px}.gr .k{position:relative}.gr .k span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muc2)}
+.gr .x2{border:0;background:none;color:var(--do);font-size:18px}
+.add{border:1.5px dashed var(--xanh);background:var(--the);color:var(--xanh);border-radius:11px;padding:8px;font-weight:700;font-size:13.5px;width:100%}
+.ft{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--vien);background:var(--the);display:flex;gap:8px}.ft .btn{flex:1}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--muc);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600;z-index:90;display:none}
+.load{text-align:center;color:var(--muc2);padding:30px 0}
+</style></head><body>
+<div class="hd"><div><b>Menu &amp; ảnh</b><small>Trang khách đặt bàn · mang về – lưu là khách thấy ngay</small></div><a class="btn o" href="../datban/" target="_blank" style="text-decoration:none;padding:7px 12px;font-size:13px">Xem trang khách</a></div>
+<div class="bd" id="app"><div class="load">Đang tải menu…</div></div>
+<input type="file" id="file" accept="image/*" style="display:none">
+<div id="toast"></div>
+<script>
+(function(){
+'use strict';
+var EXEC = (function(){ try { return localStorage.getItem('gam_sq_exec') || ''; } catch(e){ return ''; } })() || 'https://script.google.com/macros/s/AKfycbyuPUKFDtEW-Trp-Ycwkv4lC7eoYnUEA_WL0p0veag0qSTb5xisMXHqURxYKUC36CZs/exec';
+var get = function(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } };
+var CHU = /[?&]chu=1/.test(location.search) && get('gam_chu_pass'), KEY = get('gam_ql_key');
+var IMG = 'https://fnb.dktcdn.net/media/100/091/796/products/';
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function k(n){ n = Math.round((+n || 0) / 1000); return n + 'k'; }
+function anh(a){ a = String(a || ''); return !a ? '' : /^https?:\/\//.test(a) ? a : IMG + a; }
+function toast(m){ var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function(){ t.style.display = 'none'; }, 2600); }
+function api(ten, body){ body = body || {}; if (CHU) { body.api = 'chu_' + ten; body.pass = CHU; } else { body.api = 'nv_' + ten; body.pin = KEY; }
+  return fetch(EXEC, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || 'Lỗi'); return j; }); }
+var M = { ds: null, cai: null, nhom: '' };
+// ảnh: thu nhỏ trên máy trước khi gửi (tối đa 1200px, jpeg)
+function chonAnh(){ return new Promise(function(ok, loi){ var f = $('file'); f.value = ''; f.onchange = function(){ var file = f.files[0]; if (!file) return; var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function(){ var w = img.width, h = img.height, s = Math.min(1, 1200 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .82).split(',')[1]); };
+  img.onerror = function(){ loi(new Error('Không đọc được ảnh')); }; img.src = url; }; f.click(); }); }
+function guiAnh(){ return chonAnh().then(function(b64){ toast('Đang tải ảnh lên…'); return api('db_anh', { anh: { b64: b64, mime: 'image/jpeg' } }); }).then(function(j){ return j.url; }); }
+function tai(){ api('db_menu').then(function(j){ M.ds = j.menu; M.cai = j.cai; ve(); }).catch(function(e){ $('app').innerHTML = '<div class="load">Chưa tải được: ' + esc(e.message) + (CHU || KEY ? '' : '<br>Mở trang này từ app quản lý hoặc Điều hành.') + '</div>'; }); }
+function ve(){
+  var nhs = []; M.ds.forEach(function(x){ if (nhs.indexOf(x.nhom) < 0) nhs.push(x.nhom); }); if (!M.nhom || nhs.indexOf(M.nhom) < 0) M.nhom = nhs[0];
+  var thieu = M.ds.filter(function(x){ return x.ban && !x.anh; }).length;
+  var h = '<div class="lb">Ảnh bìa quán</div><div class="cov" style="background-image:url(\'' + esc(anh(M.cai.bia)) + '\')"><button class="ed" id="doiBia">📷 Đổi ảnh bìa</button></div>' +
+    '<div class="lb">Lời nhắn dưới ảnh bìa (trang đặt bàn)</div><div class="note"><textarea class="in" id="loiNhan" maxlength="400">' + esc(M.cai.loiNhan) + '</textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="luuLN" style="padding:8px 14px">Lưu lời nhắn</button></div></div>' +
+    '<div class="lb">Món' + (thieu ? ' · <span style="color:var(--do);text-transform:none;letter-spacing:0">' + thieu + ' món đang bán chưa có ảnh</span>' : '') + '</div>' +
+    '<div class="cats">' + nhs.map(function(n){ return '<button class="' + (n === M.nhom ? 'on' : '') + '" data-n="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' +
+    M.ds.map(function(x, i){ if (x.nhom !== M.nhom) return ''; var a = anh(x.anh), g = x.bt.map(function(b){ return b.gia; });
+      return '<div class="it' + (x.ban ? '' : ' off') + '"><div class="a' + (a ? '' : ' k') + '"' + (a ? ' style="background-image:url(\'' + esc(a) + '\')"' : '') + '>' + (a ? '' : '📷') + '</div>' +
+        '<button class="c" data-i="' + i + '"><b>' + esc(x.ten) + '</b><div class="pr">' + (g.length ? k(g[0]) + (g.length > 1 ? ' <em>· ' + g.slice(1).map(k).join(' · ') + '</em>' : '') : '–') + '</div>' + (!a || !x.ban ? '<div class="miss">' + [!a ? 'Chưa có ảnh' : '', !x.ban ? 'đang tạm hết' : ''].filter(Boolean).join(' · ') + '</div>' : '') + '</button>' +
+        '<button class="sw' + (x.ban ? '' : ' off') + '" data-sw="' + i + '" aria-label="Bán / tạm hết"></button></div>'; }).join('') +
+    '<div class="sub" style="text-align:center;margin-top:6px">Công tắc xanh = đang bán · xám = tạm hết (khách không thấy)</div>';
+  $('app').innerHTML = h;
+  $('doiBia').onclick = function(){ guiAnh().then(function(url){ return api('db_cai', { bia: url }); }).then(function(j){ M.cai.bia = j.cai.bia; ve(); toast('Đã đổi ảnh bìa ✓'); }).catch(function(e){ toast(e.message); }); };
+  $('luuLN').onclick = function(){ var b = this; b.disabled = true; api('db_cai', { loiNhan: $('loiNhan').value.trim() }).then(function(j){ M.cai.loiNhan = j.cai.loiNhan; toast('Đã lưu ✓'); }).catch(function(e){ toast(e.message); }).then(function(){ b.disabled = false; }); };
+  [].forEach.call(document.querySelectorAll('[data-n]'), function(b){ b.onclick = function(){ M.nhom = b.getAttribute('data-n'); ve(); }; });
+  [].forEach.call(document.querySelectorAll('[data-sw]'), function(b){ b.onclick = function(){ var x = M.ds[+b.getAttribute('data-sw')], v = !x.ban; b.disabled = true;
+    api('db_ban', { rows: [x.row], ban: v }).then(function(){ x.ban = v; ve(); toast(v ? 'Đang bán ✓' : 'Đã tạm hết'); }).catch(function(e){ b.disabled = false; toast(e.message); }); }; });
+  [].forEach.call(document.querySelectorAll('[data-i]'), function(b){ b.onclick = function(){ sua(M.ds[+b.getAttribute('data-i')]); }; });
+}
+function sua(x){
+  var f = { ten: x.ten, anh: x.anh, mo: x.mo, bt: x.bt.map(function(b){ return { t: b.t, gia: b.gia }; }), kem: (x.kem || []).map(function(z){ return { t: z.t, gia: z.gia }; }) };
+  var m = document.createElement('div'); m.className = 'mo'; document.body.appendChild(m); document.body.style.overflow = 'hidden';
+  var dong = function(){ m.remove(); document.body.style.overflow = ''; };
+  function doc(){ f.ten = $('sTen').value.trim() || x.ten; f.mo = $('sMo').value.trim();
+    [].forEach.call(m.querySelectorAll('[data-bt]'), function(r, i){ f.bt[i] = { t: r.querySelector('.t').value.trim(), gia: Math.round(+r.querySelector('.g').value.replace(/[^\d.]/g, '') * 1000) || 0 }; });
+    [].forEach.call(m.querySelectorAll('[data-km]'), function(r, i){ f.kem[i] = { t: r.querySelector('.t').value.trim(), gia: Math.round(+r.querySelector('.g').value.replace(/[^\d.]/g, '') * 1000) || 0 }; }); }
+  function ve2(){
+    var a = anh(f.anh);
+    m.innerHTML = '<div class="sh"><div class="cu"><div class="dimg' + (a ? '' : ' k') + '"' + (a ? ' style="background-image:url(\'' + esc(a) + '\')"' : '') + '><button class="x" id="sX">‹</button><button class="ed" id="sAnh">📷 ' + (a ? 'Đổi ảnh' : 'Thêm ảnh') + '</button></div>' +
+      '<div class="dh"><input id="sTen" value="' + esc(f.ten) + '"><small>' + esc(x.nhom) + ' · ' + (x.ban ? 'đang bán' : 'tạm hết') + '</small></div><div class="f">' +
+      '<label>Giá từng phần <span style="font-weight:400">(gõ theo nghìn: 210 = 210.000đ)</span></label>' +
+      f.bt.map(function(b, i){ return '<div class="gr" data-bt="' + i + '"><input class="in t" value="' + esc(b.t) + '" placeholder="(một phần)"><div class="k"><input class="in g" inputmode="decimal" value="' + (b.gia / 1000) + '"><span>k</span></div><button class="x2" data-xbt="' + i + '">✕</button></div>'; }).join('') +
+      '<button class="add" id="sThemBt">+ Thêm phần (nhỏ / lớn / 0,5kg…)</button>' +
+      '<label>Mô tả cho khách</label><textarea class="in" id="sMo" maxlength="300" placeholder="Món gì, ăn kèm gì, bao nhiêu người ăn…">' + esc(f.mo) + '</textarea>' +
+      '<label>Gợi ý ăn kèm <span style="font-weight:400">(khách tick khi gọi món này)</span></label>' +
+      f.kem.map(function(z, i){ return '<div class="gr" data-km="' + i + '"><input class="in t" value="' + esc(z.t) + '" placeholder="Rau lẩu"><div class="k"><input class="in g" inputmode="decimal" value="' + (z.gia / 1000) + '"><span>k</span></div><button class="x2" data-xkm="' + i + '">✕</button></div>'; }).join('') +
+      '<button class="add" id="sThemKm">+ Thêm món ăn kèm</button></div></div>' +
+      '<div class="ft"><button class="btn o" id="sHuy" style="flex:none">Thôi</button><button class="btn" id="sLuu">Lưu món</button></div></div>';
+    $('sX').onclick = dong; $('sHuy').onclick = dong;
+    $('sAnh').onclick = function(){ doc(); guiAnh().then(function(url){ f.anh = url; ve2(); toast('Đã tải ảnh – bấm Lưu món'); }).catch(function(e){ toast(e.message); }); };
+    $('sThemBt').onclick = function(){ doc(); f.bt.push({ t: '', gia: 0 }); ve2(); };
+    $('sThemKm').onclick = function(){ doc(); f.kem.push({ t: '', gia: 0 }); ve2(); };
+    [].forEach.call(m.querySelectorAll('[data-xbt]'), function(b){ b.onclick = function(){ doc(); if (f.bt.length < 2) return toast('Món cần ít nhất 1 giá'); f.bt.splice(+b.getAttribute('data-xbt'), 1); ve2(); }; });
+    [].forEach.call(m.querySelectorAll('[data-xkm]'), function(b){ b.onclick = function(){ doc(); f.kem.splice(+b.getAttribute('data-xkm'), 1); ve2(); }; });
+    $('sLuu').onclick = function(){ doc(); var bt = f.bt.filter(function(b){ return b.gia > 0; }); if (!bt.length) return toast('Ghi giá món');
+      if (bt.length > 1 && bt.some(function(b){ return !b.t; })) return toast('Món nhiều phần: ghi tên từng phần');
+      var b = this; b.disabled = true; b.textContent = 'Đang lưu…';
+      var kem = f.kem.filter(function(z){ return z.t; });
+      api('db_mon', { row: x.row, nhom: x.nhom, ten: f.ten, bt: bt, ban: x.ban, tt: x.tt, mo: f.mo, anh: f.anh || '', kem: kem })
+        .then(function(){ x.ten = f.ten; x.bt = bt; x.mo = f.mo; x.anh = f.anh; x.kem = kem; dong(); ve(); toast('Đã lưu ✓ khách thấy ngay'); })
+        .catch(function(e){ b.disabled = false; b.textContent = 'Lưu món'; toast(e.message); }); };
+  }
+  ve2();
+}
+if (!CHU && !KEY) $('app').innerHTML = '<div class="load">Mở trang này từ app quản lý hoặc Điều hành.</div>'; else tai();
+})();
+</script>
+</body></html>
