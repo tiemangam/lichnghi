@@ -5188,13 +5188,9 @@ function ganVC(){
 // vẽ hình voucher (nền tem + chữ) rồi lưu / chia sẻ
 function vcTaiAnh(){
   if (VCH.anh) return VCH.anh;
-  if (!document.getElementById('vcFont')) { var l = document.createElement('link'); l.id = 'vcFont'; l.rel = 'stylesheet';
-    l.href = 'vc/fonts.css?v=1'; document.head.appendChild(l); }
-  var img = function(s){ return new Promise(function(ok, loi){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ loi(new Error('Không tải được ảnh ' + s)); }; i.src = s; }); };
-  var js = window.veVoucherGam ? Promise.resolve() : new Promise(function(ok, loi){ var s = document.createElement('script'); s.src = 'vc/ve.js?v=2'; s.onload = ok; s.onerror = function(){ loi(new Error('Không tải được bộ vẽ')); }; document.head.appendChild(s); });
-  var ch = 'Cảm ơn bạn đã chọn Gặm Hạn dùng tới TẶNG GIẢM 0123456789%đ.ABCDEFGHJKMNPRSTWXYZ Nơi có hương vị ký ức ửữ';
-  var fo = new Promise(function(ok){ setTimeout(ok, 50); }).then(function(){ return Promise.all(['40px Lobster', '40px Anton', '800 40px "Roboto Slab"', '700 40px "Dancing Script"', '600 20px "Be Vietnam Pro"', '700 20px "Baloo 2"', '600 20px "Baloo 2"'].map(function(f){ return document.fonts.load(f, ch).catch(function(){}); })); });
-  VCH.anh = Promise.all([img('vc/nen.jpg'), img('vc/logo.png'), js, fo]).then(function(a){ return document.fonts.ready.then(function(){ return { nen: a[0], logo: a[1] }; }); });
+  var img = function(src){ return new Promise(function(ok, loi){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ loi(new Error('Không tải được ảnh nền voucher')); }; i.src = src; }); };
+  var js = window.vcNapPhong ? Promise.resolve() : new Promise(function(ok, loi){ var s = document.createElement('script'); s.src = 'vc/ve3.js?v=1'; s.charset = 'utf-8'; s.onload = ok; s.onerror = function(){ loi(new Error('Không tải được bộ vẽ')); }; document.head.appendChild(s); });
+  VCH.anh = Promise.all([img('vc/nen2.jpg?v=1'), js.then(function(){ return window.vcNapPhong('vc/'); })]).then(function(a){ return { nen: a[0] }; });
   VCH.anh.catch(function(){ VCH.anh = null; });
   return VCH.anh;
 }
@@ -5204,7 +5200,7 @@ function vcLuuHinh(ma, nut){
   var cu = nut ? nut.textContent : ''; if (nut) { nut.disabled = true; nut.textContent = 'Đang vẽ…'; }
   vcTaiAnh().then(function(a){
     var cv = document.createElement('canvas');
-    window.veVoucherGam(cv, a.nen, a.logo, { loai: v.kieu === 'pt' ? 'pt' : 'tien', gt: v.gt, ma: v.ma, han: dmy(v.han), ghiChu: v.ghiChu || '' });
+    window.veVoucherGam(cv, a.nen, { loai: v.kieu === 'pt' ? 'pt' : 'tien', gt: v.gt, ma: v.ma, han: dmy(v.han), ghiChu: v.ghiChu || '' });
     return new Promise(function(ok){ cv.toBlob(ok, 'image/jpeg', .92); });
   }).then(function(blob){
     var ten = 'Voucher Gam ' + ma + '.jpg', file = null;
