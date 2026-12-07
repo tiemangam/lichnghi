@@ -81,7 +81,7 @@ h3.hm{font:800 18px var(--H);color:var(--xanh);margin:16px 0 4px}h3.hm small,.lb
 .warn{background:#FBE7E2;color:var(--do);border-radius:11px;padding:8px 10px;font-size:13px;font-weight:600;margin:4px 0 8px}
 .dcc{border:2px solid var(--xanh)}.bb{font-style:normal;color:var(--do)}
 /* 07/12: giao diện kiểu GrabFood – ảnh món, bấm món mở bảng chi tiết */
-body{padding-bottom:100px}
+html,body{overflow-x:hidden;max-width:100%}body{padding-bottom:100px;position:relative}
 .bia{height:170px;background:var(--xanh) center/cover;position:relative;border-radius:0 0 22px 22px}
 .bia:after{content:'';position:absolute;inset:0;border-radius:0 0 22px 22px;background:linear-gradient(transparent 45%,rgba(0,0,0,.35))}
 .quan{margin:-42px 14px 12px;position:relative;z-index:2;background:var(--the);border-radius:18px;box-shadow:0 6px 20px rgba(44,36,24,.14);padding:14px 14px 12px}
@@ -98,8 +98,8 @@ body{padding-bottom:100px}
 .ga .an.k{background:var(--kem)}.ga .an.k:before{content:'';position:absolute;inset:26px 14px;background:var(--xanh);opacity:.3;-webkit-mask:url(../logo.png) center/contain no-repeat;mask:url(../logo.png) center/contain no-repeat}
 .ga .cg{position:absolute;right:-5px;bottom:-5px;width:31px;height:31px;border-radius:50%;background:#fff;border:1.5px solid var(--xanh);color:var(--xanh);font:700 22px/27px var(--B);text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.14)}
 .ga .cs{position:absolute;right:-5px;bottom:-5px;min-width:31px;height:31px;border-radius:16px;background:var(--xanh);color:#fff;font:800 15px/31px var(--H);text-align:center;padding:0 7px}
-.mo2{position:fixed;inset:0;background:rgba(20,16,8,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
-.tm2{background:#fff;width:100%;max-width:560px;max-height:92vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;animation:len .22s ease-out}
+.mo2{position:fixed;left:0;right:0;top:0;height:100%;height:100dvh;background:rgba(20,16,8,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.tm2{background:#fff;width:100%;max-width:560px;max-height:88vh;max-height:92dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;animation:len .22s ease-out}
 @keyframes len{from{transform:translateY(100%)}to{transform:none}}
 .tm2 .cu{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
 .tm2 .lon{height:240px;background:#EFE4CC center/cover;position:relative;flex:none}
@@ -284,7 +284,7 @@ function ganNhom(){
   [].forEach.call(a.querySelectorAll('[data-tab]'), function(b){ b.onclick = function(){ var el = $('nh' + b.getAttribute('data-tab')); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 58, behavior: 'smooth' }); }; });
   [].forEach.call(a.querySelectorAll('[data-mj]'), function(b){ b.onclick = function(){ docForm(); moMon(S.M.menu[+b.getAttribute('data-mj')]); }; });
   var tabs = a.querySelectorAll('[data-tab]');
-  if (tabs.length) { window.onscroll = function(){ var on = 0; [].forEach.call(tabs, function(t, i){ var el = $('nh' + i); if (el && el.getBoundingClientRect().top < 120) on = i; }); [].forEach.call(tabs, function(t, i){ var c = i === on ? 'on' : ''; if (t.className !== c) { t.className = c; if (c) t.scrollIntoView({ block: 'nearest', inline: 'center' }); } }); }; window.onscroll(); }
+  if (tabs.length) { window.onscroll = function(){ var on = 0; [].forEach.call(tabs, function(t, i){ var el = $('nh' + i); if (el && el.getBoundingClientRect().top < 120) on = i; }); [].forEach.call(tabs, function(t, i){ var c = i === on ? 'on' : ''; if (t.className !== c) { t.className = c; if (c) { var g = t.parentNode; g.scrollLeft = t.offsetLeft - (g.clientWidth - t.offsetWidth) / 2; } } }); }; window.onscroll(); }
 }
 /* bảng chi tiết 1 món */
 var CUR = null;
@@ -320,7 +320,7 @@ function moGio(){
   docForm();
   var ks = Object.keys(S.gio), tt = tamTinh(), mv = S.loai === 'mangve';
   if (!ks.length) { toast(mv ? 'Bạn chọn món trước nhé.' : 'Chưa chọn món đặt trước.'); return; }
-  var h = '<div class="tm2"><div class="cu"><div class="dau" style="padding-top:18px"><h3>'+(mv?'Giỏ hàng của bạn':'Món đặt trước')+'</h3></div><div style="padding:0 16px">' +
+  var h = '<div class="tm2"><div class="cu"><div class="dau" style="padding-top:16px;display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>'+(mv?'Giỏ hàng của bạn':'Món đặt trước')+'</h3>'+(mv?'<button class="btn" id="gTiep2" style="width:auto;margin:0;padding:8px 14px;font-size:15px">Tiếp tục ›</button>':'')+'</div><div style="padding:0 16px">' +
     ks.map(function(k){ var g = S.gio[k]; return '<div class="gl"><span class="n">'+g.sl+'x</span><div class="c"><b>'+esc(g.ten)+'</b>'+(g.bt?'<small>'+esc(g.bt)+'</small>':'')+(g.kem&&g.kem.length?'<small>+ '+g.kem.map(esc).join(', ')+'</small>':'')+(g.ln?'<small class="ln">Lưu ý: '+esc(g.ln)+'</small>':'')+
       '<div class="x2"><button data-gk="'+esc(k)+'" data-gd="-1">−</button><button data-gk="'+esc(k)+'" data-gd="1">+</button></div></div><span class="p">'+tien(g.sl*g.gia)+'</span></div>'; }).join('') +
     '<div class="sum" style="padding:8px 0"><div class="rk t"><span>Tạm tính</span><span>'+tien(tt.t)+'</span></div></div></div>' +
@@ -332,6 +332,7 @@ function moGio(){
   [].forEach.call(m.querySelectorAll('[data-gd]'), function(b){ b.onclick = function(){ luu(); var k = b.getAttribute('data-gk'), g = S.gio[k]; if (!g) return; g.sl += +b.getAttribute('data-gd'); if (g.sl <= 0) delete S.gio[k]; giuCuon(ve); if (Object.keys(S.gio).length) moGio(); else dongTam(); }; });
   $('gThem').onclick = function(){ luu(); dongTam(); };
   $('gTiep').onclick = function(){ luu(); dongTam(); if (mv) { S.buoc = 'form'; ve(); window.scrollTo(0, 0); } };
+  if ($('gTiep2')) $('gTiep2').onclick = $('gTiep').onclick;
 }
 
 /* ---------- mang về: bước 2 thông tin giao ---------- */
