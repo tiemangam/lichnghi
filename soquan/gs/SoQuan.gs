@@ -101,6 +101,8 @@ var SQ_API = {
   chu_db_mon: function (p) { sqChu_(p.pass); return dbMenuLuu_(p); },
   chu_db_ban: function (p) { sqChu_(p.pass); return dbMenuBanNhieu_(p); },
   chu_db_cai: function (p) { sqChu_(p.pass); return dbCaiLuu_(p); },
+  chu_db_khach: function (p) { sqChu_(p.pass); return dbKhach_(); },
+  chu_db_xoa: function (p) { sqChu_(p.pass); return dbXoa_(p); },
   chu_db_tao: function (p) { sqChu_(p.pass); return dbTao_('anh Đạt', p); },
   chu_db_anh: function (p) { sqChu_(p.pass); return dbAnhLen_(p); },
   /* ---- nhân viên ---- */

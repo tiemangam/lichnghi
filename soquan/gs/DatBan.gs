@@ -331,3 +331,42 @@ function khSua_(p) {
   } } catch (e) { }
   return { don: khView_(kq.x) };
 }
+// ===== khách hàng (chỉ anh Đạt – Điều hành): gộp mọi đơn theo số điện thoại =====
+function dbSdtChuan_(s) { s = String(s == null ? '' : s).replace(/[^0-9]/g, ''); if (/^84\d{9,10}$/.test(s)) s = '0' + s.slice(2); if (/^\d{9}$/.test(s)) s = '0' + s; return s; }
+function dbKhach_() {
+  var sh = dbTab_(), n = sh.getLastRow(), kh = {};
+  if (n < 2) return { ds: [] };
+  sh.getRange(2, 1, n - 1, H_SQ_DB.length).getValues().forEach(function (r, i) {
+    var x = dbDong_(r, i + 2), sdt = dbSdtChuan_(x.sdt); if (!sdt || sdt.length < 9) return;
+    var k = kh[sdt] || (kh[sdt] = { sdt: sdt, ten: '', tenKhac: [], don: [] });
+    k.don.push({ id: x.id, loai: x.loai, ngay: x.ngay, gio: x.gio, soNguoi: x.soNguoi, ten: x.ten, tt: x.tt, ban: x.ban, den: x.den, nguon: x.nguon || 'Link khách', dip: x.dip, ghiChu: x.ghiChu, diaChi: x.diaChi, tam: x.tam,
+      mon: x.mon.map(function (m) { return { ten: m.ten, bt: m.bt, sl: m.sl }; }) });
+  });
+  var ds = Object.keys(kh).map(function (s) {
+    var k = kh[s]; k.don.sort(function (a, b) { return (a.ngay + a.gio) < (b.ngay + b.gio) ? 1 : -1; });
+    k.ten = k.don[0].ten; var tens = {}; k.don.forEach(function (d) { if (d.ten && d.ten !== k.ten) tens[d.ten] = 1; }); k.tenKhac = Object.keys(tens);
+    var song = k.don.filter(function (d) { return d.tt !== 'Hủy'; });
+    k.soLan = song.length; k.daToi = k.don.filter(function (d) { return d.tt === 'Đã đến' || d.tt === 'Đã giao'; }).length;
+    k.khongToi = k.don.filter(function (d) { return d.tt === 'Không tới'; }).length; k.huy = k.don.filter(function (d) { return d.tt === 'Hủy'; }).length;
+    k.tien = song.filter(function (d) { return d.tt !== 'Không tới'; }).reduce(function (a, d) { return a + (+d.tam || 0); }, 0);
+    k.ganNhat = k.don[0].ngay; k.lanDau = k.don[k.don.length - 1].ngay;
+    var mv = 0, ban = []; song.forEach(function (d) { if (d.loai === 'Mang về') mv++; else ban.push(+d.soNguoi || 0); });
+    k.mangVe = mv; k.nguoiTB = ban.length ? Math.round(ban.reduce(function (a, b) { return a + b; }, 0) / ban.length) : 0;
+    var mon = {}; song.forEach(function (d) { d.mon.forEach(function (m) { mon[m.ten] = (mon[m.ten] || 0) + m.sl; }); });
+    k.monHay = Object.keys(mon).sort(function (a, b) { return mon[b] - mon[a]; }).slice(0, 3);
+    var ng = {}, dp = {}; k.don.forEach(function (d) { ng[d.nguon] = 1; String(d.dip || '').split(', ').forEach(function (t) { if (t && !/đũa|muỗng/i.test(t)) dp[t] = 1; }); });
+    k.nguon = Object.keys(ng); k.dip = Object.keys(dp);
+    return k;
+  });
+  ds.sort(function (a, b) { return a.ganNhat < b.ganNhat ? 1 : -1; });
+  return { ds: ds, homNay: homNay_() };
+}
+function dbXoa_(p) {
+  var id = String(p.id || ''); if (!/^DB\w{4,12}$/.test(id)) throw new Error('Mã đơn sai.');
+  return khoa_(function () {
+    var sh = dbTab_(), n = sh.getLastRow(); if (n < 2) throw new Error('Không thấy đơn.');
+    var ids = sh.getRange(2, 1, n - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { sh.deleteRow(i + 2); return { xoa: id }; }
+    throw new Error('Không thấy đơn.');
+  });
+}
