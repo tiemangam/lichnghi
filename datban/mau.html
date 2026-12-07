@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MẪU – Đặt món Tiệm Ăn Gặm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--xanh:#445803;--do:#B11002;--kem:#F8E8C4;--nen:#F5ECD7;--chu:#2a2a22;--mo:#7a7566;--vien:#e6dcc4}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Be Vietnam Pro',sans-serif;background:#fff;color:var(--chu);font-size:15px;max-width:520px;margin:0 auto;padding-bottom:96px}
+.mau{background:var(--do);color:#fff;font-size:12px;text-align:center;padding:5px}
+.bia{height:150px;background:var(--xanh) url(https://fnb.dktcdn.net/media/100/091/796/products/ga-dot.jpg) center/cover;position:relative}
+.bia:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.45))}
+.quan{margin:-34px 14px 0;position:relative;z-index:2;background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.12);padding:14px 16px}
+.quan .lg{width:110px;height:40px;background:var(--xanh);-webkit-mask:url(../logo.png) left center/contain no-repeat;mask:url(../logo.png) left center/contain no-repeat}
+.quan h1{font-family:'Baloo 2';font-size:22px;line-height:1.1;margin-top:4px}
+.quan p{color:var(--mo);font-size:13px;margin-top:3px}
+.loai{display:flex;gap:8px;margin-top:10px}.loai b{flex:1;text-align:center;padding:8px;border-radius:10px;border:1.5px solid var(--vien);font-size:14px}
+.loai b.on{border-color:var(--xanh);background:#f1f5e6;color:var(--xanh)}
+.tab{position:sticky;top:0;z-index:5;background:#fff;display:flex;gap:6px;overflow-x:auto;padding:12px 14px 10px;border-bottom:1px solid #eee;scrollbar-width:none}
+.tab::-webkit-scrollbar{display:none}
+.tab a{flex:none;padding:6px 12px;border-radius:99px;background:#f3f0e8;font-size:13.5px;font-weight:600;color:var(--chu);text-decoration:none}
+.tab a.on{background:var(--xanh);color:#fff}
+h2{font-family:'Baloo 2';font-size:20px;padding:18px 16px 2px}
+.mon{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid #f0ece2;cursor:pointer}
+.mon .tt{flex:1;min-width:0}
+.mon .ten{font-weight:700;font-size:15.5px;line-height:1.3}
+.mon .mt{color:var(--mo);font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mon .gia{font-weight:700;margin-top:8px}.mon .gia s{color:var(--mo);font-weight:400;font-size:12px;margin-left:4px}
+.mon .anh{width:96px;height:96px;flex:none;border-radius:12px;background:#f3ecd9 center/cover;position:relative}
+.mon .anh.k{background:var(--kem)}.mon .anh.k:before{content:'';position:absolute;inset:22px 14px;background:var(--xanh);opacity:.35;-webkit-mask:url(../logo.png) center/contain no-repeat;mask:url(../logo.png) center/contain no-repeat}
+.mon .cong{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:50%;background:#fff;border:1.5px solid var(--xanh);color:var(--xanh);font-size:22px;line-height:26px;text-align:center;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.mon .sl{position:absolute;right:-4px;bottom:-4px;min-width:30px;height:30px;border-radius:15px;background:var(--xanh);color:#fff;font-weight:700;line-height:30px;text-align:center;padding:0 6px}
+.gio{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:calc(100% - 28px);max-width:492px;background:var(--xanh);color:#fff;border-radius:14px;padding:13px 16px;display:none;align-items:center;gap:10px;font-weight:700;z-index:20;box-shadow:0 6px 18px rgba(68,88,3,.35)}
+.gio.on{display:flex}.gio .so{background:#fff;color:var(--xanh);border-radius:8px;min-width:26px;text-align:center;padding:1px 6px}.gio .t{margin-left:auto}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none}
+.mo.on{display:block}
+.tam{position:fixed;left:50%;transform:translate(-50%,100%);bottom:0;width:100%;max-width:520px;max-height:92vh;background:#fff;border-radius:18px 18px 0 0;z-index:31;transition:transform .25s;display:flex;flex-direction:column}
+.tam.on{transform:translate(-50%,0)}
+.tam .cuon{overflow-y:auto;flex:1}
+.tam .lon{height:230px;background:#f3ecd9 center/cover;border-radius:18px 18px 0 0;position:relative}
+.tam .lon.k{background:var(--kem)}.tam .lon.k:before{content:'';position:absolute;inset:60px 90px;background:var(--xanh);opacity:.35;-webkit-mask:url(../logo.png) center/contain no-repeat;mask:url(../logo.png) center/contain no-repeat}
+.tam .x{position:absolute;top:12px;left:12px;width:34px;height:34px;border-radius:50%;background:#fff;font-size:20px;line-height:34px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer}
+.tam .dau{padding:14px 16px 6px}.tam .dau h3{font-family:'Baloo 2';font-size:22px;line-height:1.2}
+.tam .dau .g{font-weight:700;font-size:17px;margin-top:2px}.tam .dau p{color:var(--mo);font-size:13.5px;margin-top:6px}
+.nhom{border-top:8px solid #f5f2ea;padding:12px 16px}
+.nhom .tde{display:flex;align-items:baseline;gap:8px}.nhom .tde b{font-size:16px}.nhom .tde i{font-style:normal;font-size:12px;color:var(--mo);background:#f3f0e8;border-radius:6px;padding:1px 7px}
+.nhom .tde i.bb{background:#fde8e5;color:var(--do)}
+.chon{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f2efe6;cursor:pointer}
+.chon:last-child{border:0}.chon .o{width:22px;height:22px;border:2px solid #c9c2ad;flex:none}
+.chon .o.r{border-radius:50%}.chon .o.c{border-radius:6px}
+.chon.on .o{border-color:var(--xanh);background:var(--xanh);box-shadow:inset 0 0 0 3px #fff}
+.chon.on .o.c{box-shadow:none;background:var(--xanh) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5 9-10' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E") center/16px no-repeat}
+.chon span{flex:1}.chon em{font-style:normal;color:var(--mo);font-size:14px}
+textarea{width:100%;border:1.5px solid var(--vien);border-radius:10px;padding:10px 12px;font:inherit;font-size:14.5px;resize:none;margin-top:8px;min-height:64px}
+.chan{display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}
+.sl2{display:flex;align-items:center;gap:14px}.sl2 b{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--xanh);color:var(--xanh);font-size:22px;line-height:32px;text-align:center;cursor:pointer}
+.sl2 span{font-weight:700;font-size:17px;min-width:18px;text-align:center}
+.nut{flex:1;background:var(--xanh);color:#fff;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
+.ds{padding:6px 16px}.ds .d{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid #f0ece2}
+.ds .d .n{font-weight:700;color:var(--xanh);min-width:26px}.ds .d .c{flex:1}.ds .d .c small{display:block;color:var(--mo);font-size:12.5px;margin-top:2px}.ds .d .c small.ln{color:var(--do)}
+.ds .d .p{font-weight:700}
+.tong{display:flex;justify-content:space-between;font-weight:800;font-size:17px;padding:12px 16px}
+</style></head><body>
+<div class="mau">TRANG MẪU để anh Đạt duyệt – chưa gửi đơn thật</div>
+<div class="bia"></div>
+<div class="quan"><div class="lg"></div><h1>Tiệm Ăn Gặm</h1><p>8/10 Nguyễn Thiện Thuật, Bình Thạnh · 0853 09 2015</p>
+<div class="loai"><b class="on">Mang về</b><b>Đặt bàn + gọi trước</b></div></div>
+<div class="tab" id="tab"></div>
+<div id="ds"></div>
+<div class="gio" id="gio" onclick="moGio()"><span class="so" id="gSo">0</span><span>Xem giỏ hàng</span><span class="t" id="gT">0đ</span></div>
+<div class="mo" id="mo" onclick="dong()"></div>
+<div class="tam" id="tam"></div>
+<script>
+var IMG='https://fnb.dktcdn.net/media/100/091/796/products/';
+var M=[["Chân Gà", "Rút xương nhiệt đới", [["0,25kg", 95], ["0,5kg", 180], ["1kg", 295]], "mg-7553-copy.jpg", ""], ["Chân Gà", "Rút Xương Sốt Thái", [["0.25kg", 110], ["0.5kg", 190], ["1kg", 350]], "sot-thai-grab.jpg", "Chân gà chưa bao gồm xoài cóc và nước ngâm"], ["Chân Gà", "combo rút xương + sốt thái", [["", 190]], "mg-7553-copy-9592842c-e141-40ad-8a3b-8f81bf64a445.jpg", ""], ["Chân Gà", "Rút Xương Sả Ớt", [["0.25kg", 100], ["0.5kg", 170], ["1kg", 310]], "img-9925.jpg", ""], ["Chân Gà", "Chân Gà Sốt Thái", [["0,2kg", 75], ["0,5kg", 120], ["1kg", 210]], "lsfm71911.jpg", ""], ["Chân Gà", "Chân Gà Chiên Nước Mắm", [["", 70]], "img-2143.jpg", ""], ["Chân Gà", "Chân Gà Chiên Giòn Sốt Tàu Xì", [["", 65]], "img-9880.jpg", ""], ["Chân Gà", "Chân Gà Trái Cây Nhiệt Đới", [["0,2kg", 65], ["0,5kg", 110], ["1kg", 190]], "cxwv6467-copy1.jpg", ""], ["Chân Gà", "Chân Gà Muối Sả Ớt", [["0,2kg", 65], ["0,5kg", 100], ["1kg", 180]], "img-1099.jpg", "Món chân gà đầu tiên tạo nên thương hiệu gặm"], ["Chân Gà", "Chân Gà Hấp Lá Chanh Ớt Hiểm", [["", 65]], "uuid-decf7f15-3b0d-4780-8572-b2f945dc69e2-library-1-type-1-mode-1-loc-true-cap-true.jpeg", ""], ["Chân Gà", "Chân Gà Hấp Hành", [["", 65]], "3-cach-lam-mon-chan-ga-hap-hanh-hap-xa-luoc-gion-thom-an-la-ghien-4.jpg", ""], ["Sụn Gà", "Sụn Gà Sốt Trứng Muối", [["", 75]], "img-1308.jpeg", ""], ["Sụn Gà", "Sụn Gà Chiên Sốt Bơ Tỏi", [["", 70]], "img-1766.jpeg", ""], ["Sụn Gà", "Sụn Gà Chiên Nước Mắm", [["", 70]], "img-5880.jpeg", ""], ["Món Chính", "Lẩu Vịt Nấu Chao Nhà Gặm", [["", 185]], "", ""], ["Món Chính", "Lẩu Vịt Om Ớt Xiêm", [["", 185]], "", ""], ["Món Chính", "Lẩu Cá Diêu Hồng Nấu Thả", [["", 180]], "", ""], ["Món Chính", "Lẩu gà Hầm sả", [["", 210]], "lau-ga.jpg", ""], ["Món Chính", "Gà Hấp Mắm Nhĩ", [["", 355]], "cach-lam-ga-hap-nuoc-mam-nhi.jpg", "Gà hấp tiệm có đơn mới hấp tầm 20p.Nên khách đặt hẹn giờ trước để tiệm chuẩn bị làm cho nhanh để shiper ko đợi lâu nhé."], ["Món Chính", "Gà Đốt Ô Thum", [["", 395]], "ga-dot.jpg", "Đã bao gồm có rau dưa xoài va cơm chiên Khi khách đặt mới bắt đầu đốt nên tầm 30p mới xong nên có gì đặt đơn hẹn trước nha. gặm cảm ơn nha !"], ["Mẹt Cuốn", "Mẹt Bò Nướng Sả", [["", 120]], "", ""], ["Mẹt Cuốn", "Lẩu Mẹt Bò Nhúng Dấm", [["", 160]], "", ""], ["Mẹt Cuốn", "Chả Cuốn Cá Trích", [["Mẹt Lớn", 170], ["Mẹt nhỏ", 90]], "dsc5313.jpg", "Chả cuốn cá trích ăn kèm với trứng gà luộc, chả, nem, rau sống được cuốn lại với bánh tráng gạo dẻo dai mềm đặt biệt chấm với nước mắm đậu phộng , tinh tuý của "], ["Mẹt Cuốn", "Tép Um Cuốn Bánh Tráng", [["", 100]], "sfwl43381.jpg", ""], ["Mẹt Cuốn", "Bánh Tráng Cuốn Thịt Heo", [["Mẹt Lớn", 160], ["Mẹt Nhỏ", 85]], "dsc2978.jpg", "Thịt heo sạch luộc được cuốn với trứng và rau sống, đặc biệt là mắm nêm Phan Thiết với hương vị rất đặc trưng đậm đà đây là linh hồn của món cuốn này."], ["Mẹt Cuốn", "Cá Lóc Quay Me", [["", 260]], "8ecfdfda-f2c8-4fe8-8deb-950afae3e294.jpeg", ""], ["Món Quê", "Gỏi Bò Nhà Gặm", [["", 90]], "", ""], ["Món Quê", "Gỏi Xoài Tép Đồng", [["", 65]], "", ""], ["Món Quê", "Rau củ chấm kho quẹt", [["", 75]], "img-9877.jpg", ""], ["Món Quê", "Mắm nêm chai 350ml", [["", 40]], "dsc2950.jpg", "Chấm rau sống, thịt luộc, tuyệt vời cho món bánh tráng cuốn thịt…"], ["Món Quê", "Răng Mực Xào Bắp Sốt Trứng Muối", [["", 75]], "dsc02452.jpg", "răng mực ăn giòn và dai được xào chung với bắp. sốt trứng muối có thêm nước cốt dừa béo ăn kèm với bánh đa"], ["Món Quê", "Mắm ruốc hủ", [["", 25]], "img-4265-original.jpeg", ""], ["Món Quê", "Răng Mực Xào Lăn + Bánh Đa", [["", 70]], "img-2699.jpg", ""], ["Món Quê", "Trứng Mực Chiên Hoành Thánh", [["", 65]], "img-2879-original.jpeg", ""], ["Món Quê", "Trứng Mực Chiên Phan Thiết", [["", 65]], "img-6508.jpeg", ""], ["Món Quê", "Hến Xào Miền Trung", [["", 65]], "hen-xao-he-xuc-banh-da-recipe-main-photo.jpg", ""], ["Món Quê", "Gỏi mít", [["", 65]], "goi-mit-grab.jpg", ""], ["No Nê", "Mì xào bò", [["", 70]], "", ""], ["No Nê", "Bún Bò Nướng Sả", [["", 65]], "", ""], ["No Nê", "Bún thịt luộc mắm nêm", [["", 50]], "2b4372b0-8970-492c-8622-89dfd640bd06.jpg", "Bún thịt luộc mắm nêm là món ăn đậm đà hương vị miền Trung, kết hợp giữa bún tươi, thịt luộc thơm ngon rau sống và không thể thiếu nước mắm nêm cá chỉ vàng đặc "], ["No Nê", "Cơm Thịt Xào Mắm Ruốc + Canh súp", [["", 55]], "mam-ruoc.jpg", ""], ["No Nê", "Vịt Nấu Tiêu", [["", 75]], "vit-nau-tieu.jpg", ""], ["No Nê", "Cari Gà ( bánh mì, cơm, bún )", [["", 70]], "ca-ri.jpg", "Khách có thể note ăn chung với bánh mì, cơm,bún"], ["No Nê", "Mì Vịt Tàu Xì", [["", 55]], "dsc3024-copy.jpg", ""], ["No Nê", "Mì Gà Tàu Xì", [["", 50]], "d.jpg", ""], ["No Nê", "Cơm Vịt Tàu Xì + Canh súp.", [["", 55]], "com-vit.jpg", ""], ["No Nê", "Cơm Gà Tàu Xì + Canh súp", [["", 50]], "co-m-vit-grab.jpg", ""], ["Chay Lành", "Combo chay lành", [["", 49]], "", ""], ["Chay Lành", "Bún Xì Dầu", [["", 40]], "82bbb26f-ba15-416e-998c-6f1f6d2f30cc-1-105-c.jpeg", ""], ["Chay Lành", "Gỏi Chay Ngũ Sắc", [["", 70]], "", ""], ["Chay Lành", "Lẩu Chao Ngũ Sắc Nhà Gặm", [["", 165]], "", ""], ["Chay Lành", "Lẩu Chua Trái Thơm", [["", 165]], "", ""], ["Chay Lành", "Mẹt Đậu Hủ Cuốn Trứng", [["", 80]], "img-9878.jpg", "Đậu hủ chiên giòn được cuốn kèm với trứng các loại rau sống. chấm vào nước mắm chua ngọt được làm từ nước mắm chay Liên Thành."], ["Ăn Kèm", "Cá Diêu Hồng Thêm", [["", 85]], "", ""], ["Ăn Kèm", "Bò Nhúng Thêm", [["", 85]], "", ""], ["Ăn Kèm", "Bò Nướng Sả Thêm", [["", 85]], "", ""], ["Ăn Kèm", "Đùi Vịt Lẩu Thêm", [["", 85]], "", ""], ["Ăn Kèm", "Đậu Hủ Lẩu Thêm", [["", 30]], "", ""], ["Ăn Kèm", "Tàu Hũ Lẩu Thêm", [["", 30]], "", ""], ["Ăn Kèm", "Tàu Hủ Ky Thêm", [["", 30]], "", ""], ["Ăn Kèm", "Tép Thêm", [["", 80]], "", ""], ["Ăn Kèm", "Trứng Thêm Bò Nhúng", [["", 12]], "", ""], ["Ăn Kèm", "Đậu Hủ Thêm", [["", 40]], "", ""], ["Ăn Kèm", "Gà lẩu thêm", [["", 60]], "", ""], ["Ăn Kèm", "Chả cuốn cá trích ( Thêm )", [["", 50]], "cha-cuon-ca-trich.jfif", ""], ["Ăn Kèm", "Xôi Chiên", [["", 35]], "xoi-chien.jfif", ""], ["Ăn Kèm", "Mọc thêm", [["", 25]], "moc.png", ""], ["Ăn Kèm", "Dưa leo thêm", [["", 10]], "dua-leo.jfif", ""], ["Ăn Kèm", "Rau gà đốt", [["", 15]], "rau-ga-dot.jfif", ""], ["Ăn Kèm", "Rau thêm", [["", 15]], "rau-them.jfif", ""], ["Ăn Kèm", "Cải thìa xào tỏi", [["", 30]], "cai-thia-xao-toi-5x7.jpg", ""], ["Ăn Kèm", "Mì thêm có rau", [["", 20]], "mi-xao-co-rau.jpg", ""], ["Ăn Kèm", "Mắm ruốc thêm", [["", 10]], "mam-ruoc-them.jfif", ""], ["Ăn Kèm", "Bun them", [["", 12]], "bun-them.jfif", ""], ["Ăn Kèm", "Rau lẩu", [["", 20]], "rau-lau.jfif", ""], ["Ăn Kèm", "Gà thêm", [["", 35]], "dui-ga.jpg", ""], ["Ăn Kèm", "Vịt thêm", [["", 40]], "usji9860.jpg", ""], ["Ăn Kèm", "Mì Thêm", [["", 10]], "mi-xao-them.jpg", ""], ["Ăn Kèm", "Trứng Ốp La", [["", 7]], "trung-op-la.jfif", ""], ["Ăn Kèm", "Cơm Thêm", [["", 10]], "com.png", ""], ["Ăn Kèm", "Bánh Mì Thêm", [["", 7]], "banh-mi.jpg", ""], ["Ăn Kèm", "Bánh Đa", [["", 7]], "", ""], ["Tráng Miệng", "Kem Chuối Tuổi Thơ", [["", 16]], "", ""], ["Tráng Miệng", "Sữa Chua Phô Mai Đà Lạt", [["", 16]], "img-9879.jpg", ""], ["Tráng Miệng", "Bánh Flan", [["", 25]], "flan.jpg", ""], ["Giải khát", "Sài gòn Special", [["", 27]], "", ""], ["Giải khát", "Mirinda xá xị", [["", 18]], "", ""], ["Giải khát", "Tiger Bạc", [["", 27]], "tiger.jfif", ""], ["Giải khát", "Bình trà đá", [["", 25]], "binh-tra-da.jpg", ""], ["Giải khát", "Sả chanh", [["", 25]], "sa-chanh.jfif", ""], ["Giải khát", "Nước thốt nốt tươi An Giang", [["", 27]], "img-9352.jpg", ""], ["Giải khát", "Sting", [["", 18]], "download.jpg", ""], ["Giải khát", "7 Up", [["", 18]], "7-up.webp", ""], ["Giải khát", "Pepsi", [["", 18]], "pepsi.webp", ""], ["Giải khát", "Sâm 24 vị", [["Ly", 25]], "sam.jfif", ""], ["Giải khát", "Strongbow", [["", 27]], "strongbow.jpg", ""], ["Giải khát", "Tiger Nâu", [["", 25]], "tiger.jpg", ""], ["Giải khát", "Nước Suối", [["", 15]], "suoi.jpg", ""], ["Giải khát", "Trà Tắc", [["", 25]], "tra-tac.webp", ""], ["Giải khát", "Trà Đá", [["", 5]], "tra-da.jfif", ""]];
+// Món ăn kèm gợi ý cho từng món (anh/Sơn sẽ chỉnh được trong app)
+var KEM={
+ 'Lẩu gà Hầm sả':['Rau lẩu','Bun them','Mì Thêm','Gà lẩu thêm','Mọc thêm','Nước lẩu gà thêm'],
+ 'Lẩu Vịt Nấu Chao Nhà Gặm':['Rau lẩu','Bun them','Mì Thêm','Đùi Vịt Lẩu Thêm','Tàu Hủ Ky Thêm','Nước lẩu thêm'],
+ 'Lẩu Vịt Om Ớt Xiêm':['Rau lẩu','Bun them','Mì Thêm','Đùi Vịt Lẩu Thêm','Tàu Hủ Ky Thêm','Nước lẩu thêm'],
+ 'Lẩu Cá Diêu Hồng Nấu Thả':['Rau lẩu','Bun them','Mì Thêm','Cá Diêu Hồng Thêm','Đậu Hủ Lẩu Thêm'],
+ 'Lẩu Mẹt Bò Nhúng Dấm':['Rau thêm','Bun them','Bò Nhúng Thêm','Trứng Thêm Bò Nhúng','Nước lẩu thêm'],
+ 'Lẩu Chao Ngũ Sắc Nhà Gặm':['Rau lẩu','Bun them','Mì Thêm','Tàu Hũ Lẩu Thêm','Nước lẩu thêm'],
+ 'Lẩu Chua Trái Thơm':['Rau lẩu','Bun them','Mì Thêm','Tàu Hũ Lẩu Thêm','Nước lẩu thêm'],
+ 'Gà Đốt Ô Thum':['Rau gà đốt','Cơm Thêm','Xôi Chiên'],
+ 'Gà Hấp Mắm Nhĩ':['Rau thêm','Cơm Thêm','Xôi Chiên'],
+ 'Mẹt Bò Nướng Sả':['Rau thêm','Bun them','Bò Nướng Sả Thêm'],
+ 'Chả Cuốn Cá Trích':['Rau thêm','Chả cuốn cá trích ( Thêm )','Dưa leo thêm'],
+ 'Bánh Tráng Cuốn Thịt Heo':['Rau thêm','Dưa leo thêm','Mắm nêm chai 350ml']
+};
+var TEN={'Bun them':'Bún thêm','Nước lẩu thêm':'Nước lẩu thêm','Nước lẩu gà thêm':'Nước lẩu gà thêm'};
+var GIA={'Nước lẩu thêm':20,'Nước lẩu gà thêm':20};
+function tim(n){for(var i=0;i<M.length;i++)if(M[i][1]===n)return M[i];return null}
+function giaKem(n){if(GIA[n])return GIA[n];var x=tim(n);return x?x[2][0][1]:0}
+function tenKem(n){return TEN[n]||n}
+function d(k){return (k*1000).toLocaleString('vi-VN')+'đ'}
+function giaTu(x){var a=x[2].map(function(v){return v[1]});return Math.min.apply(0,a)}
+var GIO=[],CUR=null;
+var NHOM=[];M.forEach(function(x){if(NHOM.indexOf(x[0])<0)NHOM.push(x[0])});
+function slMon(n){var s=0;GIO.forEach(function(g){if(g.ten===n)s+=g.sl});return s}
+function ve(){
+ document.getElementById('tab').innerHTML=NHOM.map(function(n,i){return '<a href="#n'+i+'"'+(i?'':' class="on"')+'>'+n+'</a>'}).join('');
+ var h='';NHOM.forEach(function(n,i){h+='<h2 id="n'+i+'">'+n+'</h2>';M.forEach(function(x,j){if(x[0]!==n)return;var s=slMon(x[1]);
+  h+='<div class="mon" onclick="moMon('+j+')"><div class="tt"><div class="ten">'+x[1]+'</div>'+(x[4]?'<div class="mt">'+x[4]+'</div>':'')+
+  '<div class="gia">'+(x[2].length>1?'Từ ':'')+d(giaTu(x))+'</div></div><div class="anh'+(x[3]?'':' k')+'"'+(x[3]?' style="background-image:url('+IMG+x[3]+')"':'')+'>'+
+  (s?'<div class="sl">'+s+'</div>':'<div class="cong">+</div>')+'</div></div>'})});
+ document.getElementById('ds').innerHTML=h;
+ var sl=0,t=0;GIO.forEach(function(g){sl+=g.sl;t+=g.tien});
+ document.getElementById('gio').className='gio'+(sl?' on':'');document.getElementById('gSo').textContent=sl;document.getElementById('gT').textContent=d(t);
+}
+function dong(){document.getElementById('mo').className='mo';document.getElementById('tam').className='tam'}
+function mo(h){var t=document.getElementById('tam');t.innerHTML=h;document.getElementById('mo').className='mo on';setTimeout(function(){t.className='tam on'},10)}
+function moMon(j){var x=M[j];CUR={x:x,bt:0,kem:{},sl:1,ln:''};veMon()}
+function tinh(){var c=CUR,g=c.x[2][c.bt][1];Object.keys(c.kem).forEach(function(k){if(c.kem[k])g+=giaKem(k)});return g*c.sl}
+function veMon(){var c=CUR,x=c.x,h='<div class="cuon"><div class="lon'+(x[3]?'':' k')+'"'+(x[3]?' style="background-image:url('+IMG+x[3]+')"':'')+'><div class="x" onclick="dong()">✕</div></div>'+
+ '<div class="dau"><h3>'+x[1]+'</h3><div class="g">'+d(x[2][c.bt][1])+'</div>'+(x[4]?'<p>'+x[4]+'</p>':'')+'</div>';
+ if(x[2].length>1){h+='<div class="nhom"><div class="tde"><b>Chọn phần</b><i class="bb">Bắt buộc</i></div>';
+  x[2].forEach(function(v,i){h+='<div class="chon'+(i===c.bt?' on':'')+'" onclick="CUR.bt='+i+';veMon()"><div class="o r"></div><span>'+v[0]+'</span><em>'+d(v[1])+'</em></div>'});h+='</div>'}
+ var k=KEM[x[1]];if(k){h+='<div class="nhom"><div class="tde"><b>Gọi thêm ăn kèm</b><i>Không bắt buộc</i></div>';
+  k.forEach(function(n){h+='<div class="chon'+(c.kem[n]?' on':'')+'" onclick="CUR.kem[\''+n+'\']=!CUR.kem[\''+n+'\'];veMon()"><div class="o c"></div><span>'+tenKem(n)+'</span><em>+'+d(giaKem(n))+'</em></div>'});h+='</div>'}
+ h+='<div class="nhom"><div class="tde"><b>Thêm lưu ý cho quán</b><i>Không bắt buộc</i></div><textarea id="ln" placeholder="Ví dụ: ít cay, thêm muối ớt, không hành…" oninput="CUR.ln=this.value">'+c.ln+'</textarea></div><div style="height:10px"></div></div>';
+ h+='<div class="chan"><div class="sl2"><b onclick="if(CUR.sl>1){CUR.sl--;veMon()}">−</b><span>'+c.sl+'</span><b onclick="CUR.sl++;veMon()">+</b></div><button class="nut" onclick="them()">Thêm vào giỏ · '+d(tinh())+'</button></div>';
+ var t=document.getElementById('tam');if(t.className.indexOf('on')>0){var sc=t.querySelector('.cuon').scrollTop;t.innerHTML=h;t.querySelector('.cuon').scrollTop=sc}else mo(h)}
+function them(){var c=CUR,x=c.x;GIO.push({ten:x[1],bt:x[2][c.bt][0],kem:Object.keys(c.kem).filter(function(k){return c.kem[k]}).map(tenKem),ln:c.ln,sl:c.sl,tien:tinh()});dong();ve()}
+function moGio(){var t=0,h='<div class="cuon"><div class="dau" style="padding-top:18px"><h3>Giỏ hàng của bạn</h3></div><div class="ds">';
+ GIO.forEach(function(g){t+=g.tien;h+='<div class="d"><span class="n">'+g.sl+'x</span><div class="c"><b>'+g.ten+'</b>'+(g.bt?'<small>'+g.bt+'</small>':'')+(g.kem.length?'<small>+ '+g.kem.join(', ')+'</small>':'')+(g.ln?'<small class="ln">Lưu ý: '+g.ln+'</small>':'')+'</div><span class="p">'+d(g.tien)+'</span></div>'});
+ h+='</div><div class="tong"><span>Tạm tính</span><span>'+d(t)+'</span></div><div class="nhom"><div class="tde"><b>Ghi chú cho quán</b><i>Không bắt buộc</i></div><textarea placeholder="Ví dụ: giao trước 12h, gọi trước khi tới, lấy thêm chén…"></textarea></div></div>'+
+ '<div class="chan"><button class="nut" style="background:#fff;color:var(--xanh);border:1.5px solid var(--xanh);flex:none;padding:13px 16px" onclick="dong()">Thêm món</button><button class="nut" onclick="alert(\'Trang mẫu – bước tiếp theo là điền địa chỉ / giờ như hiện tại\')">Tiếp tục · '+d(t)+'</button></div>';mo(h)}
+ve();
+document.getElementById('tab').addEventListener('click',function(e){if(e.target.tagName==='A'){[].forEach.call(this.children,function(a){a.className=''});e.target.className='on'}});
+</script></body></html>
