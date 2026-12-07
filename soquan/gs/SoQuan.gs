@@ -84,6 +84,7 @@ var SQ_API = {
   kh_don: function (p) { return khDon_(p); },
   kh_tim: function (p) { return khTim_(p); },
   kh_sua: function (p) { return khSua_(p); },
+  kh_vc: function (p) { return khVc_(p); },
   nv_db_ds: function (p) { sqNV_(p.pin); return dbDs_(p); },
   nv_db_cn: function (p) { var nv = sqNV_(p.pin); return dbCapNhat_(nv.ten, p); },
   nv_db_tao: function (p) { var nv = sqNV_(p.pin); return dbTao_(nv.ten, p); },
@@ -105,6 +106,9 @@ var SQ_API = {
   chu_db_xoa: function (p) { sqChu_(p.pass); return dbXoa_(p); },
   chu_db_tao: function (p) { sqChu_(p.pass); return dbTao_('anh Đạt', p); },
   chu_db_anh: function (p) { sqChu_(p.pass); return dbAnhLen_(p); },
+  chu_vc_tao: function (p) { sqChu_(p.pass); return vcTao_('anh Đạt', p); },
+  chu_vc_ds: function (p) { sqChu_(p.pass); return vcDs_(); },
+  chu_vc_huy: function (p) { sqChu_(p.pass); return vcHuy_(p); },
   /* ---- nhân viên ---- */
   nv_vao: function (p) { var nv = sqNV_(p.pin); return { ten: nv.ten, vai: nv.vai, chucNang: nv.chucNang, homNay: homNay_() }; },
   nv_dulieu: function (p) { var nv = sqNV_(p.pin); return sqDuLieuNV_(nv); },
