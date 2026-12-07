@@ -44,6 +44,7 @@ function fcmGuiTatCa_(o) {
   if (kq.loi.length) PropertiesService.getScriptProperties().setProperty('FCM_LOG', bayGio_() + ' · ' + kq.loi.slice(0, 3).join(' | ').slice(0, 400));
 }
 function fcmNoiDung_(o) {
+  if (o.title) return { title: o.title, body: o.body || '', tag: o.tag || ('gam-db-' + o.id), id: String(o.id || ''), url: '' };
   var hn = homNay_(), d = String(o.ngay || ''), gio = String(o.gio || ''), gioH = +(gio.split(':')[0] || 0);
   var thu = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(d + 'T00:00:00Z').getUTCDay()] || '';
   var khiNao = d === hn ? (gioH >= 17 ? 'tối nay' : 'hôm nay') : d === congNgay_(hn, 1) ? 'ngày mai' : thu + ' ' + d.slice(8) + '/' + d.slice(5, 7);
@@ -55,7 +56,7 @@ function fcmNoiDung_(o) {
   } else {
     title = '🍽 Đặt bàn mới · ' + gio + ' ' + khiNao;
     var dip = String(o.dip || ''), icDip = /sinh/i.test(dip) ? '🎂 ' : /kỷ|ky niem/i.test(dip) ? '💐 ' : /công ty|cty/i.test(dip) ? '🏢 ' : '';
-    body = o.ten + ' · ' + o.soNguoi + ' người' + (dip ? ' · ' + icDip + dip : '') + '\n' + (o.soMon ? 'Có đặt món trước · ' : '') + 'bấm để xác nhận';
+    body = o.ten + ' · ' + o.soNguoi + ' người' + (dip ? ' · ' + icDip + dip : '') + '\n' + (o.soMon ? 'Có đặt món trước · ' : '') + (o.nguoiTao ? o.nguoiTao + ' tạo đơn' : 'bấm để xác nhận');
   }
   return { title: title, body: body, tag: 'gam-db-' + o.id, id: String(o.id || ''), url: '' };
 }

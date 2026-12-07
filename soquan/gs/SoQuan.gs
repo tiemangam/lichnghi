@@ -86,6 +86,12 @@ var SQ_API = {
   kh_sua: function (p) { return khSua_(p); },
   nv_db_ds: function (p) { sqNV_(p.pin); return dbDs_(p); },
   nv_db_cn: function (p) { var nv = sqNV_(p.pin); return dbCapNhat_(nv.ten, p); },
+  nv_db_tao: function (p) { var nv = sqNV_(p.pin); return dbTao_(nv.ten, p); },
+  nv_db_menu: function (p) { dbQL_(p.pin); return { menu: dbMenu_(true), cai: dbCai_() }; },
+  nv_db_mon: function (p) { dbQL_(p.pin); return dbMenuLuu_(p); },
+  nv_db_ban: function (p) { dbQL_(p.pin); return dbMenuBanNhieu_(p); },
+  nv_db_anh: function (p) { dbQL_(p.pin); return dbAnhLen_(p); },
+  nv_db_cai: function (p) { dbQL_(p.pin); return dbCaiLuu_({ bia: p.bia, loiNhan: p.loiNhan }); },
   nv_tb_luu: function (p) { var nv = sqNV_(p.pin); return fcmLuu_(nv, p); },
   nv_tb_thu: function (p) { var nv = sqNV_(p.pin); return fcmThu_(nv, p); },
   chu_db_ds: function (p) { sqChu_(p.pass); return dbDs_(p); },
@@ -95,6 +101,8 @@ var SQ_API = {
   chu_db_mon: function (p) { sqChu_(p.pass); return dbMenuLuu_(p); },
   chu_db_ban: function (p) { sqChu_(p.pass); return dbMenuBanNhieu_(p); },
   chu_db_cai: function (p) { sqChu_(p.pass); return dbCaiLuu_(p); },
+  chu_db_tao: function (p) { sqChu_(p.pass); return dbTao_('anh Đạt', p); },
+  chu_db_anh: function (p) { sqChu_(p.pass); return dbAnhLen_(p); },
   /* ---- nhân viên ---- */
   nv_vao: function (p) { var nv = sqNV_(p.pin); return { ten: nv.ten, vai: nv.vai, chucNang: nv.chucNang, homNay: homNay_() }; },
   nv_dulieu: function (p) { var nv = sqNV_(p.pin); return sqDuLieuNV_(nv); },
@@ -229,6 +237,7 @@ function sqNV_(pin) {
   if (ql && pin === ql) return qlNV();
   throw new Error('Sai mã PIN.');
 }
+function dbQL_(pin) { var nv = sqNV_(pin); if (!/quản lý|chủ/i.test(nv.vai)) throw new Error('Chỉ quản lý được sửa menu.'); return nv; }
 function sqChu_(pass) {
   var dung = PropertiesService.getScriptProperties().getProperty('CHU_PASS');
   if (!dung) throw new Error('Chưa tạo mật khẩu.');
