@@ -395,6 +395,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .b2mon>div{display:flex;gap:8px;padding:3px 0;align-items:flex-start}.b2mon i{font-style:normal;font:800 15px var(--H);color:var(--xanh);min-width:16px}.b2mon span{flex:1}.b2mon span small{color:var(--muc2)}.b2mon em{display:block;font-style:normal;color:var(--do);font-size:13px;font-weight:600}.b2mon .gm{color:var(--muc2)}
 .b2alarm{margin:10px 14px 0;border-radius:12px;padding:9px 11px;background:linear-gradient(90deg,#FFF1CF,#FDF6E4);border:1.5px dashed #D69A1E;display:flex;gap:9px;align-items:center}
 .b2alarm .ic{width:30px;height:30px;border-radius:50%;background:#D69A1E;color:#fff;display:grid;place-items:center;font-size:15px;flex:none}.b2alarm b{display:block;font-size:13.5px;color:#7a4f06}.b2alarm small{font-size:12px;color:#8a6a2a}
+.b2vc{margin:10px 14px 0;border-radius:12px;padding:8px 11px;background:#FBE6E2;color:#A3160B;font-weight:700;font-size:13.5px}
 .b2ok{margin:10px 14px 0;border-radius:12px;padding:8px 11px;background:var(--xanhn);color:var(--xanh);font-weight:700;font-size:13.5px}
 .b2acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:11px 14px 12px}
 .b2acts button,.b2acts a{border:0;border-radius:13px;padding:11px 0;text-align:center;font:700 14px var(--B);background:#F3ECDC;color:var(--muc);text-decoration:none}
@@ -2652,15 +2653,16 @@ function dbThe(x){
     (x.tt === 'Mới' ? '<span class="b2tag r">Mới · chưa xác nhận</span>' : x.tt !== 'Đã xác nhận' ? '<span class="b2tag ' + (x.tt === 'Hủy' || x.tt === 'Không tới' ? 'r' : 'g') + '">' + esc(x.tt) + '</span>' : '');
   var gc = [mv ? x.dip : '', x.ghiChu].filter(Boolean).map(esc).join(' · ');
   var sua = (x.sua||[]).slice(-2).map(function(z){ return '<div class="dbsua"><b>' + (z.ai ? esc(z.ai) + ' sửa ' : 'Khách báo ') + esc(z.luc) + ':</b> ' + esc(z.nd || z.doi) + '</div>'; }).join('');
-  var tra = mv ? x.tam - x.hoTro + (x.ship === '' ? 0 : +x.ship) : 0;
+  var vcg = x.vc && mv ? (+x.vc.giam || 0) : 0, tra = mv ? Math.max(0, x.tam - x.hoTro - vcg) + (x.ship === '' ? 0 : +x.ship) : 0;
   var h = '<div class="b2k' + (x.id === DB.hl ? ' hl' : '') + '" data-dbk="' + esc(x.id) + '"><div class="r1"><div class="tm ' + mau + '"><b>' + (mv && x.lien ? '⚡' : esc(x.gio)) + '</b><small>' + nho + '</small></div>' +
     '<div class="who"><b>' + esc(x.ten) + '</b><div class="meta">' + tags + '</div>' + (x.sdt ? '<a class="tel" href="tel:' + esc(x.sdt) + '">' + esc(dbSdtDep(x.sdt)) + '</a>' : '') + '</div></div>';
   if (mv && x.diaChi) h += '<div class="b2gc"><small>Địa chỉ giao</small>' + esc(x.diaChi) + '</div>';
   if (co) h += '<div class="b2mon"><small>' + (mv ? 'Món' : 'Món đặt trước') + '</small>' + x.mon.map(function(m){ return dbMonLi(m, mv); }).join('') + '</div>';
   if (gc) h += '<div class="b2gc"><small>Ghi chú</small>' + gc + '</div>';
+  if (x.vc) h += '<div class="b2vc">🎟 Voucher <b>' + esc(x.vc.ma) + '</b> ' + esc(x.vc.moTa || '') + (x.vc.ghiChu ? ' (' + esc(x.vc.ghiChu) + ')' : '') + (mv ? ' · trừ ' + tien(vcg) : ' · thu ngân trừ trong Sapo' + (x.vc.giam && co ? ' (~' + tien(x.vc.giam) + ')' : '')) + '</div>';
   h += sua;
   if (co && !mv && !dbDong(x)) h += x.cb ? '<div class="b2ok">✓ ' + esc(x.cb.nguoi) + ' đã chuẩn bị xong · ' + esc(String(x.cb.luc).slice(-5)) + '</div>' : x.nhac ? '<div class="b2alarm"><span class="ic">⏰</span><div><b>Đã nhắc ' + esc(String(x.nhac).slice(-5)) + ' · chưa ai xác nhận</b><small>Bếp kiểm tra món đặt trước giúp nhé</small></div></div>' : '';
-  if (mv) h += '<div class="dbs"><span>Tạm tính '+tien(x.tam)+(x.hoTro?' − hỗ trợ ship '+tien(x.hoTro):'')+'</span><label>Phí ship <input class="in" inputmode="numeric" data-ship="'+esc(x.id)+'" value="'+(x.ship===''?'':Math.round(x.ship/1000))+'" placeholder="nghìn"></label><b>Khách trả '+(x.ship===''?tien(x.tam-x.hoTro)+' + ship':tien(tra))+'</b></div>';
+  if (mv) h += '<div class="dbs"><span>Tạm tính '+tien(x.tam)+(x.hoTro?' − hỗ trợ ship '+tien(x.hoTro):'')+(vcg?' − voucher '+tien(vcg):'')+'</span><label>Phí ship <input class="in" inputmode="numeric" data-ship="'+esc(x.id)+'" value="'+(x.ship===''?'':Math.round(x.ship/1000))+'" placeholder="nghìn"></label><b>Khách trả '+(x.ship===''?tien(Math.max(0,x.tam-x.hoTro-vcg))+' + ship':tien(tra))+'</b></div>';
   var nut = [];
   if (!dbDong(x)) {
     if (co && !mv && !x.cb) nut.push('<button class="v w" data-cb="' + esc(x.id) + '">✓ Đã chuẩn bị xong</button>');
