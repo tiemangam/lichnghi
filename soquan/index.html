@@ -2699,7 +2699,7 @@ function dbThe(x){
   if (!dbDong(x)) {
     if (co && !mv && !x.cb) nut.push('<button class="v w" data-cb="' + esc(x.id) + '">✓ Đã chuẩn bị xong</button>');
     if (x.tt === 'Mới') nut.push('<button class="p" data-tt="Đã xác nhận" data-id="' + esc(x.id) + '">Xác nhận</button>');
-    if (qua) { nut.push('<button class="p" data-tt="Đã đến" data-id="' + esc(x.id) + '">Khách đã đến</button>'); if (x.sdt) nut.push('<a class="nb" href="tel:' + esc(x.sdt) + '">📞 Gọi khách</a>'); nut.push('<button class="x w" data-tt="Không tới" data-id="' + esc(x.id) + '">Khách không tới · hủy bàn</button>'); }
+    if (qua) { nut.push('<button class="p" data-tt="Đã đến" data-id="' + esc(x.id) + '">Khách đã đến</button>'); if (x.sdt) nut.push('<a class="nb" href="tel:' + esc(x.sdt) + '">📞 Gọi khách</a>'); nut.push('<button data-sua="' + esc(x.id) + '">Sửa</button>'); nut.push('<button class="x w" data-tt="Không tới" data-id="' + esc(x.id) + '">Khách không tới · hủy bàn</button>'); }
     else {
       if (!mv) nut.push('<button data-ban="' + esc(x.id) + '">' + (x.ban ? 'Đổi bàn' : 'Xếp bàn') + '</button>');
       if (x.ngay <= hn) nut.push('<button class="' + (x.tt === 'Mới' ? '' : 'p') + '" data-tt="' + (mv ? 'Đã giao' : 'Đã đến') + '" data-id="' + esc(x.id) + '">' + (mv ? 'Đã giao' : 'Khách đã đến') + '</button>');
