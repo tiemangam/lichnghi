@@ -386,7 +386,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .b2k .r1{display:flex;gap:12px;padding:13px 14px 0}
 .b2k .tm,.b2mini .tm{width:68px;flex:none;border-radius:14px;background:var(--xanhn);text-align:center;padding:8px 0 7px;align-self:flex-start}
 .b2k .tm b,.b2mini .tm b{display:block;font:800 21px/1 var(--H);color:var(--xanh)}.b2k .tm small{font-size:10.5px;font-weight:700;color:var(--xanh)}
-.b2k .tm.r{background:var(--do)}.b2k .tm.y{background:#D69A1E}.b2k .tm.r b,.b2k .tm.r small,.b2k .tm.y b,.b2k .tm.y small{color:#fff}.b2k .tm.x,.b2mini .tm.x{background:#E8E1D2}.b2k .tm.x b,.b2k .tm.x small,.b2mini .tm.x b{color:#9a8f7b}
+.b2k .tm.r{background:var(--do)}.b2k .tm.y{background:#D69A1E}.b2k .tm.b{background:#2F6FA8}.b2k .tm.b b,.b2k .tm.b small{color:#fff}.b2k .tm.r b,.b2k .tm.r small,.b2k .tm.y b,.b2k .tm.y small{color:#fff}.b2k .tm.x,.b2mini .tm.x{background:#E8E1D2}.b2k .tm.x b,.b2k .tm.x small,.b2mini .tm.x b{color:#9a8f7b}
 .b2k .who{flex:1;min-width:0}.b2k .who>b{font:800 23px/1.1 var(--H);display:block;color:var(--muc)}
 .b2k .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .b2tag{display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;border-radius:8px;padding:3px 8px;background:#F1EAD9;color:var(--muc);white-space:nowrap}.b2tag.big{font-size:14.5px;font-weight:700}.b2tag.g{background:var(--xanhn);color:var(--xanh)}.b2tag.y{background:var(--vangn);color:#8a5d10}.b2tag.r{background:var(--don);color:var(--do)}
@@ -2677,7 +2677,8 @@ function dbKhi(x){ var hn = homNay(), h = +(String(x.gio||'').split(':')[0]||0);
 function dbGioTxt(p){ p = Math.round(p); return p >= 60 ? Math.floor(p / 60) + 'g' + (p % 60 ? ('0' + p % 60).slice(-2) : '') + '′' : p + '′'; }
 function dbThe(x){
   var mv = x.loai === 'Mang về', hn = homNay(), bay = dbBayGio(), con = x.ngay === hn && x.gio ? dbPhut(x.gio) - bay : null, qua = dbQua(x), co = (x.mon || []).length;
-  var mau = x.tt === 'Hủy' || x.tt === 'Không tới' ? 'x' : qua ? 'r' : (co && !x.cb && con !== null && con <= 30 && !dbDong(x)) || x.tt === 'Mới' ? 'y' : '';
+  // màu ô giờ: xám = hủy/không tới · đỏ = trễ 15′ chưa bấm đã đến · vàng = đơn mới chưa xác nhận · xanh dương = có món trước, còn ≤30′, bếp chưa bấm chuẩn bị xong
+  var mau = x.tt === 'Hủy' || x.tt === 'Không tới' ? 'x' : qua ? 'r' : x.tt === 'Mới' ? 'y' : (co && !mv && !x.cb && con !== null && con <= 30 && !dbDong(x)) ? 'b' : '';
   var nho = mv && x.lien ? 'giao liền' : qua ? 'trễ ' + dbGioTxt(-con) : con !== null && con > 0 && !dbDong(x) ? 'còn ' + dbGioTxt(con) : dbKhi(x);
   var tags = (mv ? '<span class="b2tag">🛵 Mang về</span>' : '<span class="b2tag big">👥 ' + x.soNguoi + ' người</span>') + (x.ban ? '<span class="b2tag g">Bàn ' + esc(x.ban) + '</span>' : '') +
     (x.dip && !mv ? x.dip.split(', ').map(function(d){ return '<span class="b2tag y">' + (/sinh/i.test(d) ? '🎂 ' : '') + esc(d) + '</span>'; }).join('') : '') +
