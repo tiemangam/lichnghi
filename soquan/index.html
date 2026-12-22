@@ -596,7 +596,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 
 <!-- HỦY HÀNG -->
 <section id="v-huy" class="v hide">
-  <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>Hủy hàng</b><small>Món hư, quá hạn, rơi đổ… ghi hết vào đây</small></div></div>
+  <div class="top"><button class="back" data-back>‹</button><div class="sp"><b id="huyTit">Hủy hàng</b><small>Món hư, quá hạn, rơi đổ… ghi hết vào đây</small></div></div>
   <div class="pg">
     <div class="row2"><input class="in" type="date" id="huyNgay"><div class="seg" id="huyCa"><button data-v="Ca 1">Ca 1</button><button data-v="Ca 2">Ca 2</button></div></div>
     <div class="lbl">Món hủy</div>
@@ -607,7 +607,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
     <div class="lbl">Ảnh đồ hủy <em style="color:var(--do);font-style:normal">*bắt buộc</em></div>
     <div class="row2"><label class="btn o" style="cursor:pointer"><input type="file" accept="image/*" capture="environment" id="huyCam" class="hide">📷 Chụp ảnh</label><label class="btn ph" style="cursor:pointer"><input type="file" accept="image/*" multiple id="huyLib" class="hide">🖼️ Chọn ảnh</label></div>
     <div class="thumbs" id="huyAnh"></div>
-    <div class="note">Giá hủy do anh Đạt đặt, em chỉ cần ghi <b>món, số lượng, lý do</b> và chụp ảnh.</div>
+    <div class="note" id="huyNote">Giá hủy do anh Đạt đặt, em chỉ cần ghi <b>món, số lượng, lý do</b> và chụp ảnh.</div>
   </div>
   <div class="foot"><div><button class="btn" id="huyLuu">💾 Lưu phiếu hủy</button></div></div>
 </section>
@@ -924,13 +924,16 @@ function veDot(){
 function veMine(){
   var ds = (S.D && S.D.cuaToi) || [];
   var huyG = {}; ((S.D && S.D.huy && S.D.huy.gan) || []).forEach(function(r){ (huyG[r.id] = huyG[r.id] || { ngay:r.ngay, ca:r.ca, ds:[] }).ds.push(r); });
-  var huyHtml = Object.keys(huyG).map(function(k2){ var g = huyG[k2]; return '<div class="mine"><span><b>Hủy hàng'+(g.ca?' · '+esc(g.ca):'')+'</b><small>'+dmy(g.ngay)+' · '+g.ds.map(function(r){ return esc(r.ten)+' '+soVN(r.sl)+' '+esc(r.dv||''); }).join(', ')+'</small></span><span class="pill m">Đã ghi</span></div>'; }).join('');
-  if (!ds.length && huyHtml) { $('mine').innerHTML = huyHtml; return; }
+  S.huyG = huyG;
+  var huyHtml = Object.keys(huyG).map(function(k2){ var g = huyG[k2]; return '<button class="mine" data-huy="'+esc(k2)+'"><span><b>Hủy hàng'+(g.ca?' · '+esc(g.ca):'')+'</b><small>'+dmy(g.ngay)+' · '+g.ds.map(function(r){ return esc(r.ten)+' '+huySlHien(r.sl, r.dv); }).join(', ')+'</small></span><span class="pill m">✏️ Sửa</span></button>'; }).join('');
+  var ganHuy = function(){ [].forEach.call($('mine').querySelectorAll('[data-huy]'), function(b){ b.onclick = function(){ moHuySua(b.getAttribute('data-huy')); }; }); };
+  if (!ds.length && huyHtml) { $('mine').innerHTML = huyHtml; ganHuy(); return; }
   if (!ds.length) { $('mine').innerHTML = '<p class="sub" style="padding:8px 0">Chưa có phiếu nào.</p>'; return; }
   $('mine').innerHTML = ds.map(function(x){
     return '<button class="mine" data-id="'+esc(x.id)+'"><span><b>'+esc(x.loai)+(x.moi?' · '+esc(x.moi):'')+'</b><small>'+dmy(x.ngay)+' · '+tien(x.tong)+(x.tt==='Hỏi lại'&&x.hoi?' · Anh hỏi: '+esc(x.hoi):'')+'</small></span><span class="pill '+(TT_PILL[x.tt]||'m')+'">'+(x.tt==='Hỏi lại'?'Anh hỏi lại':esc(x.tt))+'</span></button>';
   }).join('') + huyHtml;
-  [].forEach.call($('mine').querySelectorAll('button.mine'), function(b){ b.onclick = function(){ moPhieuCu(b.getAttribute('data-id')); }; });
+  [].forEach.call($('mine').querySelectorAll('button.mine[data-id]'), function(b){ b.onclick = function(){ moPhieuCu(b.getAttribute('data-id')); }; });
+  ganHuy();
 
 }
 function veMoi(){
@@ -1729,8 +1732,28 @@ var HUY = null;
 function moHuy(){
   var h = new Date(Date.now()+7*3600e3).getUTCHours();
   HUY = { id: maPhieu('HU'), ca: h < 16 ? 'Ca 1' : 'Ca 2', anh: [] };
+  $('huyTit').textContent = 'Hủy hàng'; $('huyLuu').textContent = '💾 Lưu phiếu hủy';
+  $('huyNote').innerHTML = 'Giá hủy do anh Đạt đặt, em chỉ cần ghi <b>món, số lượng, lý do</b> và chụp ảnh. Ghi sai thì bấm phiếu ở mục <b>Phiếu của em mấy hôm nay</b> (trang đầu) để sửa, trong 3 ngày.';
   $('huyNgay').value = homNay(); $('huyTim').value = ''; $('huySug').classList.add('hide'); $('huyRows').innerHTML = '';
   setCa(HUY.ca); veHuyAnh(); veHuyHay(); show('huy');
+}
+// số lượng dễ đọc: món tính ký mà dưới 1 ký thì hiện ra gam (0,034 Kg → 34 g)
+function huySlHien(sl, dv){ if (/^(kg|ký|kí)$/i.test(String(dv||'').trim()) && sl > 0 && sl < 1) return soVN(Math.round(sl*100000)/100) + ' g'; return soVN(sl) + ' ' + (dv||''); }
+function moHuySua(id){
+  var g = S.huyG && S.huyG[id]; if (!g) return;
+  moHuy(); HUY.id = id; HUY.sua = true; HUY.ca = g.ca || HUY.ca; setCa(HUY.ca); $('huyNgay').value = g.ngay;
+  g.ds.slice().sort(function(a,b){ return (a.stt||0)-(b.stt||0); }).forEach(function(d){
+    themHuy(d.ten); var rs = $('huyRows').querySelectorAll('.hrow'), r = rs[rs.length-1]; if (!r) return;
+    var slo = r.querySelector('.sl'), dvo = r.querySelector('.dv');
+    if (r.querySelector('.cdv')) slo.value = String(/^(kg|ký|kí)$/i.test(String(d.dv||'').trim()) ? Math.round(d.sl*100000)/100 : d.sl).replace('.', ',');
+    else { slo.value = String(d.sl).replace('.', ','); if (dvo && dvo.type !== 'hidden') dvo.value = d.dv || ''; }
+    var ly = String(d.lyDo||''), kh = /^Khác/.test(ly), chip = [].filter.call(r.querySelectorAll('.ld .chip'), function(c){ return kh ? c.getAttribute('data-l')==='Khác' : c.getAttribute('data-l')===ly; })[0];
+    if (chip) chip.classList.add('on');
+    r.querySelector('.gc').value = d.ghiChu || (kh ? ly.replace(/^Khác:\s*/, '') : '');
+  });
+  $('huyTit').textContent = 'Sửa phiếu hủy'; $('huyLuu').textContent = '💾 Lưu lại phiếu hủy';
+  $('huyNote').innerHTML = 'Đang sửa phiếu đã gửi. Ảnh cũ được giữ, muốn thì chụp thêm ảnh mới.';
+  window.scrollTo(0,0);
 }
 function setCa(v){ HUY.ca = v; [].forEach.call($('huyCa').querySelectorAll('button'), function(b){ b.classList.toggle('on', b.getAttribute('data-v')===v); }); }
 [].forEach.call($('huyCa').querySelectorAll('button'), function(b){ b.onclick = function(){ setCa(b.getAttribute('data-v')); }; });
@@ -1819,11 +1842,11 @@ $('huyLuu').onclick = function(){
     }
     dong.push({ ten:ten, sl:sl, dv:dv, lyDo: ly==='Khác' ? 'Khác: '+gc : ly, ghiChu: gc, hien: hien });
   }
-  if (!HUY.anh.length) { toast('Phải chụp ảnh đồ hủy nhé'); return; }
+  if (!HUY.anh.length && !HUY.sua) { toast('Phải chụp ảnh đồ hủy nhé'); return; }
   var ngay = $('huyNgay').value || homNay();
   var dongGui = dong.map(function(d){ return { ten:d.ten, sl:d.sl, dv:d.dv, lyDo:d.lyDo, ghiChu:d.ghiChu }; });
   var dongHien = dong.map(function(d){ return d.hien ? { ten:d.ten, sl:d.hien.sl, dv:d.hien.dv, lyDo:d.lyDo, ghiChu:d.ghiChu } : d; });
-  luuNen('huy', this, 'nv_huy_luu', { id:HUY.id, ngay:ngay, ca:HUY.ca, dong:dongGui, anh: HUY.anh.map(function(a){ return { b64:a.b64, mime:a.mime }; }) },
+  luuNen('huy', this, 'nv_huy_luu', { id:HUY.id, sua:HUY.sua ? 1 : 0, ngay:ngay, ca:HUY.ca, dong:dongGui, anh: HUY.anh.map(function(a){ return { b64:a.b64, mime:a.mime }; }) },
     { huy:true, loai:'PHIẾU HỦY HÀNG', ten:'Hủy hàng · '+HUY.ca, sub:'Ghi bởi '+S.ten+' · '+dong.length+' món', ngay:ngay, id:HUY.id, dong:dongHien, anh:HUY.anh });
 };
 
