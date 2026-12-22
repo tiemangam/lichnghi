@@ -1757,14 +1757,23 @@ function themHuy(ten, moi){
   if (co) { toast('Đã có '+ten+' trong phiếu'); return; }
   var x = huyDm().filter(function(z){ return kd(z.ten)===kd(ten); })[0];
   var r = document.createElement('div'); r.className = 'card hrow'; r.setAttribute('data-t', x ? x.ten : ten);
+  var can = x && huyCan(x.dv);   // món tính theo cân (Kg / gram): cho chọn gam hay ký, mặc định gam
   var LD = (S.D && S.D.huy && S.D.huy.lyDo) || ['Nấu / chiên hư','Để lâu, quá hạn','Rơi đổ','Khách trả lại','Khác'];
   r.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-family:var(--H);font-size:17px;line-height:1.2">'+esc(x ? x.ten : ten)+'</b><button class="x" style="width:28px;height:28px;border:0;border-radius:8px;background:var(--don);color:var(--do)">✕</button></div>'+
     (x ? '' : '<div class="sub" style="color:#8a5d10">Món mới, anh Đạt sẽ đặt giá</div>')+
-    '<div class="row2" style="margin-top:8px;align-items:center"><input class="in num sl" inputmode="decimal" placeholder="Số lượng" style="flex:1.2">'+
-    (x ? '<span style="flex:1;font-weight:600;color:var(--muc2)">'+esc(x.dv)+'</span><input type="hidden" class="dv" value="'+esc(x.dv)+'">' : '<input class="in dv" placeholder="Đơn vị: cuốn, kg, phần…" style="flex:1.4">')+'</div>'+
+    '<div class="row2" style="margin-top:8px;align-items:center"><input class="in num sl" inputmode="decimal" placeholder="'+(can ? 'Số gam, vd 34' : 'Số lượng')+'" style="flex:1.2">'+
+    (can ? '<div class="seg cdv" style="flex:1"><button data-u="g" class="on">gam</button><button data-u="kg">ký</button></div><input type="hidden" class="dv" value="'+esc(x.dv)+'">'
+      : x ? '<span style="flex:1;font-weight:600;color:var(--muc2)">'+esc(x.dv)+'</span><input type="hidden" class="dv" value="'+esc(x.dv)+'">' : '<input class="in dv" placeholder="Đơn vị: cuốn, kg, phần…" style="flex:1.4">')+'</div>'+
+    (can ? '<div class="sub cgoi" style="margin-top:4px">Cân bao nhiêu gam thì gõ đúng số đó (vd cân hiện 34 → gõ 34)</div>' : '')+
     '<div class="chips ld" style="margin-top:8px">'+LD.map(function(l){ return '<button class="chip" data-l="'+esc(l)+'">'+esc(l)+'</button>'; }).join('')+'</div>'+
     '<input class="in gc" maxlength="150" placeholder="Ghi rõ vì sao (bắt buộc) – vd: chiên quá lửa bị cháy" style="margin-top:6px">';
   r.querySelector('.x').onclick = function(){ r.remove(); };
+  [].forEach.call(r.querySelectorAll('.cdv button'), function(b){ b.onclick = function(){
+    [].forEach.call(r.querySelectorAll('.cdv button'), function(z){ z.classList.toggle('on', z===b); });
+    var kg = b.getAttribute('data-u')==='kg';
+    r.querySelector('.sl').placeholder = kg ? 'Số ký, vd 0,5' : 'Số gam, vd 34';
+    r.querySelector('.cgoi').textContent = kg ? 'Gõ số ký (vd nửa ký → 0,5)' : 'Cân bao nhiêu gam thì gõ đúng số đó (vd cân hiện 34 → gõ 34)';
+  }; });
   [].forEach.call(r.querySelectorAll('.ld .chip'), function(c){ c.onclick = function(){
     [].forEach.call(r.querySelectorAll('.ld .chip'), function(z){ z.classList.toggle('on', z===c); });
     var g = r.querySelector('.gc'), l = c.getAttribute('data-l');
@@ -1774,6 +1783,9 @@ function themHuy(ten, moi){
   $('huyRows').appendChild(r);
   r.querySelector('.sl').focus();
 }
+function huyCan(dv){ return /^(kg|ký|kí|g|gr|gram|gam)$/i.test(String(dv||'').trim()); }
+// đổi số nhân viên gõ (gam hoặc ký) sang đơn vị trong bảng giá của món (Kg hoặc gram)
+function huyDoi(sl, u, dvGia){ var laKg = /^(kg|ký|kí)$/i.test(dvGia.trim()); var g = u==='kg' ? sl*1000 : sl; return Math.round((laKg ? g/1000 : g)*100000)/100000; }
 function themAnhHuy(files){
   var ds = [].slice.call(files||[]).slice(0, 3 - HUY.anh.length);
   if (!ds.length) { if (files && files.length) toast('Tối đa 3 ảnh'); return; }
@@ -1797,12 +1809,22 @@ $('huyLuu').onclick = function(){
     if (!dv) { toast('"'+ten+'" chưa ghi đơn vị'); r.querySelector('.dv').focus(); return; }
     if (!ly) { toast('"'+ten+'" chưa chọn lý do'); return; }
     if (gc.replace(/\s+/g, ' ').length < 8) { toast('Ghi rõ vì sao hủy "'+ten+'" (ít nhất vài chữ)'); r.querySelector('.gc').focus(); return; }
-    dong.push({ ten:ten, sl:sl, dv:dv, lyDo: ly==='Khác' ? 'Khác: '+gc : ly, ghiChu: gc });
+    var cu = r.querySelector('.cdv button.on'), hien = null;
+    if (cu) {
+      var u = cu.getAttribute('data-u');
+      if (u==='g' && sl < 1 && !confirm('"'+ten+'": em gõ '+String(sl).replace('.',',')+' gam – ít quá. Có phải đang gõ số ký không? Bấm OK nếu đúng là '+String(sl).replace('.',',')+' gam.')) { r.querySelector('.sl').focus(); return; }
+      if (u==='kg' && sl >= 3 && !confirm('"'+ten+'": em gõ '+String(sl).replace('.',',')+' KÝ – nhiều quá. Có phải đang gõ số gam không? Bấm OK nếu đúng là '+String(sl).replace('.',',')+' ký.')) { r.querySelector('.sl').focus(); return; }
+      hien = { sl: sl, dv: u==='kg' ? 'ký' : 'g' };
+      sl = huyDoi(sl, u, dv);
+    }
+    dong.push({ ten:ten, sl:sl, dv:dv, lyDo: ly==='Khác' ? 'Khác: '+gc : ly, ghiChu: gc, hien: hien });
   }
   if (!HUY.anh.length) { toast('Phải chụp ảnh đồ hủy nhé'); return; }
   var ngay = $('huyNgay').value || homNay();
-  luuNen('huy', this, 'nv_huy_luu', { id:HUY.id, ngay:ngay, ca:HUY.ca, dong:dong, anh: HUY.anh.map(function(a){ return { b64:a.b64, mime:a.mime }; }) },
-    { huy:true, loai:'PHIẾU HỦY HÀNG', ten:'Hủy hàng · '+HUY.ca, sub:'Ghi bởi '+S.ten+' · '+dong.length+' món', ngay:ngay, id:HUY.id, dong:dong, anh:HUY.anh });
+  var dongGui = dong.map(function(d){ return { ten:d.ten, sl:d.sl, dv:d.dv, lyDo:d.lyDo, ghiChu:d.ghiChu }; });
+  var dongHien = dong.map(function(d){ return d.hien ? { ten:d.ten, sl:d.hien.sl, dv:d.hien.dv, lyDo:d.lyDo, ghiChu:d.ghiChu } : d; });
+  luuNen('huy', this, 'nv_huy_luu', { id:HUY.id, ngay:ngay, ca:HUY.ca, dong:dongGui, anh: HUY.anh.map(function(a){ return { b64:a.b64, mime:a.mime }; }) },
+    { huy:true, loai:'PHIẾU HỦY HÀNG', ten:'Hủy hàng · '+HUY.ca, sub:'Ghi bởi '+S.ten+' · '+dong.length+' món', ngay:ngay, id:HUY.id, dong:dongHien, anh:HUY.anh });
 };
 
 
