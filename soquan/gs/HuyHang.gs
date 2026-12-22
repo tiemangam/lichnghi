@@ -76,14 +76,14 @@ function sqHuyChoNV_(nv) {
     mon: gia.map(function (x) { return { ten: x.ten, dv: x.dv, coGia: x.gia !== '', lan: dem[khongDau_(x.ten)] || 0 }; }),
     lyDo: LY_DO_HUY,
     gan: rows.filter(function (r) { return r.nguoi === nv.ten && r.ngay >= tu; }).slice(-30).reverse()
-      .map(function (r) { return { id: r.id, ngay: r.ngay, ca: r.ca, ten: r.ten, sl: r.sl, dv: r.dv, lyDo: r.lyDo }; })
+      .map(function (r) { return { id: r.id, stt: r.stt, ngay: r.ngay, ca: r.ca, ten: r.ten, sl: r.sl, dv: r.dv, lyDo: r.lyDo, ghiChu: r.ghiChu }; })
   };
 }
 function sqHuyLuu_(nv, p) {
   var id = sqKiemId_(p.id), ngay = sqKiemNgay_(p.ngay);
   var ca = chu_(p.ca, 20);
   var anh = (p.anh || []).slice(0, 3);
-  if (!anh.length) throw new Error('Phải chụp ảnh đồ hủy.');
+  if (!anh.length && !p.sua) throw new Error('Phải chụp ảnh đồ hủy.');
   var dong = (p.dong || []).slice(0, 40).map(function (d) {
     return { ten: chu_(d.ten, 80), sl: soHoacRong_(d.sl), dv: chu_(d.dv, 20), lyDo: chu_(d.lyDo, 40), ghiChu: chu_(d.ghiChu, 120) };
   }).filter(function (d) { return d.ten; });
@@ -103,6 +103,7 @@ function sqHuyLuu_(nv, p) {
     // sửa lại phiếu cũ: xóa dòng cũ cùng ID
     var cu = sqHuyRows_().filter(function (r) { return r.id === id; });
     if (cu.length && cu[0].nguoi !== nv.ten) throw new Error('Phiếu này không phải của em.');
+    if (!fids.length) { if (!cu.length) throw new Error('Phải chụp ảnh đồ hủy.'); fids = cu[0].anh.slice(); }   // sửa phiếu mà không chụp ảnh mới → giữ ảnh cũ
     for (var i = cu.length - 1; i >= 0; i--) shH.deleteRow(cu[i]._row);
     var out = dong.map(function (d, i) {
       var it = sqTimGiaHuy_(gia, d.ten);
