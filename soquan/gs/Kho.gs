@@ -54,7 +54,7 @@ function sqKhoMeta_() {
 }
 function sqKhoDoc_(rows) {
   var sh = sqTabKho_(), out = {};
-  rows.forEach(function (x) { out[x.row] = sqKhoMon_(sqJ_(String(sh.getRange(x.row, 5).getValue() || ''), [])); });
+  rows.forEach(function (x) { out[x.row] = kmTron_(x, sqKhoMon_(sqJ_(String(sh.getRange(x.row, 5).getValue() || ''), []))); });
   return out;
 }
 
@@ -347,7 +347,7 @@ function sqKhoTuan_(p) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return;
       var hop = loai === 'kho' ? (ngay >= start && ngay <= end) : (loai === 'khoky' && ngay >= start && ngay <= tuan && sqThu2_(ngay) === ngay && den === congNgay_(ngay, 6));
       if (!hop) return;
-      var m = {}; sqKhoMon_(sqJ_(String(r[4] || ''), [])).forEach(function (x) { var k = sqKhoK_(x[0]); m[k] = x; ten[k] = x; });
+      var m = {}; kmTron_({ ngay: ngay, loai: loai }, sqKhoMon_(sqJ_(String(r[4] || ''), []))).forEach(function (x) { var k = sqKhoK_(x[0]); m[k] = x; ten[k] = x; });
       if (loai === 'kho') daily[ngay] = m; else weekly[ngay] = m;
     });
   }
@@ -542,7 +542,7 @@ function sqKhoBep_(p) {
   if (can.length) {
     var r0 = Math.min.apply(null, can.map(function (x) { return x.row; })), r1 = Math.max.apply(null, can.map(function (x) { return x.row; }));
     var cot = sqTabKho_().getRange(r0, 5, r1 - r0 + 1, 1).getValues();
-    can.forEach(function (x) { var m = {}; sqKhoMon_(sqJ_(String(cot[x.row - r0][0] || ''), [])).forEach(function (a) { m[sqKhoK_(a[0])] = a; }); snap[x.ngay] = m; });
+    can.forEach(function (x) { var m = {}; kmTron_(x, sqKhoMon_(sqJ_(String(cot[x.row - r0][0] || ''), []))).forEach(function (a) { m[sqKhoK_(a[0])] = a; }); snap[x.ngay] = m; });
   }
   // món bán từng ngày
   var sold = {}, goc = {}, tenMon = {}, tu30 = congNgay_(ngay, -30);
