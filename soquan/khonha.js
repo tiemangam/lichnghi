@@ -45,22 +45,24 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
     var M = d._gh || (d._gh = {}); if (!d._ghN) { d._ghN = 1; d.ghep.forEach(function(g){ M[g[0]] = g; }); }
     var k = kd(ten0), g = M[k + '|' + dvk(dv0)];
     if (!g && !dvk(dv0)) { var kk = Object.keys(M).filter(function(z){ return z.indexOf(k + '|') === 0; }); if (kk.length === 1 || kk.every(function(z){ return M[z].length === 1; }) && kk.length) g = M[kk[0]]; }
-    if (g) return g.length === 1 ? { bo:1 } : { kho:g[1], hs:g[2] };
+    if (g) return g.length === 1 ? { bo:1 } : g[3] ? { kho:g[1], hs:g[2], bep:1 } : { kho:g[1], hs:g[2] };
     var a = tok(ten0), best = null, n = 0; if (!a.length) return null;
     d.items.forEach(function(x){ var b = tok(x.t); if (b.length && b.every(function(w){ return a.indexOf(w) >= 0; }) && a.length - b.length <= 1 && dvk(x.dv) === dvk(dv0)) { n++; if (!best || b.length > tok(best.t).length) best = x; } });
     return best ? { kho:best.t, hs:1, doan:1 } : null;
   }
+  function tron(v, it){ return it && kd(it.dv) === 'con' ? Math.max(1, Math.round(v)) : v; }   // gà mua theo ký → số con chẵn
   function khung(el, dong, giu, doi){   // giu: {key: {kho, hs, bo}} – lựa chọn tay của lần này; dong: [{ten, sl, dv}]
     var d = sau(); el.classList.add('kn'); if (!d) { el.innerHTML = '<div class="kn-nt">Đang tải danh sách kho…</div>'; tai().then(function(){ if (el.isConnected) { khung(el, dong, giu, doi); if (doi) doi(); } }).catch(function(e){ el.innerHTML = '<div class="kn-nt r">Chưa tải được kho: '+esc(e.message)+'. Vẫn lưu hóa đơn được, chỉ chưa nhập kho.</div>'; }); return null; }
-    var vao = [], ko = [], moi = [];
-    dong.forEach(function(x){ if (!x.ten) return; var k = kd(x.ten)+'|'+dvk(x.dv), g = giu[k] || ghepCua(d, x.ten, x.dv), z = { x:x, k:k, g:g }; (!g ? moi : g.bo ? ko : vao).push(z); });
+    var vao = [], ko = [], moi = [], tuoi = [];
+    dong.forEach(function(x){ if (!x.ten) return; var k = kd(x.ten)+'|'+dvk(x.dv), g = giu[k] || ghepCua(d, x.ten, x.dv), z = { x:x, k:k, g:g }; (!g ? moi : g.bo ? ko : g.bep ? tuoi : vao).push(z); });
     var sel = function(z){ var by = {}; d.items.forEach(function(i){ (by[i.nhom] = by[i.nhom] || []).push(i); }); return '<select class="kn-in" data-ch="'+esc(z.k)+'" style="margin:6px 0 0"><option value="">Chọn món trong kho…</option>'+d.nhomDs.filter(function(g){ return by[g.id]; }).map(function(g){ return '<optgroup label="'+esc(g.ten)+'">'+by[g.id].slice().sort(function(a,b){ return a.t.localeCompare(b.t,'vi'); }).map(function(i){ return '<option value="'+esc(i.t)+'"'+(z.g && z.g.kho===i.t ? ' selected' : '')+'>'+esc(ten(i.t))+' ('+esc(dv(i.dv))+')</option>'; }).join('')+'</optgroup>'; }).join('')+'</select>'; };
-    var rVao = function(z){ var it = gm(d, z.g.kho), dK = it ? dv(it.dv) : '', sl = num(z.x.sl), q = sl === '' ? '' : sl * z.g.hs, sua = z.g.sua;
+    var rVao = function(z){ var it = gm(d, z.g.kho), dK = it ? dv(it.dv) : '', sl = num(z.x.sl), q = sl === '' ? '' : tron(sl * z.g.hs, it), sua = z.g.sua;
       return '<div class="kn-r" style="flex-wrap:wrap"><span class="kn-n"><b>'+esc(ten(z.g.kho))+(z.g.doan ? ' <span class="kn-t y">app đoán</span>' : '')+'</b><small>hóa đơn: '+esc(z.x.ten)+' '+so(sl)+' '+esc(z.x.dv||'')+'</small></span><span class="xa" style="font:800 17px var(--KH)">'+(q === '' ? '?' : '+'+so(q))+' <small style="font:500 12px system-ui">'+esc(dK)+'</small></span><button class="kn-b o s" data-sua="'+esc(z.k)+'" style="padding:5px 9px">✎</button>'+
         (sua ? '<div style="width:100%">'+sel(z)+'<div style="display:flex;gap:8px;align-items:center;margin-top:7px;font-size:14px">1 '+esc(z.x.dv||'đơn vị')+' = <input class="kn-i" data-hs="'+esc(z.k)+'" inputmode="decimal" value="'+so(z.g.hs)+'"> '+esc(dK)+' <button class="kn-b o s" data-bo="'+esc(z.k)+'" style="margin-left:auto">Không vào kho</button></div></div>' : '')+'</div>'; };
     el.innerHTML = '<div class="kn-h">📦 Nhập kho luôn</div>'+
       (moi.length ? '<div class="kn-card" style="background:var(--vangn)">'+moi.map(function(z){ return '<div class="kn-r" style="flex-wrap:wrap"><span class="kn-n"><b>'+esc(z.x.ten)+'</b><small>'+so(num(z.x.sl))+' '+esc(z.x.dv||'')+' · món mới gặp, trả lời 1 lần là app nhớ</small></span><button class="kn-b s" data-vao="'+esc(z.k)+'">Vào kho</button><button class="kn-b o s" data-bo="'+esc(z.k)+'">Không</button></div>'; }).join('')+'</div>' : '')+
-      (vao.length ? '<div class="kn-card">'+vao.map(rVao).join('')+'</div>' : !moi.length ? '<div class="kn-nt">Hóa đơn này toàn đồ dùng trong ngày, không vào kho.</div>' : '')+
+      (vao.length ? '<div class="kn-card">'+vao.map(rVao).join('')+'</div>' : !moi.length && !tuoi.length ? '<div class="kn-nt">Hóa đơn này toàn đồ dùng trong ngày, không vào kho.</div>' : '')+
+      (tuoi.length ? '<div class="kn-nt g">🍳 <b>Bếp nhập kho:</b> '+tuoi.map(function(z){ return esc(z.x.ten); }).join(', ')+'. Hóa đơn chỉ ghi vào chi phí.</div>' : '')+
       (ko.length && vao.length ? '<button class="kn-mo" data-xemko="1">'+ko.length+' món dùng trong ngày, không vào kho '+(giu._mo ? '▴' : '▾')+'</button>' : '')+
       (ko.length && (giu._mo || !vao.length) ? '<div class="kn-card">'+ko.map(function(z){ return '<div class="kn-r"><span class="kn-n"><b>'+esc(z.x.ten)+'</b></span><button class="kn-b o s" data-vao="'+esc(z.k)+'">Vào kho</button></div>'; }).join('')+'</div>' : '');
     var lai = function(){ khung(el, dong, giu, doi); if (doi) doi(); }, tim = function(k){ return moi.concat(vao, ko).filter(function(z){ return z.k === k; })[0]; };
@@ -70,7 +72,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
     on('data-ch', function(k, b){ var z = tim(k), it = gm(d, b.value); giu[k] = { kho:b.value, hs: it && dvk(it.dv) === dvk(z.x.dv) ? 1 : (z.g && z.g.hs) || 1, sua:1, tay:1 }; lai(); }, 'onchange');
     on('data-hs', function(k, b){ var z = tim(k), v = num(b.value); if (v > 0) { giu[k] = Object.assign({}, z.g, { hs:v, tay:1 }); lai(); } }, 'onchange'); on('data-xemko', function(){ giu._mo = !giu._mo; lai(); });
     var thieu = vao.filter(function(z){ return !z.g.kho; }).length, coSl = vao.filter(function(z){ return z.g.kho && num(z.x.sl) > 0; });
-    return { chua: moi.length + thieu, n: coSl.length, kho: coSl.map(function(z){ return { t:z.g.kho, sl: Math.round(num(z.x.sl)*z.g.hs*1000)/1000 }; }),
+    return { chua: moi.length + thieu, n: coSl.length, kho: coSl.map(function(z){ return { t:z.g.kho, sl: tron(Math.round(num(z.x.sl)*z.g.hs*1000)/1000, gm(d, z.g.kho)) }; }),
       ghepMoi: vao.concat(ko).filter(function(z){ return z.g && (z.g.tay || z.g.doan) && (z.g.bo || z.g.kho); }).map(function(z){ return { ten:z.x.ten, dv:z.x.dv||'', kho:z.g.kho||'', hs:z.g.hs||1, bo:z.g.bo ? 1 : 0 }; }) };
   }
 
@@ -89,7 +91,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
   }
   function B(){ return box.querySelector('#knB'); }
   function on(s, f, ev){ [].forEach.call(box.querySelectorAll(s), function(b){ b[ev||'onclick'] = function(){ f(b); }; }); }
-  function goc(){ return D.ngayGoc ? '<p style="font-size:12px;color:var(--muc2);margin:0 0 8px;text-align:center">Số kho Sapo cuối ngày '+dm(D.ngayGoc)+', cộng trừ phiếu nhập xuất trong app sau ngày đó.</p>' : ''; }
+  function goc(){ return D.ngayGoc ? '<p style="font-size:12px;color:var(--muc2);margin:0 0 8px;text-align:center">Số kho cuối ngày '+dm(D.ngayGoc)+', cộng trừ phiếu nhập xuất sau ngày đó.</p>' : ''; }
   function conTxt(x){ return '<small>kho <span class="'+(x.tt ? 'do' : '')+'">'+so(x.ton)+' '+esc(dv(x.dv))+'</span>'+(x.tu != null ? ' · tủ bếp còn '+so(Math.max(0,x.tu))+' '+esc(dv(x.dv)) : '')+'</small>'; }
   function hang(x, M, extra){ var v = M[x.t]; return '<div class="kn-r"><span class="kn-n"><b>'+esc(ten(x.t))+'</b>'+(extra ? extra(x) : conTxt(x))+'</span><span class="kn-q"><button data-tru="'+esc(x.t)+'">−</button><input class="kn-i'+(v ? ' co' : '')+'" data-sl="'+esc(x.t)+'" inputmode="decimal" value="'+(v == null ? '' : esc(String(v).replace('.',',')))+'" placeholder="0"><button data-cong="'+esc(x.t)+'">+</button></span></div>'; }
   function ganSl(M, xong){
@@ -119,11 +121,11 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
 
   /* --- Bếp nhập đồ tự làm --- */
   function veLam(){
-    var q = kd(V.q), tu = /^(rut|chan|nuoc lau|vit|dui|ga |bo |thit heo|ca dieu|cari|xoi)/, ds = D.items.filter(function(x){ return q ? kd(x.t).indexOf(q) >= 0 : V.l[x.t] || (tu.test(x.k) && x.nT > 0); });
+    var q = kd(V.q), tu = /^(rut|chan|nuoc lau|vit|dui|ga |bo |thit heo|ca dieu|ca loc|sun|hen|cari|xoi|banh flan)/, ds = D.items.filter(function(x){ return q ? kd(x.t).indexOf(q) >= 0 : V.l[x.t] || (tu.test(x.k) && x.nT > 0); });
     ds.sort(function(a,b){ return q ? 0 : b.nT - a.nT; });
     var phu = function(x){ var ky = V.ky[x.t] || x.ky, p = dvk(x.dv) === 'phan', u = V.lu[x.t] || (ky && p ? 'kg' : 'dv'), v = V.l[x.t];
       return conTxt(x)+(p ? '<span class="kn-u"><button data-u="'+esc(x.t)+'|kg" class="'+(u==='kg'?'on':'')+'">ký</button><button data-u="'+esc(x.t)+'|dv" class="'+(u==='dv'?'on':'')+'">phần</button></span>' : '')+(p && u === 'kg' && v ? '<small class="xa">'+(ky ? '= '+so(v*ky)+' phần' : '')+'</small>' : '')+(p && u === 'kg' && !x.ky ? '<small>1 ký = <input class="kn-i" style="width:48px;padding:3px 6px" data-ky="'+esc(x.t)+'" inputmode="decimal" value="'+so(V.ky[x.t]||'')+'"> phần</small>' : ''); };
-    B().innerHTML = '<div class="kn-nt g">Bếp nấu, sơ chế xong thì nhập ở đây. Hàng mua về đã vào kho theo hóa đơn, không nhập lại.</div>'+timO()+(V.suaL ? '<div class="kn-nt">Đang sửa phiếu '+esc(V.suaL)+' của em. Lưu là thay số cũ.</div>' : '')+'<div class="kn-card">'+ds.map(function(x){ return hang(x, V.l, phu); }).join('')+'</div>'+goc()+'<div class="kn-ft"><button class="kn-b" id="knL"></button></div>';
+    B().innerHTML = '<div class="kn-nt g"><b>Đồ tươi</b> (gà, vịt, cá, hến, sụn, thịt) và <b>đồ bếp làm xong</b> thì nhập ở đây. Giấm, muối, đường, bột, trứng, nem chả đã tự vào kho theo hóa đơn, đừng nhập lại.</div>'+timO()+(V.suaL ? '<div class="kn-nt">Đang sửa phiếu '+esc(V.suaL)+' của em. Lưu là thay số cũ.</div>' : '')+'<div class="kn-card">'+ds.map(function(x){ return hang(x, V.l, phu); }).join('')+'</div>'+goc()+'<div class="kn-ft"><button class="kn-b" id="knL"></button></div>';
     var nut = function(){ var n = Object.keys(V.l).length, b = box.querySelector('#knL'); b.textContent = n ? 'Lưu phiếu nhập · '+n+' món' : 'Gõ số món vừa làm xong'; b.disabled = !n || V.dang; };
     var don = function(x){ return dvk(x.dv) === 'phan' ? V.lu[x.t] || ((V.ky[x.t] || x.ky) ? 'kg' : 'dv') : 'dv'; };
     ganSl(V.l, nut); ganTim(veLam); nut(); on('[data-u]', function(b){ var p = b.getAttribute('data-u').split('|'); V.lu[p[0]] = p[1]; veLam(); }); on('[data-ky]', function(b){ var v = num(b.value); if (v > 0) V.ky[b.getAttribute('data-ky')] = v; }, 'oninput');
