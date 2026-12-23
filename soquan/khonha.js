@@ -61,7 +61,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
         (sua ? '<div style="width:100%">'+sel(z)+'<div style="display:flex;gap:8px;align-items:center;margin-top:7px;font-size:14px">1 '+esc(z.x.dv||'đơn vị')+' = <input class="kn-i" data-hs="'+esc(z.k)+'" inputmode="decimal" value="'+so(z.g.hs)+'"> '+esc(dK)+' <button class="kn-b o s" data-bo="'+esc(z.k)+'" style="margin-left:auto">Không vào kho</button></div></div>' : '')+'</div>'; };
     el.innerHTML = '<div class="kn-h">📦 Nhập kho luôn</div>'+
       (moi.length ? '<div class="kn-card" style="background:var(--vangn)">'+moi.map(function(z){ return '<div class="kn-r" style="flex-wrap:wrap"><span class="kn-n"><b>'+esc(z.x.ten)+'</b><small>'+so(num(z.x.sl))+' '+esc(z.x.dv||'')+' · món mới gặp, trả lời 1 lần là app nhớ</small></span><button class="kn-b s" data-vao="'+esc(z.k)+'">Vào kho</button><button class="kn-b o s" data-bo="'+esc(z.k)+'">Không</button></div>'; }).join('')+'</div>' : '')+
-      (vao.length ? '<div class="kn-card">'+vao.map(rVao).join('')+'</div>' : !moi.length && !tuoi.length ? '<div class="kn-nt">Hóa đơn này toàn đồ dùng trong ngày, không vào kho.</div>' : '')+
+      (vao.length ? '<div class="kn-card">'+vao.map(rVao).join('')+'</div>' : !moi.length && !tuoi.length ? '<div class="kn-nt">Hóa đơn này chỉ ghi chi phí, không có món nào tự vào kho. Đồ tươi thì bếp nhập.</div>' : '')+
       (tuoi.length ? '<div class="kn-nt g">🍳 <b>Bếp nhập kho:</b> '+tuoi.map(function(z){ return esc(z.x.ten); }).join(', ')+'. Hóa đơn chỉ ghi vào chi phí.</div>' : '')+
       (ko.length && vao.length ? '<button class="kn-mo" data-xemko="1">'+ko.length+' món dùng trong ngày, không vào kho '+(giu._mo ? '▴' : '▾')+'</button>' : '')+
       (ko.length && (giu._mo || !vao.length) ? '<div class="kn-card">'+ko.map(function(z){ return '<div class="kn-r"><span class="kn-n"><b>'+esc(z.x.ten)+'</b></span><button class="kn-b o s" data-vao="'+esc(z.k)+'">Vào kho</button></div>'; }).join('')+'</div>' : '');
@@ -121,7 +121,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
 
   /* --- Bếp nhập đồ tự làm --- */
   function veLam(){
-    var q = kd(V.q), tu = /^(rut|chan|nuoc lau|vit|dui|ga |bo |thit heo|ca dieu|ca loc|sun|hen|cari|xoi|banh flan)/, ds = D.items.filter(function(x){ return q ? kd(x.t).indexOf(q) >= 0 : V.l[x.t] || (tu.test(x.k) && x.nT > 0); });
+    var q = kd(V.q), tu = /^(rut|chan|nuoc lau|vit|dui|ga |bo |thit heo|ca dieu|ca loc|sun|hen|rang muc|trung muc|cari|xoi|banh flan)/, ds = D.items.filter(function(x){ return q ? kd(x.t).indexOf(q) >= 0 : V.l[x.t] || (tu.test(x.k) && x.nT > 0); });
     ds.sort(function(a,b){ return q ? 0 : b.nT - a.nT; });
     var phu = function(x){ var ky = V.ky[x.t] || x.ky, p = dvk(x.dv) === 'phan', u = V.lu[x.t] || (ky && p ? 'kg' : 'dv'), v = V.l[x.t];
       return conTxt(x)+(p ? '<span class="kn-u"><button data-u="'+esc(x.t)+'|kg" class="'+(u==='kg'?'on':'')+'">ký</button><button data-u="'+esc(x.t)+'|dv" class="'+(u==='dv'?'on':'')+'">phần</button></span>' : '')+(p && u === 'kg' && v ? '<small class="xa">'+(ky ? '= '+so(v*ky)+' phần' : '')+'</small>' : '')+(p && u === 'kg' && !x.ky ? '<small>1 ký = <input class="kn-i" style="width:48px;padding:3px 6px" data-ky="'+esc(x.t)+'" inputmode="decimal" value="'+so(V.ky[x.t]||'')+'"> phần</small>' : ''); };
