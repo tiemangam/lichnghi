@@ -440,6 +440,7 @@ body.nhung{background:var(--giay)}
   <a class="big" href="?mo=1">Mở app luôn</a>
 </div>
 
+<script src="../soquan/khonha.js?v=1223a"></script>
 <script>
 (function(){
   var EXEC = 'https://script.google.com/macros/s/AKfycbyn5RT0xOX4pNvnxKIBuAvgvbvzNL4oj7eI-rMSK8OC87kALr5XgXsE7GiDbiqFGSop/exec';
@@ -785,12 +786,13 @@ body.nhung{background:var(--giay)}
       var td = theoDoi(b), nKiem = td.filter(function(x){ return kiemCua(x); }).length;
       var dc = d && d.doiChieu, nHoi = dc ? dc.them.concat(dc.huy).filter(function(x){ return x.s === 'no'; }).length + xuatBep().filter(function(x){ return x.s === 'no'; }).length : 0;
       var nb = $('nKho'); if (nb) nb.textContent = nCan || '';
-      var tabs = [['can', 'Cần đặt', nCan], ['kiem', '🧊 Kiểm tủ bếp', td.length ? nKiem + '/' + td.length : ''], ['nx', 'Nhập – xuất', ''], ['dc', '⇅ Đối chiếu nhập – xuất', nHoi], ['tuan', 'Tuần', '']];
+      var tabs = [['can', 'Cần đặt', nCan], ['kiem', '🧊 Kiểm tủ bếp', td.length ? nKiem + '/' + td.length : ''], ['nx', 'Nhập – xuất', ''], ['dc', '⇅ Đối chiếu nhập – xuất', nHoi], ['tuan', 'Tuần', ''], ['km', '✍️ Nhập · xuất · đặt hàng · kiểm kê', '']];
       var ngs = d && d.ngays || [], i = ngs.indexOf(d && d.ngay);
       var h = '<div class="kbar"><div class="kchips">' + tabs.map(function(t){ return '<button class="kchip' + (K.tab === t[0] ? ' on' : '') + '" data-kt="' + t[0] + '">' + t[1] + (t[2] ? ' <b>' + t[2] + '</b>' : '') + '</button>'; }).join('') + '</div><span class="ksp"></span>' +
-        (d && !d.trong && K.tab !== 'tuan' && K.tab !== 'kiem' ? '<div class="knav"><button id="kTr"' + (i > 0 ? '' : ' disabled') + '>‹</button><b>' + THU[dow(d.ngay)] + ', ' + dmk(d.ngay) + '</b><button id="kSa"' + (i >= 0 && i < ngs.length - 1 ? '' : ' disabled') + '>›</button>' + (K.ngay ? '<button id="kMoi">Mới nhất</button>' : '') + '</div>' : '') +
+        (d && !d.trong && K.tab !== 'tuan' && K.tab !== 'km' && K.tab !== 'kiem' ? '<div class="knav"><button id="kTr"' + (i > 0 ? '' : ' disabled') + '>‹</button><b>' + THU[dow(d.ngay)] + ', ' + dmk(d.ngay) + '</b><button id="kSa"' + (i >= 0 && i < ngs.length - 1 ? '' : ' disabled') + '>›</button>' + (K.ngay ? '<button id="kMoi">Mới nhất</button>' : '') + '</div>' : '') +
         '<button class="kbtn ph" id="kTai">↻ Tải lại</button></div>';
-      if (K.loi) h += '<div class="knote r">Chưa tải được: ' + esc(K.loi) + '</div>';
+      if (K.tab === 'km') h += '<div id="kmQL" style="max-width:720px"></div>';
+      else if (K.loi) h += '<div class="knote r">Chưa tải được: ' + esc(K.loi) + '</div>';
       else if (!d) h += '<div class="kload"><div class="kspin"></div>Đang tải số kho…</div>';
       else if (K.tab === 'tuan') h += '<div id="kBody"></div>';
       else if (d.trong) h += '<div class="knote">Chưa có file tồn kho từng ngày. Mỗi tối gửi 4 file Sapo (tab 📥 Gửi Sapo) là có số.</div>';
@@ -806,6 +808,7 @@ body.nhung{background:var(--giay)}
       if ($k('kTr') && !$k('kTr').disabled) $k('kTr').onclick = function(){ K.ngay = ngs[i - 1]; tai(); };
       if ($k('kSa') && !$k('kSa').disabled) $k('kSa').onclick = function(){ K.ngay = i + 1 >= ngs.length - 1 ? '' : ngs[i + 1]; tai(); };
       if ($k('kMoi')) $k('kMoi').onclick = function(){ K.ngay = ''; tai(); };
+      if (K.tab === 'km') { if (!window.KhoNha) { $k('kmQL').textContent = 'Chưa tải được, bấm tải lại trang.'; return; } K.km = K.km || KhoNha.tao({ api: api2, toast: toast, vai: function(){ return 'Quản lý'; } }); K.km.mo($k('kmQL')); return; }
       if (!$k('kBody')) return;
       if (K.tab === 'tuan') return veTuan();
       if (K.tab === 'kiem') return veKiem();
