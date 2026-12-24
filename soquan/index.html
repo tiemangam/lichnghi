@@ -802,7 +802,8 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="khonha.js?v=1224d"></script>
-<script src="thabi.js?v=1224a"></script>
+<script src="khoakhung.js?v=1224a"></script>
+<script src="thabi.js?v=1224b"></script>
 <script>
 (function(){
 'use strict';
@@ -3003,7 +3004,7 @@ function kcXem(x){
 var KM = window.KhoNha ? KhoNha.tao({ api: function(n, b){ return api(n, b, 45000); }, toast: toast, vai: function(){ return S.vai || ''; } }) : null, KMG = { hd: {}, td: {} };
 function moKM(){ if (!KM) { toast('Chưa tải được phần kho, mở lại app giúp nhé'); return; } $('kmSub').textContent = S.ten + (S.vai ? ' · ' + S.vai : ''); show('km'); KM.mo($('kmBox')); }
 var BI = window.ThaBi ? ThaBi({ api: function(n, b){ return api(n, b, 30000); }, toast: toast, ql: function(){ return /quản lý|chủ/i.test(S.vai || ''); } }) : null;
-function moBi(){ if (!BI) { toast('Chưa tải được phần thả bi, mở lại app giúp nhé'); return; } show('bi'); BI.mo($('biBox')); }
+function moBi(){ if (!BI) { toast('Chưa tải được phần thả bi, mở lại app giúp nhé'); return; } show('bi'); if (window.GamKhoaKhung) GamKhoaKhung($('v-bi')); BI.mo($('biBox')); }
 function kmGan(body, kq){ if (!kq) return body; body.kho = kq.kho; body.ghepMoi = kq.ghepMoi; return body; }
 function kmBao(j, ten){ if (j && j.khoLoi) toast(ten + ': đã lưu hóa đơn, nhưng chưa nhập kho được (' + j.khoLoi + ')', 9000); else toast(ten + (j && j.khoNhap ? ' ✓ đã nhập kho ' + j.khoNhap + ' món' : ' ✓')); }
 
