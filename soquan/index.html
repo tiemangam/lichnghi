@@ -760,10 +760,10 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 
 <!-- GỬI SỐ SAPO -->
 <section id="v-sapo" class="v hide">
-  <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>Gửi số Sapo</b><small>Mỗi tối gửi 4 file Excel cho anh Đạt</small></div></div>
+  <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>Gửi số Sapo</b><small>Mỗi tối gửi 3 file Excel cho anh Đạt</small></div></div>
   <div class="pg">
-    <div class="card" style="font-size:13.5px;line-height:1.6"><b>Cách làm</b> (sau khi đóng cửa, trước 23h):<br>1. Vào Sapo → Báo cáo, chọn <b>ngày hôm nay</b>.<br>2. Xuất 4 file Excel: <b>Phương thức thanh toán</b> · <b>Danh mục mặt hàng</b> · <b>Báo cáo kho hàng</b> (tồn kho) · <b>Doanh thu tổng quan</b>.<br>3. Bấm nút xanh bên dưới, chọn <b>cả 4 file</b> rồi bấm Gửi.</div>
-    <label class="spb"><input type="file" id="spFile" accept=".xls,.xlsx" multiple class="hide"><span>📥</span>Chọn 4 file Excel<small>Thanh toán · Mặt hàng · Tồn kho · Doanh thu tổng quan</small></label>
+    <div class="card" style="font-size:13.5px;line-height:1.6"><b>Cách làm</b> (sau khi đóng cửa, trước 23h):<br>1. Vào Sapo → Báo cáo, chọn <b>ngày hôm nay</b>.<br>2. Xuất 3 file Excel: <b>Phương thức thanh toán</b> · <b>Danh mục mặt hàng</b> · <b>Doanh thu tổng quan</b>. Báo cáo kho hàng khỏi gửi, app tự trừ kho theo số bán.<br>3. Bấm nút xanh bên dưới, chọn <b>cả 3 file</b> rồi bấm Gửi.</div>
+    <label class="spb"><input type="file" id="spFile" accept=".xls,.xlsx" multiple class="hide"><span>📥</span>Chọn 3 file Excel<small>Thanh toán · Mặt hàng · Doanh thu tổng quan</small></label>
     <div id="spDs"></div>
     <div class="lbl">Những ngày đã gửi</div>
     <div class="card" id="spNgay" style="padding:4px 12px"><p class="sub">Đang tải…</p></div>
@@ -2542,7 +2542,7 @@ function veSP(){
       var t = x.tt ? TT[x.tt] : null;
       return '<div class="spf '+(t ? t[0] : '')+'">'+(t ? '' : '✓ ')+esc(x.mo)+(t ? '<span class="stt">'+t[1]+(x.tt==='loi' && x.loiGui ? ': '+esc(x.loiGui) : '')+(x.tt==='dang' && x.thu ? ' (thử lại lần '+x.thu+')' : '')+'</span>' : '')+'</div>'; }).join('') +
     (SP.ds.length && SP.ds.every(function(x){ return x.loi || x.tt === 'ok'; }) && SP.ds.some(function(x){ return x.tt === 'ok'; }) ? '<div class="spf" style="text-align:center;font-size:15px">🎉 Đã gửi xong '+SP.ds.filter(function(x){ return x.tt === 'ok'; }).length+' file. Cảm ơn em!</div>' : '') +
-    (function(){ var hop = SP.ds.filter(function(x){ return !x.loi; }); if (!hop.length || hop.every(function(x){ return x.loai==='khoky' || x.loai==='monky' || x.loai==='monkg'; })) return ''; var th = [['tt','Phương thức thanh toán'],['mon','Danh mục mặt hàng'],['kho','Báo cáo kho hàng'],['tq','Doanh thu tổng quan']].filter(function(f){ return !hop.some(function(x){ return x.loai===f[0]; }); }).map(function(f){ return f[1]; });
+    (function(){ var hop = SP.ds.filter(function(x){ return !x.loi; }); if (!hop.length || hop.every(function(x){ return x.loai==='khoky' || x.loai==='monky' || x.loai==='monkg'; })) return ''; var th = [['tt','Phương thức thanh toán'],['mon','Danh mục mặt hàng'],['tq','Doanh thu tổng quan']].filter(function(f){ return !hop.some(function(x){ return x.loai===f[0]; }); }).map(function(f){ return f[1]; });
       return th.length ? '<div class="spf i">Còn thiếu: '+th.join(', ')+' (gửi trước phần đã có cũng được).</div>' : ''; })() +
     (ok.length ? '<button class="btn" id="spGui" style="margin-top:10px"'+(SP.dang?' disabled':'')+'>'+(SP.dang ? 'Đang gửi… (để màn hình sáng, đừng chuyển app)' : ok.some(function(x){ return x.tt === 'loi'; }) ? '📤 Gửi lại ('+ok.length+' file chưa gửi được)' : '📤 Gửi cho anh Đạt ('+ok.length+' file)')+'</button>' : '');
   var b = $('spGui'); if (b) b.onclick = function(){
