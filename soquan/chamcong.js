@@ -68,7 +68,7 @@ function canhNhac(moManCC){
 
 /* ---------- màn chấm công trong Sổ Quán ---------- */
 function Man(o){ // o: {api, toast, box}
-  var J = null, IP = '', lech = 0, dh = null, dang = false, loi = '';
+  var J = null, IP = '', lech = 0, dh = null, dang = false, loi = '', xemBC = false;
   var THU = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
   function dmy(s){ var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function bay(){ return new Date(Date.now() + lech + 7 * 3600e3).toISOString(); }
@@ -78,6 +78,7 @@ function Man(o){ // o: {api, toast, box}
   function gui(api, body){ if (dang) return; dang = true; ve();
     return layIP().then(function(ip){ IP = ip; return o.api(api, Object.assign({ may: mayId(), ip: ip }, body), 45000); }).then(function(j){ dang = false; nhan(j); return j; }).catch(function(e){ dang = false; var m = e.message; o.toast(m, 6000); return tai().then(function(){ throw e; }); }); }
   function ve(){
+    if (xemBC) return;
     var b = o.box, h = '';
     if (!J) { b.innerHTML = loi ? '<div class="note r">' + esc(loi) + '</div><button class="btn o" data-a="lai" style="margin-top:12px">Thử lại</button>' : '<p class="sub" style="padding:30px 0;text-align:center">Đang kiểm tra wifi và máy của em…</p>'; gan(); return; }
     var j = J, khac = j.may.tt === 'khac', okMay = j.may.tt === 'ok', wifi = j.wifi === 'ok', ngay = bay().slice(0, 10);
@@ -91,10 +92,10 @@ function Man(o){ // o: {api, toast, box}
       h += '<button class="btn cc" data-a="dk"' + (dang ? ' disabled' : '') + '>Đăng ký máy này</button><div class="card">' + (j.may.coMay ? 'Em đã có một máy khác. Anh Đạt duyệt máy này thì máy cũ hết chấm công được.' : 'Đăng ký một lần, chờ anh Đạt duyệt là chấm công được. Mỗi máy chỉ chấm cho một người, em nhớ dùng điện thoại của mình.') + '</div>';
     } else if (j.may.tt !== 'cho') {
       var ra = !!j.mo, coTruoc = j.hn.length && !ra, chu = khac ? 'Chấm công' : ra ? 'Chấm công ra' : j.muon === 'quenvao' ? 'Chấm công ra' : coTruoc ? 'Vào ca lại' : 'Chấm công vào', duoc = okMay && wifi;
-      if (okMay && j.muon === 'quenvao') h += '<div class="note">Hôm nay em chưa bấm vào ca. Bấm ra bây giờ thì app tính giờ vào theo quy định quên chấm. Muốn ghi đúng giờ thì bấm “Em quên bấm” bên dưới.</div>';
+      if (okMay && j.muon === 'quenvao') h += '<div class="note">Hôm nay em chưa bấm vào ca. Bấm ra bây giờ thì app tính giờ vào = giờ vô ca + 30 phút. Muốn ghi đúng giờ thì bấm “Em quên bấm” bên dưới.</div>';
       h += '<button class="btn cc' + (duoc ? (ra || j.muon === 'quenvao' ? ' ra' : '') : ' tat') + '" data-a="bam"' + (dang ? ' disabled' : '') + '>' + (dang ? 'Đang ghi…' : chu) + '</button>';
       if (khac) h += '<div class="card">Máy này không chấm công cho người khác được. Em dùng điện thoại đã đăng ký của em.</div>';
-      else if (!wifi) h += '<div class="card">Em bật wifi, chọn wifi của quán rồi bấm kiểm tra lại. Dùng 4G thì chưa chấm công được.</div><button class="btn o" data-a="lai" style="margin-top:10px"' + (dang ? ' disabled' : '') + '>Kiểm tra lại</button>' + (j.wifi === 'khac' && j.coIp ? '<button class="btn ph" data-a="xin" style="margin-top:8px"' + (dang ? ' disabled' : '') + '>Em đang dùng wifi quán mà app không nhận</button>' : '');
+      else if (!wifi) h += '<div class="card">' + (j.wifi === 'chuacai' ? 'Em đang ở quán thì kết nối wifi quán rồi bấm nút dưới, anh Đạt duyệt từ xa là xong.' : 'Em bật wifi, chọn wifi của quán rồi bấm kiểm tra lại. Dùng 4G thì chưa chấm công được.') + '</div><button class="btn o" data-a="lai" style="margin-top:10px"' + (dang ? ' disabled' : '') + '>Kiểm tra lại</button>' + (okMay && j.coIp ? '<button class="btn ph" data-a="xin" style="margin-top:8px"' + (dang ? ' disabled' : '') + '>' + (j.wifi === 'chuacai' ? 'Em đang dùng wifi quán, gửi anh Đạt duyệt' : 'Em đang dùng wifi quán mà app không nhận') + '</button>' : '');
     } else h += '<button class="btn o" data-a="lai" style="margin-top:14px">Kiểm tra lại</button>';
     if (!khac) {
       var tong = 0, r = '';
@@ -105,7 +106,21 @@ function Man(o){ // o: {api, toast, box}
       if (okMay && j.treo) h += '<div class="note"><b>Ngày ' + dmy(j.treo.ngay).slice(0, 5) + ' em quên bấm ra</b> (vào lúc ' + esc(j.treo.vao) + ').<button class="btn o" data-a="treo" style="margin-top:8px">Báo giờ ra hôm đó</button></div>';
       if (okMay) h += '<button class="btn ph" data-a="quen" style="margin-top:12px">Em quên bấm ' + (j.mo ? 'ra' : 'vào') + '</button>';
     }
+    if (!khac) h += '<button class="btn o" data-a="bc" style="margin-top:12px">📅 Xem giờ công từng ngày</button>';
     b.innerHTML = h; gan();
+  }
+  // báo cáo riêng: giờ từng ngày, ngày quên chấm. Không có lương
+  function baoCao(th){
+    o.box.innerHTML = '<p class="sub" style="padding:30px 0;text-align:center">Đang tải giờ công của em…</p>'; xemBC = true;
+    o.api('nv_cc_bc', { thang: th || '' }, 30000).then(function(j){
+      if (!xemBC) return; var p = j.thang.split('-'), doi = function(n){ return new Date(Date.UTC(+p[0], +p[1] - 1 + n, 1)).toISOString().slice(0, 7); };
+      var h = '<button class="btn ph" data-b="ve">‹ Về chấm công</button><div class="ccr" style="align-items:center;border:0"><button class="btn ph" style="width:auto" data-b="lui" aria-label="Tháng trước"' + (j.dau && j.dau < j.thang ? '' : ' disabled') + '>‹</button><b style="font-size:19px;color:var(--xanh)">Tháng ' + p[1] + '/' + p[0] + '</b><button class="btn ph" style="width:auto" data-b="toi" aria-label="Tháng sau"' + (j.thang < j.nay ? '' : ' disabled') + '>›</button></div>';
+      h += '<div class="card"><div class="ccr"><span>Tổng giờ làm</span><b>' + gioVN(j.tong) + ' giờ</b></div><div class="ccr"><span>Số ngày làm</span><b>' + j.soNgay + ' ngày</b></div><div class="ccr"><span>Lần quên chấm</span><b' + (j.quen ? ' style="color:#A3312A"' : '') + '>' + j.quen + ' lần</b></div>' + (j.cho ? '<div class="ccr"><span>Chờ anh Đạt duyệt</span><b>' + j.cho + ' lần</b></div>' : '') + '</div>';
+      h += j.ngay.map(function(n){ var t = new Date(n.ngay + 'T00:00:00Z').getUTCDay();
+        return '<div class="card"><div class="ccr"><b>' + THU[t] + ', ' + dmy(n.ngay).slice(0, 5) + '</b><b>' + (n.khong ? '<span style="color:#A3312A">Không chấm công</span>' : gioVN(n.h) + ' giờ') + '</b></div>' + n.doan.map(function(x){ return '<div class="ccr"><span>' + (x.tinhVao !== x.vao ? esc(x.vao) + ' <small class="sub">(tính ' + esc(x.tinhVao) + ')</small>' : esc(x.vao)) + ' – ' + (x.ra ? gioHien(x.ra) : x.mo ? 'đang làm' : 'quên bấm') + (x.quen && x.dau ? '<br><small style="color:#A3312A">★ ' + esc(x.dau) + '</small>' : '') + '</span><span style="white-space:nowrap">' + (x.tt === 'cho' ? '<span class="pill y">chờ duyệt</span>' : gioVN(x.h) + ' giờ') + '</span></div>'; }).join('') + '</div>'; }).join('') || '<div class="card">Tháng này em chưa chấm công lần nào.</div>';
+      o.box.innerHTML = h;
+      [].forEach.call(o.box.querySelectorAll('[data-b]'), function(x){ x.onclick = function(){ var a = x.getAttribute('data-b'); if (a === 've') { xemBC = false; ve(); tai(); } else baoCao(doi(a === 'lui' ? -1 : 1)); }; });
+    }).catch(function(e){ xemBC = false; o.toast(e.message); ve(); });
   }
   function form(loai, id, tit, mo){
     var d = document.createElement('div'); d.className = 'dim';
@@ -116,6 +131,7 @@ function Man(o){ // o: {api, toast, box}
   }
   function gan(){ [].forEach.call(o.box.querySelectorAll('[data-a]'), function(x){ x.onclick = function(){ var a = x.getAttribute('data-a');
     if (a === 'lai') tai();
+    else if (a === 'bc') baoCao();
     else if (a === 'dk') gui('nv_cc_may', { tenMay: tenMay() }).then(function(){ o.toast('Đã gửi, chờ anh Đạt duyệt'); }).catch(function(){});
     else if (a === 'bam' || a === 'xin') { var m = J.muon; gui('nv_cc_bam', { muon: m, xin: a === 'xin' ? 1 : 0 }).then(function(j){ var c = j.hn[j.hn.length - 1] || {}; o.toast(a === 'xin' ? 'Đã ghi giờ, chờ anh Đạt duyệt' : m === 'vao' ? 'Đã vào ca lúc ' + c.vao + ' ✓' : 'Đã ra ca ✓ Em về cẩn thận nha', 4000); }).catch(function(){}); }
     else if (a === 'treo') form('ra', J.treo.id, 'Ngày ' + dmy(J.treo.ngay).slice(0, 5) + ' em ra lúc mấy giờ?', 'Em vào ca lúc ' + esc(J.treo.vao) + '.');
@@ -123,7 +139,7 @@ function Man(o){ // o: {api, toast, box}
   }; }); }
   setInterval(function(){ var g = document.getElementById('ccGio'); if (g && J) g.textContent = bay().slice(11, 16); }, 5000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && !dang && document.querySelector('#v-cc:not(.hide)')) tai(); });
-  return { mo: function(){ J = null; loi = ''; ve(); tai(); } };
+  return { mo: function(){ xemBC = false; J = null; loi = ''; ve(); tai(); } };
 }
 window.GamCC = { layIP: layIP, mayId: mayId, maMoi: maMoi, nhip: nhip, canhNhac: canhNhac, Man: Man };
 })();
