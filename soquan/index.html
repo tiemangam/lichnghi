@@ -82,7 +82,7 @@ h2{font-size:22px;color:var(--xanh)}
 .tile b{font-family:var(--H);font-size:17.5px;line-height:1.15;margin-top:5px;color:var(--muc)}
 .tile small{font-size:11.5px;color:var(--muc2);line-height:1.35}
 .tile .dot{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;background:var(--do);color:#fff;border-radius:999px;padding:1px 7px}
-.tile.main{background:var(--xanh)}.tile.main b{color:#fff}.tile.main small{color:var(--kem)}.tile.main .ic{background:rgba(248,232,196,.18)}
+.tile[data-t="bi"]{grid-column:1/-1;min-height:92px}.tile.main{background:var(--xanh)}.tile.main b{color:#fff}.tile.main small{color:var(--kem)}.tile.main .ic{background:rgba(248,232,196,.18)}
 .mine{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--vien);font-size:13.5px;width:100%;border-left:0;border-right:0;border-top:0;background:none;text-align:left}
 .mine:last-child{border-bottom:0}
 .mine small{display:block;color:var(--muc2);font-size:11.5px}
@@ -785,6 +785,12 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
   <div class="pg" style="padding-bottom:20px"><div id="kmBox"></div></div>
 </section>
 
+<!-- THẢ BI TRÚNG QUÀ (thabi.js) -->
+<section id="v-bi" class="v hide">
+  <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>Thả bi trúng quà</b><small>Bấm hũ là lưu. Bấm lộn thì bấm dấu − ở góc hũ</small></div></div>
+  <div class="pg" style="padding-bottom:20px"><div id="biBox"></div></div>
+</section>
+
 <section id="v-xong" class="v hide">
   <div class="top"><div class="sp"><b id="xongTit">Đã lưu ✓</b><small id="xongSub"></small></div></div>
   <div class="pg"><div id="ticket"></div><div class="sub" id="xongNote" style="margin-top:10px;text-align:center">Phiếu đã chuyển qua cho anh Đạt duyệt.</div></div>
@@ -796,6 +802,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="khonha.js?v=1224d"></script>
+<script src="thabi.js?v=1224a"></script>
 <script>
 (function(){
 'use strict';
@@ -840,7 +847,7 @@ var lsJ = { get: function(k){ try { var v = localStorage.getItem(k); return v ? 
 var S = { pin: ls.get('gam_sq_pin'), ten: ls.get('gam_sq_ten'), vai: ls.get('gam_sq_vai'), cn: (ls.get('gam_sq_cn')||'').split(',').filter(String), D: null };
 
 /* ---------- điều hướng ---------- */
-var VIEWS = ['db','pin','home','hd','ds','quen','hd2','td','bill','huy','xong','tn','tnx','tnd','tnc','tnt','sapo','kho','kc','be','dodung','sc','xhd','km'];
+var VIEWS = ['db','pin','home','hd','ds','quen','hd2','td','bill','huy','xong','tn','tnx','tnd','tnc','tnt','sapo','kho','kc','be','dodung','sc','xhd','km','bi'];
 function show(v, push){
   VIEWS.forEach(function(x){ $('v-'+x).classList.toggle('hide', x!==v); });
   document.body.classList.toggle('footcao', ['tnd','tnc','tnt'].indexOf(v) >= 0);
@@ -883,6 +890,7 @@ $('doiNguoi').onclick = function(){ if (!confirm('Đổi người nhập? Em s�
 
 /* ---------- TRANG CHÍNH ---------- */
 var TILES = {
+  bi: { ic:'🎁', ten:'Thả bi trúng quà', mo:'Bi rớt màu nào, bấm hũ màu đó' },
   sc: { ic:'📣', ten:'Báo sự cố', mo:'Món ra trễ, khách phàn nàn, hết món…' },
   hd:   { ic:'📸', ten:'Gửi hóa đơn', mo:'Chọn nhiều ảnh, bấm gửi là xong', main:true },
   ds:   { ic:'🧾', ten:'Hóa đơn đã gửi', mo:'Kiểm tra, sửa, xác nhận' },
@@ -909,6 +917,7 @@ function vaoHome(){
   var cn = (S.cn && S.cn.length) ? S.cn : (THEO_VAI[kd(S.vai)] || ['hd','dicho','td','huy']), ds = [];
   ['tn','kho','hd','xemhd','td','dicho','huy','sapo','kiemchi','dodung'].forEach(function(c){ if (cn.indexOf(c)>=0) (CN_O[c]||[]).forEach(function(o){ if (ds.indexOf(o)<0) ds.push(o); }); });
   ds.splice(1, 0, 'db', 'km'); // đặt bàn, nhập xuất kho: ai cũng thấy
+  ds.unshift('bi'); // thả bi: ai cũng thấy, luôn nằm đầu
   if (ds.indexOf('be') < 0) ds.push('be');
   if (ds.indexOf('sc') < 0) ds.push('sc'); // báo sự cố: ai cũng thấy // báo bể dụng cụ: ai cũng thấy
   $('tiles').innerHTML = ds.map(function(k2, i){ var t = TILES[k2];
@@ -961,6 +970,7 @@ function moTile(t){
   if (t==='sapo') return moSapo();
   if (t==='kho') return moKho();
   if (t==='km') return moKM();
+  if (t==='bi') return moBi();
   if (t==='kc') return moKC();
   if (t==='db') return moDB();
   if (t==='be') return moBe();
@@ -2992,6 +3002,8 @@ function kcXem(x){
 /* ---------- 📦 KHO NHÀ GẶM (khonha.js) ---------- */
 var KM = window.KhoNha ? KhoNha.tao({ api: function(n, b){ return api(n, b, 45000); }, toast: toast, vai: function(){ return S.vai || ''; } }) : null, KMG = { hd: {}, td: {} };
 function moKM(){ if (!KM) { toast('Chưa tải được phần kho, mở lại app giúp nhé'); return; } $('kmSub').textContent = S.ten + (S.vai ? ' · ' + S.vai : ''); show('km'); KM.mo($('kmBox')); }
+var BI = window.ThaBi ? ThaBi({ api: function(n, b){ return api(n, b, 30000); }, toast: toast, ql: function(){ return /quản lý|chủ/i.test(S.vai || ''); } }) : null;
+function moBi(){ if (!BI) { toast('Chưa tải được phần thả bi, mở lại app giúp nhé'); return; } show('bi'); BI.mo($('biBox')); }
 function kmGan(body, kq){ if (!kq) return body; body.kho = kq.kho; body.ghepMoi = kq.ghepMoi; return body; }
 function kmBao(j, ten){ if (j && j.khoLoi) toast(ten + ': đã lưu hóa đơn, nhưng chưa nhập kho được (' + j.khoLoi + ')', 9000); else toast(ten + (j && j.khoNhap ? ' ✓ đã nhập kho ' + j.khoNhap + ' món' : ' ✓')); }
 
