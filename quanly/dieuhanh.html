@@ -747,7 +747,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 </div>
 <div id="app" class="hide">
   <header><div class="in"><div class="lg"></div><h1>Điều hành</h1><div class="sp"></div><a href="https://claude.ai/artifact/4mpUW2fwMArV54EnZFhQsn" target="_blank" rel="noopener">Gặm Điều Hành (bản cũ) ↗</a></div>
-    <div class="tabs"><button data-tab="tong">Tổng quan<span class="n hide" id="nTong"></span></button><button data-tab="tm">Tiền mặt<span class="n hide" id="nTm"></span></button><button data-tab="cp">Chi phí &amp; Hóa đơn<span class="n hide" id="nCp"></span></button><button data-tab="kho">Kho<span class="n hide" id="nKho"></span></button><button data-tab="huy">Hủy hàng<span class="n hide" id="nHuy"></span></button><button data-tab="pl">P&amp;L · Lãi lỗ</button><button data-tab="nv">Nhân viên<span class="n hide" id="nNv"></span></button><button data-tab="nh">🏦 Ngân hàng</button><button data-tab="dg">📊 Đánh giá tháng</button><button data-tab="db">📅 Đặt bàn<span class="n hide" id="nDb"></span></button><button data-tab="dc">🍽 Dụng cụ</button><span class="hide"><span id="nDuyet"></span><span id="nGia"></span></span><button id="spMo" class="spmo">📥<span class="t"> Gửi số</span> Sapo<span class="n hide" id="nSp"></span></button></div>
+    <div class="tabs"><button data-tab="tong">Tổng quan<span class="n hide" id="nTong"></span></button><button data-tab="tm">Tiền mặt<span class="n hide" id="nTm"></span></button><button data-tab="cp">Chi phí &amp; Hóa đơn<span class="n hide" id="nCp"></span></button><button data-tab="kho">Kho<span class="n hide" id="nKho"></span></button><button data-tab="huy">Hủy hàng<span class="n hide" id="nHuy"></span></button><button data-tab="pl">P&amp;L · Lãi lỗ</button><button data-tab="nv">Nhân viên<span class="n hide" id="nNv"></span></button><button data-tab="nh">🏦 Ngân hàng</button><button data-tab="dg">📊 Đánh giá tháng</button><button data-tab="db">📅 Đặt bàn<span class="n hide" id="nDb"></span></button><button data-tab="dc">🍽 Dụng cụ</button><button data-tab="bi">🎁 Thả bi</button><span class="hide"><span id="nDuyet"></span><span id="nGia"></span></span><button id="spMo" class="spmo">📥<span class="t"> Gửi số</span> Sapo<span class="n hide" id="nSp"></span></button></div>
   </header>
   <main>
     <section id="t-tong" class="hide">
@@ -825,6 +825,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
       <div class="grid" id="dsDuyet"><div class="loading">Đang tải…</div></div>
     </section>
     <section id="t-dc" class="hide"><div id="dcBox"></div></section>
+    <section id="t-bi" class="hide"><div id="biBox"></div></section>
     <section id="t-nv" class="hide">
       <div class="chips nvmuc" id="nvMuc"></div>
       <div id="qlBox" class="hide"></div>
@@ -860,6 +861,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 <div id="toast"></div><div id="nhoTag" class="hide">⟳ đang cập nhật số mới…</div>
 <script src="../soquan/khonha.js?v=1224d"></script>
 <script src="khochu.js?v=1224e"></script>
+<script src="thabichu.js?v=1224a"></script>
 <script>
 (function(){
 'use strict';
@@ -1070,6 +1072,7 @@ function moTab(t){
   [].forEach.call(document.querySelectorAll('.tabs button'), function(b){ b.classList.toggle('on', b.getAttribute('data-tab')===t); });
   $('t-nv').classList.toggle('hide', t!=='nv'); if (t==='nv') nvMuc();
   $('t-dc').classList.toggle('hide', t!=='dc'); if (t==='dc') taiDC();
+  $('t-bi').classList.toggle('hide', t!=='bi'); if (t==='bi') moBiChu();
   $('t-tong').classList.toggle('hide', t!=='tong'); if (t==='tong') { if (TQ.data) veTQ(); taiTQ(); taiAI(); }
   $('t-nh').classList.toggle('hide', t!=='nh'); if (t==='nh') { if (NH.data) veNH(); taiNH(); }
   $('t-dg').classList.toggle('hide', t!=='dg'); if (t==='dg') { if (DG.data && DG.data.thang === DG.th) { veDGNav(); veDG(); } else taiDG(); }
@@ -5215,6 +5218,9 @@ function vcLuuHinh(ma, nut){
   }).catch(function(e){ toast(e.message || 'Chưa vẽ được hình'); })
     .then(function(){ if (nut) { nut.disabled = false; nut.textContent = cu; } });
 }
+
+/* ---------- 🎁 THẢ BI (thabichu.js) ---------- */
+var BIC = null; function moBiChu(){ BIC = BIC || (window.ThaBiChu ? ThaBiChu({ api: apiThat, toast: toast }) : null); if (BIC) BIC.mo($('biBox')); else $('biBox').textContent = 'Chưa tải được, bấm tải lại trang.'; }
 
 /* ===== KHỞI ĐỘNG ===== */
 if (PASS) batDau(); else dangNhap();

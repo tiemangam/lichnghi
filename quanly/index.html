@@ -341,6 +341,7 @@ body.nhung{background:var(--giay)}
     <button data-v="vc">Voucher</button>
     <button data-v="ls">Lịch sử</button>
     <button data-v="kho">📦 Kho<span class="n" id="nKho"></span></button>
+    <button data-v="bi">🎁 Thả bi</button>
     <button data-v="sapo">📥 Gửi Sapo</button>
     <button data-v="menu">🍽 Menu &amp; ảnh</button>
     <button data-v="dh" id="btnDH" class="hide kxa">Điều hành<span class="n" id="nDH"></span></button>
@@ -408,6 +409,7 @@ body.nhung{background:var(--giay)}
     </div></div></div>
     <div class="view" id="v-menu"></div>
     <div class="view kview" id="v-kho"><div class="kscr"><div class="kin" id="khoBox"></div></div></div>
+    <div class="view kview" id="v-bi"><div class="kscr"><div class="kin" id="biBox"></div></div></div>
     <div class="view kview" id="v-sapo"><div class="kscr"><div class="kin" id="spBox"></div></div></div>
     <div class="view" id="v-dh"></div>
     <div id="login">
@@ -441,6 +443,7 @@ body.nhung{background:var(--giay)}
 </div>
 
 <script src="../soquan/khonha.js?v=1224d"></script>
+<script src="../soquan/thabi.js?v=1224a"></script>
 <script>
 (function(){
   var EXEC = 'https://script.google.com/macros/s/AKfycbyn5RT0xOX4pNvnxKIBuAvgvbvzNL4oj7eI-rMSK8OC87kALr5XgXsE7GiDbiqFGSop/exec';
@@ -491,6 +494,7 @@ body.nhung{background:var(--giay)}
     if (v==='ls') loadLS();
     if (v==='dh') mkDH();
     if (v==='kho') KQ.show();
+    if (v==='bi') KQ.biShow();
     if (v==='sapo') KQ.spShow();
     if (v==='menu' && !$('v-menu').firstChild) $('v-menu').innerHTML = '<iframe src="menu.html" style="border:0;width:100%;height:100%;display:block" title="Menu & ảnh"></iframe>';
     if (v==='vc' && window.vcShow) vcShow();
@@ -738,6 +742,7 @@ body.nhung{background:var(--giay)}
     var THU = ['CN','T2','T3','T4','T5','T6','T7'], T7 = ['T2','T3','T4','T5','T6','T7','CN'], LY = { huy: 'Hư / đổ', nv: 'Nhân viên dùng', khong: 'Không rõ' };
     function api2(name, body){ body = body || {}; body.api = name; body.pin = KEY;
       return fetch(SQ_EXEC, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || 'Lỗi'); return j; }); }
+    var BI = null; function biShow(){ if (!window.ThaBi) { $('biBox').textContent = 'Chưa tải được, bấm tải lại trang.'; return; } BI = BI || ThaBi({ api: api2, toast: toast, khoa: '_ql' }); BI.moQL($('biBox')); }
     function loiTxt(e){ var m = String(e && e.message || e); return /Sai mã PIN/i.test(m) ? 'Mã quản lý chưa khớp với Sổ Quán – nhờ anh Đạt kiểm tra lại mã.' : m; }
     function homNay(){ return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); }
     function gioVN(){ return new Date(Date.now() + 7 * 3600e3).getUTCHours(); }
@@ -1092,7 +1097,7 @@ body.nhung{background:var(--giay)}
       chay().then(function(){ SP.dang = false; SP.nut = ''; SP.ds = []; if (lastDs) { SP.ngay = lastDs; ls.set('gam_ql_sp_ngay', JSON.stringify(lastDs)); } veSP(); K.d = null; K.w = null; toast('Đã gửi số Sapo ✓', 4000); })
         .catch(function(e){ SP.dang = false; SP.nut = '📤 Gửi lại (' + ds.length + ' file còn lại)'; veSP(); toast('Đã gửi ' + xong + '/' + tong + ' file. Còn ' + ds.length + ' file chưa gửi được: ' + loiTxt(e) + ' – bấm gửi lại', 7000); });
     }
-    return { show: show, spShow: spShow, tai: tai };
+    return { show: show, spShow: spShow, biShow: biShow, tai: tai };
   })();
 
   /* ---------- mã quản lý ---------- */
@@ -1104,7 +1109,7 @@ body.nhung{background:var(--giay)}
     if (chu) $('bar').querySelector('[data-v="moi"]').firstChild.textContent = 'Thông báo mới'; // chỉ máy anh Đạt
     if (chu) setTimeout(mkDH, 2500); // tải sẵn Điều hành để có số việc cần xử lý trên nút
     if (!KEY) { show('dh'); return; }
-    var v = ls.get('gam_ql_view'); show(v==='pv'||v==='bep'||v==='ls'||v==='vc'||v==='kho'||v==='sapo'||v==='menu'||(v==='dh'&&chu) ? v : 'moi');
+    var v = ls.get('gam_ql_view'); show(v==='pv'||v==='bep'||v==='ls'||v==='vc'||v==='kho'||v==='bi'||v==='sapo'||v==='menu'||(v==='dh'&&chu) ? v : 'moi');
     poll(); preload(); setInterval(function(){ if (!document.hidden) poll(); }, 30000);
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) poll(); });
   }
