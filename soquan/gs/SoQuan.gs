@@ -67,7 +67,7 @@ function sqOut_(o) { return ContentService.createTextOutput(JSON.stringify(o)).s
 
 function sqXuLy_(api, p) {
   try {
-    var f = SQ_API[api] || KM_API[api];
+    var f = SQ_API[api] || KM_API[api] || CC_API[api];
     if (!f) throw new Error('Không có lệnh ' + api);
     var r = f(p || {});
     kmSau_(api, p || {}, r);   // kho: lưu hóa đơn xong tự nhập kho (KhoMoi.gs)
