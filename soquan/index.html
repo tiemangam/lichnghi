@@ -83,6 +83,8 @@ h2{font-size:22px;color:var(--xanh)}
 .tile b{font-family:var(--H);font-size:17.5px;line-height:1.15;margin-top:5px;color:var(--muc)}
 .tile small{font-size:11.5px;color:var(--muc2);line-height:1.35}
 .tile .dot{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;background:var(--do);color:#fff;border-radius:999px;padding:1px 7px}
+/* chấm công */
+.tile[data-t="cc"]{grid-column:1/-1;min-height:92px}.ccgio{font:800 56px/1.1 var(--H);text-align:center;margin-top:18px;font-variant-numeric:tabular-nums}.btn.cc{padding:19px;font-size:19px;border-radius:18px;margin-top:16px}.btn.cc.ra{background:var(--do)}.btn.cc.tat{background:#d9d0ba;color:#665b47}.ccr{display:flex;justify-content:space-between;gap:10px;padding:6px 0}.ccr+.ccr{border-top:1px solid var(--vien)}
 .tile[data-t="bi"]{grid-column:1/-1;min-height:92px}.tile.main{background:var(--xanh)}.tile.main b{color:#fff}.tile.main small{color:var(--kem)}.tile.main .ic{background:rgba(248,232,196,.18)}
 .mine{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--vien);font-size:13.5px;width:100%;border-left:0;border-right:0;border-top:0;background:none;text-align:left}
 .mine:last-child{border-bottom:0}
@@ -622,6 +624,10 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 </section>
 
 <!-- SỰ CỐ HÔM NAY -->
+<section id="v-cc" class="v hide">
+  <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>🕘 Chấm công</b><small id="ccTen"></small></div></div>
+  <div class="pg" id="ccBox"></div>
+</section>
 <section id="v-sc" class="v hide">
   <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>📣 Sự cố hôm nay</b><small>Báo nhanh, 2 dòng là đủ</small></div></div>
   <div class="pg">
@@ -805,6 +811,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 <script src="khonha.js?v=1225d"></script>
 <script src="khoakhung.js?v=1224a"></script>
 <script src="thabi.js?v=1224b"></script>
+<script src="chamcong.js?v=1225a"></script>
 <script>
 (function(){
 'use strict';
@@ -849,7 +856,7 @@ var lsJ = { get: function(k){ try { var v = localStorage.getItem(k); return v ? 
 var S = { pin: ls.get('gam_sq_pin'), ten: ls.get('gam_sq_ten'), vai: ls.get('gam_sq_vai'), cn: (ls.get('gam_sq_cn')||'').split(',').filter(String), D: null };
 
 /* ---------- điều hướng ---------- */
-var VIEWS = ['db','pin','home','hd','ds','quen','hd2','td','bill','huy','xong','tn','tnx','tnd','tnc','tnt','sapo','kho','kc','be','dodung','sc','xhd','km','bi'];
+var VIEWS = ['db','pin','home','hd','ds','quen','hd2','td','bill','huy','xong','tn','tnx','tnd','tnc','tnt','sapo','kho','kc','be','dodung','sc','xhd','km','bi','cc'];
 function show(v, push){
   VIEWS.forEach(function(x){ $('v-'+x).classList.toggle('hide', x!==v); });
   document.body.classList.toggle('footcao', ['tnd','tnc','tnt'].indexOf(v) >= 0);
@@ -892,6 +899,7 @@ $('doiNguoi').onclick = function(){ if (!confirm('Đổi người nhập? Em s�
 
 /* ---------- TRANG CHÍNH ---------- */
 var TILES = {
+  cc: { ic:'🕘', ten:'Chấm công', mo:'Vô wifi quán rồi bấm giờ vào, giờ ra' },
   bi: { ic:'🎁', ten:'Thả bi trúng quà', mo:'Bi rớt màu nào, bấm hũ màu đó' },
   sc: { ic:'📣', ten:'Báo sự cố', mo:'Món ra trễ, khách phàn nàn, hết món…' },
   hd:   { ic:'📸', ten:'Gửi hóa đơn', mo:'Chọn nhiều ảnh, bấm gửi là xong', main:true },
@@ -920,6 +928,7 @@ function vaoHome(){
   ['tn','kho','hd','xemhd','td','dicho','huy','sapo','kiemchi','dodung'].forEach(function(c){ if (cn.indexOf(c)>=0) (CN_O[c]||[]).forEach(function(o){ if (ds.indexOf(o)<0) ds.push(o); }); });
   ds.splice(1, 0, 'db', 'km'); // đặt bàn, nhập xuất kho: ai cũng thấy
   if (/phuc vu|quan ly|thu ngan|ke toan|\bchu\b/.test(kd(S.vai))) ds.unshift('bi'); // thả bi: bếp không thấy
+  if (kd(S.ten) !== 'quan ly') ds.unshift('cc'); // chấm công: ai cũng thấy, trừ mã quản lý dùng chung
   if (ds.indexOf('be') < 0) ds.push('be');
   if (ds.indexOf('sc') < 0) ds.push('sc'); // báo sự cố: ai cũng thấy // báo bể dụng cụ: ai cũng thấy
   $('tiles').innerHTML = ds.map(function(k2, i){ var t = TILES[k2];
@@ -961,7 +970,10 @@ function veMoi(){
   var moi = (S.D && S.D.moi) || [];
   $('dlMoi').innerHTML = moi.map(function(m){ return '<option value="'+esc(m)+'">'; }).join('');
 }
+var CCM = null;
+function moCC(){ if (!window.GamCC) { toast('Chưa tải được, mở lại app giúp em'); return; } $('ccTen').textContent = S.ten + (S.vai ? ' · ' + S.vai : ''); CCM = CCM || GamCC.Man({ api: api, toast: toast, box: $('ccBox') }); show('cc'); CCM.mo(); }
 function moTile(t){
+  if (t==='cc') return moCC();
   if (t==='hd') return moHD();
   if (t==='ds') return moDS();
   if (t==='quen') return moQuen();
@@ -3149,6 +3161,9 @@ var dv2 = document.createElement('datalist'); dv2.id='dlDv2'; dv2.innerHTML = ['
 history.replaceState({ v: S.pin ? 'home' : 'pin' }, '', '#' + (S.pin ? 'home' : 'pin'));
 if (S.pin) vaoHome(); else { vePin(); show('pin', false); }
 var dbMo = (location.search.match(/[?&]db=(DB\w{4,12})/) || [])[1]; if (dbMo) moDBId(dbMo);
+if (S.pin && /[?&]cc=1/.test(location.search)) moCC();
+window.addEventListener('message', function(e){ if (e.source === window.parent && e.data === 'gam-cc' && S.pin) moCC(); });
+if (window.GamCC && !NHUNG) GamCC.canhNhac(function(){ if (S.pin) moCC(); }); // nằm trong Nhà Gặm thì Nhà Gặm nhắc
 try { if (NHUNG) parent.postMessage('gam-ready:sq', '*'); } catch(e){}
 })();
 </script>
