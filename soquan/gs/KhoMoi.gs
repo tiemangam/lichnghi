@@ -777,7 +777,7 @@ function cgK_(k) { return CG_LOAI.filter(function (l) { return l.k === kmGoi_(k)
  *  Tủ phục vụ = số cân gần nhất + lấy lên − bán từng ngày. Đếm trước 10:30 thì bán trong ngày đó vẫn trừ (giống kiểm kê kho).
  *  1 ký ra mấy phần: cột "1 ký = ? đv kho" trong tab SQ_KhoMonThem. */
 var CG_TAB = 'SQ_TuCG', H_CG = ['ID', 'Ngày', 'Giờ', 'Loại', 'Món', 'Bịch ngày', 'Kg', 'Người', 'Vai', 'Chi tiết (JSON)', 'Tạo lúc'];
-function cgR_(v) { return Math.round(v * 100) / 100; }
+function cgR_(v) { return Math.round(v * 1000) / 1000; }   // tới từng gram
 function cgVai_(nv) { var v = kmK_(nv.vai); return /quan ly|\bchu\b/.test(v) ? 'ql' : /thu ngan|ke toan/.test(v) ? 'tn' : /phuc vu/.test(v) && !/bep/.test(v) ? 'pv' : 'bep'; }
 function cgDoc_() { return kmDoc_(CG_TAB, H_CG).map(function (r, i) { return { row: i + 2, id: String(r[0]), ngay: chuanNgay_(r[1]), gio: String(r[2]), loai: String(r[3]), l: String(r[4]), lo: r[5] ? chuanNgay_(r[5]) : '', kg: kmSo1_(r[6]) || 0, ai: String(r[7]), vai: String(r[8]), ct: sqJ_(String(r[9] || ''), {}) || {} }; }).filter(function (x) { return x.id; }); }
 function cgSoXin_() { return cgDoc_().filter(function (x) { return x.ct.xin && x.ct.xin.tt === 'cho'; }).length; }
@@ -826,7 +826,7 @@ function cgKho_(id, ngay, loai, l, kg, ai, ghi) {   // ghi sang sổ kho chung, 
   var k = cgLoai_(l).k, x = kmGoc_().items.filter(function (y) { return kmGoi_(y.k) === k; })[0]; if (!x) throw new Error('Kho chưa có món này.');
   kmGhi_({ id: 'CG-' + id, ngay: ngay, loai: loai, bp: 'bep', nguoi: ai, ghi: ghi, ep: true, ds: kg || loai === 'kiem' ? [{ t: x.t, k: x.k, sl: kmR_(kg * cgHs_()[l]), dv: x.dv }] : [] });
 }
-function cgChu_(kg) { return String(cgR_(kg)).replace('.', ',') + ' kg'; }
+function cgChu_(kg) { return String(Math.round(kg * 100) / 100).replace('.', ',') + ' kg'; }
 function cgViec_(nv, p, loai) {
   var id = sqKiemId_(p.id), l = cgLoai_(p.l).id, v = cgVai_(nv), hn = homNay_();
   if (loai === 'nhap' && v === 'pv') throw new Error('Phần này để bếp nhập.'); if (loai === 'lay' && v === 'bep') throw new Error('Phần này để phục vụ lấy.'); if (loai === 'kiem' && v !== 'ql') throw new Error('Chỉ quản lý được kiểm kê tủ.');
