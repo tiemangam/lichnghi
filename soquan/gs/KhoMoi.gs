@@ -761,7 +761,7 @@ var KM_NT = [
   { id: 'pt', bp: 'bep', ten: 'Hàng Phan Thiết', ic: '🦑', m: [['ca trich', 'Chả cuốn cá trích', '🐟', { r: 50, rd: 'cuốn' }], ['rang muc', '', '🦑'], ['trung muc', 'Trứng mực trắng', '🥚', { r: 0.5, rd: 'kg' }], ['mam nem chai 350ml', 'Mắm nêm', '🍾']] },
   { id: 'nem', bp: 'bep', ten: 'Nem, chả, mộc', ic: '🍢', m: [['nem', '', '🍢'], ['cha', '', '🍥'], ['moc', '', '🍡']] },
   { id: 'lau', bp: 'bep', ten: 'Nước lẩu, xôi', ic: '🍲', m: [['nuoc lau chao', '', '🍲'], ['nuoc lau thom', '', '🍍'], ['xoi chien', '', '🍚']] },
-  { id: 'kem', bp: 'pv', ten: 'Bánh flan, kem, sữa chua', ic: '🍮', m: [['banh flan', '', '🍮'], ['kem chuoi tuoi tho', 'Kem chuối', '🍌'], ['sua chua pho mai da lat', 'Sữa chua', '🥛']] },
+  { id: 'kem', bp: 'pv', ten: 'Bánh flan, kem', ic: '🍮', m: [['banh flan', '', '🍮'], ['kem chuoi tuoi tho', 'Kem chuối', '🍌']] },
   { id: 'banh', bp: 'pv', ten: 'Bánh đa, bánh tráng', ic: '🍘', m: [['banh da', '', '🍘'], ['banh trang', '', '🫓']] },
   { id: 'nuoc', bp: 'pv', ten: 'Nước ngọt, nước suối', ic: '🥤', m: [['pepsi', '', '🥤', { th: 28 }], ['7 up', '', '🥤', { th: 28 }], ['mirinda xa xi', '', '🥤', { th: 28 }], ['sting', '', '🥤', { th: 28 }], ['nuoc suoi', '', '💧', { th: 24 }]] },
   { id: 'bia', bp: 'pv', ten: 'Bia', ic: '🍺', m: [['tiger bac', '', '🍺', { th: 24 }], ['tiger nau', '', '🍺', { th: 24 }], ['sai gon special', '', '🍺', { th: 24 }], ['strongbow', '', '🍏', { th: 24 }]] }
