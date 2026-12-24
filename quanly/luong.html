@@ -330,6 +330,8 @@ table.cmp tr.cur td{font-weight:700;color:var(--green)}
     </div>
   </section>
 
+  <section class="panel" id="appPanel" style="margin-top:14px" hidden></section>
+
   <div id="namBox"></div>
   <div class="main" id="main">
     <aside class="rail" aria-label="Danh sách nhân viên">
@@ -534,7 +536,7 @@ function luuTong(){
     });
   }, 2500);
 }
-function renderAll(){ luuTong(); renderTabs();
+function renderAll(){ luuTong(); renderTabs(); veApp();
   const v13 = S.view === 't13', m0 = M();
   document.getElementById('main').hidden = v13; document.getElementById('t13').hidden = !v13;
   document.getElementById('newPanel').hidden = v13 || !!(m0 && (m0.xl || m0.t13));
@@ -617,21 +619,22 @@ function shiftTable(m, p, c){
       else rows += `<tr class="${sun ? 'sun' : ''}">${lab}<td>${inp(cas[0],'vin')}</td><td>${inp(cas[0],'vout')}</td><td class="h">${pd.h ? num(pd.h) : '–'}</td>${hb}</tr>`;
       continue;
     }
-    if (!l.length){ rows += `<tr class="${sun ? 'sun ' : ''}off">${lab}<td colspan="2">Nghỉ</td><td class="h"></td>${hb}</tr>`; continue; }
+    if (!l.length){ rows += `<tr class="${sun ? 'sun ' : ''}off">${lab}<td colspan="${Math.max(2, cas.length)}">Nghỉ</td><td class="h"></td>${hb}</tr>`; continue; }
     if (two){
       const cell = ca => { const s = get(ca); if (!s) return '<td>–</td>'; const mk = mark(s);
-        return `<td class="${mk ? 'fix' : ''}">${s.vin || '?'} – ${s.vout || '?'}${mk}</td>`; };
-      rows += `<tr class="${sun ? 'sun' : ''}">${lab}${cell(cas[0])}${cell(cas[1])}<td class="h">${pd.h ? num(pd.h) : '–'}</td>${hb}</tr>`;
+        return `<td class="${mk ? 'fix' : ''}">${s.doan ? s.doan.join('<br>') : (s.vin || '?') + ' – ' + (s.vout || '?')}${mk}</td>`; };
+      rows += `<tr class="${sun ? 'sun' : ''}">${lab}${cas.map(cell).join('')}<td class="h">${pd.h ? num(pd.h) : '–'}</td>${hb}</tr>`;
     } else {
       const s = get(cas[0]) || l[0]; const mk = mark(s);
       const fi = mk && (s.flag.includes('VÀO') || s.flag.startsWith('Chỉnh')), fo = mk && (s.flag.includes('RA →') || s.flag.startsWith('Chỉnh'));
-      rows += `<tr class="${sun ? 'sun' : ''}">${lab}<td class="${fi ? 'fix' : ''}">${s.vin || '?'}${fi ? mk : ''}</td><td class="${fo ? 'fix' : ''}">${s.vout || '?'}${fo && !fi ? mk : ''}</td><td class="h">${pd.h ? num(pd.h) : '–'}</td>${hb}</tr>`;
+      if (s.doan) rows += `<tr class="${sun ? 'sun' : ''}">${lab}<td class="${mk ? 'fix' : ''}">${s.doan.map(x => x.split('–')[0]).join('<br>')}${mk}</td><td>${s.doan.map(x => x.split('–')[1]).join('<br>')}</td><td class="h">${pd.h ? num(pd.h) : '–'}</td>${hb}</tr>`;
+      else rows += `<tr class="${sun ? 'sun' : ''}">${lab}<td class="${fi ? 'fix' : ''}">${s.vin || '?'}${fi ? mk : ''}</td><td class="${fo ? 'fix' : ''}">${s.vout || '?'}${fo && !fi ? mk : ''}</td><td class="h">${pd.h ? num(pd.h) : '–'}</td>${hb}</tr>`;
     }
   }
-  const head = (two ? `<th style="text-align:left">Ngày</th><th>${esc(cas[0])}</th><th>${esc(cas[1])}</th>` : `<th style="text-align:left">Ngày</th><th>Vào</th><th>Ra</th>`)
+  const head = (two ? `<th style="text-align:left">Ngày</th>${cas.map(x => `<th>${esc(x)}</th>`).join('')}` : `<th style="text-align:left">Ngày</th><th>Vào</th><th>Ra</th>`)
     + `<th style="text-align:right">Giờ</th><th style="text-align:right">Th.nóng</th>`;
   return `<table class="days ${S.edit ? 'edit' : ''}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr><td class="d" colspan="3">Tổng giờ trong tháng</td><td class="h">${num(c.gio)}</td><td class="hb">${c.hot ? dots(c.hot / 1000) + 'k' : ''}</td></tr></tfoot></table>
+    <tfoot><tr><td class="d" colspan="${Math.max(2, cas.length) + 1}">Tổng giờ trong tháng</td><td class="h">${num(c.gio)}</td><td class="hb">${c.hot ? dots(c.hot / 1000) + 'k' : ''}</td></tr></tfoot></table>
     ${anyFix ? `<div class="fn"><i>★</i> Ca quên chấm công, quán đã điền bù: quên giờ ra tính giờ chuẩn −30 phút, quên giờ vào tính giờ chuẩn +30 phút.</div>` : ''}
     ${anyEdit ? `<div class="fn"><i>✎</i> Giờ đã được quán chỉnh lại.</div>` : ''}
     ${S.edit ? '' : `<div class="fn" data-html2canvas-ignore><i>⭐</i> Bấm vào ngày để đặt <b>thưởng nhân đôi</b> (cho bạn này hoặc cả quán).</div>`}`;
@@ -763,7 +766,7 @@ function onTime(e){
   p.shifts = (p.shifts || []).map(s => Object.assign({}, s));
   let s = p.shifts.find(x => x.i === i && x.ca === ca);
   if (!s){ s = {i, ca, vin:'', vout:'', flag:''}; p.shifts.push(s); }
-  s[k] = v; s.flag = 'Chỉnh tay'; delete s.h;
+  s[k] = v; s.flag = 'Chỉnh tay'; delete s.h; delete s.doan;
   if (!s.vin && !s.vout) p.shifts = p.shifts.filter(x => x !== s);
   p.shifts.sort((a, b) => a.i - b.i || a.ca.localeCompare(b.ca));
   saveStaff(p); renderLight();
@@ -972,7 +975,7 @@ async function capNhatThang(mid, att, fr, msg){
       round9: isBep && g.rows.some(r => r.ca === 'Full ca'), fixed: false, std: {}, rate: 0, base: 0, cc: 0, tn: 0, dt: 0, dtPending: false, khac: 0, khacNote: '', phone: '', ungTon: 0, ungTra: 0, status: 'wait', hidden: false};
     const tay = (old && old.shifts || []).filter(s => s.flag && s.flag.startsWith('Chỉnh tay'));
     const moi = processShifts(g, prof).filter(s => !tay.some(t => t.i === s.i && t.ca === s.ca)).concat(tay).sort((a, b) => a.i - b.i || a.ca.localeCompare(b.ca));
-    const id = old ? old._id : slug(g.sapo); const d = Object.assign({}, prof, {shifts: moi}); delete d._id;
+    const id = old ? old._id : slug(g.sapo); const d = Object.assign({}, prof, m.gioApp ? {sapoShifts: processShifts(g, prof)} : {shifts: moi}); delete d._id; // tháng dùng giờ app: giờ Sapo chỉ để so
     all[`staff-${mid}/${id}`] = d; old ? nCap++ : nMoi++;
   });
   msg('Đang lưu…');
@@ -1026,6 +1029,63 @@ document.getElementById('fRev2').addEventListener('change', async e => {
   } catch(err){ out.textContent = err.message; }
   e.target.value = '';
 });
+
+// ---------- 🕘 Giờ chấm công trên app (SQ_ChamCong) → bảng lương
+const APPC = {}; let appLam = false;
+const homThang = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+function gioCua(sh){ return Math.round((sh || []).reduce((a, s) => a + hoursOf(s), 0) * 100) / 100; }
+function layApp(mid, moi){ // giờ app của 1 tháng, nhớ tạm trong lúc mở trang
+  if (APPC[mid] && !moi) return; APPC[mid] = {tai: true};
+  apiL('chu_cc_thang', {thang: mid}).then(j => { APPC[mid] = j; const m = S.months[mid]; if (m && m.gioApp) return napGioApp(mid); }).catch(e => { APPC[mid] = {loi: e.message}; }).then(veApp);
+}
+// thay giờ làm bằng giờ app. Ngày nào anh đã chỉnh tay thì giữ nguyên cả ngày; bạn chưa có giờ app thì giữ giờ cũ
+function ghepApp(p, sh){ const tay = new Set((p.shifts || []).filter(s => (s.flag || '').startsWith('Chỉnh tay')).map(s => s.i));
+  return (p.shifts || []).filter(s => tay.has(s.i)).concat(sh.filter(s => !tay.has(s.i))).sort((a, b) => a.i - b.i || a.ca.localeCompare(b.ca)); }
+async function napGioApp(mid, bat){
+  const j = APPC[mid], m = S.months[mid]; if (!j || !j.nv || !m || !db) return;
+  const all = {};
+  staffOf(mid).forEach(p => { const a = j.nv[p._id]; if (!a || isPending(`staff-${mid}/${p._id}`)) return;
+    const moi = ghepApp(p, a.shifts); if (JSON.stringify(moi) === JSON.stringify(p.shifts || [])) return;
+    const d = Object.assign({}, p, {shifts: moi}); if (!p.sapoShifts) d.sapoShifts = p.shifts || []; delete d._id; all[`staff-${mid}/${p._id}`] = d; });
+  if (bat){ const mm = Object.assign({}, m, {gioApp: true}); delete mm._id; all[`months/${mid}`] = mm; }
+  if (Object.keys(all).length) await db.setMany(all);
+}
+async function veSapo(mid){
+  const all = {}, mm = Object.assign({}, S.months[mid], {gioApp: false}); delete mm._id; all[`months/${mid}`] = mm;
+  staffOf(mid).forEach(p => { if (!p.sapoShifts) return; const d = Object.assign({}, p, {shifts: p.sapoShifts}); delete d.sapoShifts; delete d._id; all[`staff-${mid}/${p._id}`] = d; });
+  await db.setMany(all);
+}
+async function taoTuApp(mid){
+  const [y, mo] = mid.split('-').map(Number), prevId = realIds().filter(x => x < mid).pop(); if (!prevId) throw new Error('Chưa có tháng trước để lấy lương/giờ.');
+  const all = {[`months/${mid}`]: {label: `${String(mo).padStart(2,'0')}/${y}`, y, m: mo, ndays: new Date(y, mo, 0).getDate(), revenue: [], bonus: S.months[prevId].bonus || DEFAULT_BONUS, driveFileId: '', driveSavedAt: '', gioApp: true}};
+  staffOf(prevId).forEach(p => { const d = Object.assign({}, p, {shifts: ((APPC[mid].nv || {})[p._id] || {shifts: []}).shifts, ungTon: Math.max(0, (p.ungTon || 0) - (p.ungTra || 0)), ungTra: 0, status: 'wait', hotOv: {}}); delete d._id; delete d.sapoShifts; all[`staff-${mid}/${p._id}`] = d; });
+  await db.setMany(all); subscribeStaff(mid); S.cur = mid; pickDefault();
+}
+function veApp(){
+  const el = document.getElementById('appPanel'); if (!el) return; const m = M(), ht = homThang();
+  if (!db || S.view === 't13' || !m || m.xl || m.t13){ el.hidden = true; return; }
+  const mid = S.cur; if (mid < '2027-01' && ht < '2027-01'){ el.hidden = true; return; } // bắt đầu từ tháng 1/2027
+  if (mid >= '2027-01') layApp(mid); if (!S.months[ht] && ht >= '2027-01') layApp(ht);
+  const j = APPC[mid], jh = APPC[ht], coH = !S.months[ht] && jh && jh.nv && Object.keys(jh.nv).length, co = j && j.nv && Object.keys(j.nv).length;
+  if (!co && !coH && !m.gioApp){ el.hidden = true; return; }
+  let h = '<h3>🕘 Giờ chấm công trên app</h3>';
+  if (coH) h += `<p>Tháng ${ht.slice(5)}/${ht.slice(0, 4)} đã có giờ chấm trên app mà chưa có bảng lương.</p><button type="button" class="btn primary" data-app="tao">Tạo bảng lương tháng ${ht.slice(5)}/${ht.slice(0, 4)} từ giờ app</button>`;
+  if (co || m.gioApp){
+    const ds = staffOf(mid).map(p => ({p, a: j && j.nv ? j.nv[p._id] : null, s: gioCua(m.gioApp ? p.sapoShifts : p.shifts)})).filter(x => x.a || x.s);
+    h += `<p>Tháng ${esc(m.label)} đang tính lương theo <b>${m.gioApp ? 'giờ app' : 'giờ Sapo'}</b>.${j && j.cho ? ` Còn ${j.cho} lần chấm chờ anh duyệt, chưa cộng.` : ''}${j && j.khongNoi && Object.keys(j.khongNoi).length ? ` <b>Chưa nối bảng lương:</b> ${Object.keys(j.khongNoi).map(esc).join(', ')} (nối ở Chấm công → Giờ vô ca).` : ''}</p>
+      <details><summary>So giờ app với giờ Sapo</summary><table class="days"><thead><tr><th style="text-align:left">Bạn</th><th>App</th><th>Sapo</th><th>Lệch</th></tr></thead><tbody>${ds.map(x => { const g = x.a ? x.a.gio : 0, l = Math.round((g - x.s) * 100) / 100; return `<tr><td class="d">${esc(x.p.name)}</td><td>${x.a ? num(g) : '–'}</td><td>${x.s ? num(x.s) : '–'}</td><td class="${Math.abs(l) >= 0.5 ? 'fix' : ''}">${x.a && x.s ? (l > 0 ? '+' : '') + num(l) : '–'}</td></tr>`; }).join('')}</tbody></table></details>
+      <button type="button" class="btn${m.gioApp ? '' : ' primary'}" data-app="${m.gioApp ? 'sapo' : 'bat'}" style="margin-top:10px">${m.gioApp ? 'Quay lại giờ Sapo' : 'Dùng giờ app để tính lương tháng này'}</button>`;
+  }
+  el.innerHTML = h + '<div class="toast" id="appMsg"></div>'; el.hidden = false;
+  el.querySelectorAll('[data-app]').forEach(b => b.onclick = async () => {
+    const v = b.dataset.app; if (appLam) return;
+    if (v !== 'tao' && !confirm(v === 'bat' ? `Tính lương tháng ${m.label} theo giờ chấm trên app? Giờ Sapo vẫn được giữ để quay lại.` : `Quay lại giờ Sapo cho tháng ${m.label}?`)) return;
+    appLam = true; b.disabled = true;
+    try { if (v === 'tao') await taoTuApp(ht); else if (v === 'bat') await napGioApp(mid, true); else await veSapo(mid); }
+    catch(e){ const t = document.getElementById('appMsg'); if (t) t.textContent = 'Chưa làm được: ' + e.message; }
+    appLam = false; renderAll();
+  });
+}
 
 // ---------- Google Drive
 let mcp = null;
@@ -1225,7 +1285,8 @@ function buildChamCong(mid){
         const s = (b.p.shifts || []).find(z => z.i === i && z.ca === x.ca);
         if (s){ if (s.vin) a[x.c] = s.vin; if (s.vout) a[x.c + 1] = s.vout; }
         const D = colL(x.c), E = colL(x.c + 1);
-        a[x.c + 2] = `=IF(AND(ISNUMBER(${D}${r})${SEP}ISNUMBER(${E}${r}))${SEP}ROUND((${E}${r}-${D}${r})*24${SEP}2)${SEP}"")`;
+        if (s && s.h != null) a[x.c + 2] = s.h; // ra vô nhiều lần trong ca: ghi đúng tổng giờ thật
+        else a[x.c + 2] = `=IF(AND(ISNUMBER(${D}${r})${SEP}ISNUMBER(${E}${r}))${SEP}ROUND((${E}${r}-${D}${r})*24${SEP}2)${SEP}"")`;
       });
       const b2 = cc.perDay[i] ? cc.perDay[i].b : 0; a[b.hotC] = b2 || null;
     });

@@ -828,6 +828,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
     <section id="t-bi" class="hide"><div id="biBox"></div></section>
     <section id="t-nv" class="hide">
       <div class="chips nvmuc" id="nvMuc"></div>
+      <div id="ccBox" class="hide"></div>
       <div id="qlBox" class="hide"></div>
       <div class="split" id="nvGoc"><div>
         <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:17px;color:var(--xanh)">Nhân viên dùng Sổ Quán</h3><button class="btn" id="nvThem">＋ Thêm nhân viên</button></div>
@@ -864,6 +865,8 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 <script src="khochu.js?v=1225a"></script>
 <script src="../soquan/khoakhung.js?v=1224a"></script>
 <script src="thabichu.js?v=1224a"></script>
+<script src="../soquan/chamcong.js?v=1225a"></script>
+<script src="chamcongchu.js?v=1225a"></script>
 <script>
 (function(){
 'use strict';
@@ -1111,19 +1114,25 @@ window.addEventListener('resize', function(){ if (TAB === 'nv' && QL_F[NVM()]) q
 // số đỏ trên nút: thông báo mới chưa xem, phục vụ / bếp chờ duyệt
 var QL_J = null;
 function qlSo(){ var j = QL_J; if (!j) return; var seen = +ls.get('gam_ql_seen') || 0, moi = (j.moi || []).filter(function(r){ return r.ms > seen; }).length;
-  QL_SO = { tb: moi, pv: j.choPV || 0, bep: j.choBep || 0 };
-  var tong = TRONG_APP ? 0 : moi + QL_SO.pv + QL_SO.bep, el = $('nNv'); if (el) { el.textContent = tong || ''; el.classList.toggle('hide', !tong); }
+  QL_SO = { tb: moi, pv: j.choPV || 0, bep: j.choBep || 0, cc: CC_SO };
+  nvSo();
   if (TAB === 'nv') veNvMuc(); }
 var QL_SO = {};
 // Nhân viên = 1 chỗ: Thông báo mới · Phục vụ · Bếp · Voucher · Lịch sử (từ app Quản lý) · Nhân viên & PIN · Bảng lương
-var NV_MUC = [['tb', '🔔 Thông báo mới', 1], ['pv', 'Phục vụ', 1], ['bep', 'Bếp', 1], ['vc', 'Voucher', 1], ['ls', 'Lịch sử', 1], ['nv', '👥 Nhân viên & mã PIN'], ['luong', '💵 Bảng lương']];
+var NV_MUC = [['tb', '🔔 Thông báo mới', 1], ['pv', 'Phục vụ', 1], ['bep', 'Bếp', 1], ['vc', 'Voucher', 1], ['ls', 'Lịch sử', 1], ['nv', '👥 Nhân viên & mã PIN'], ['cc', '🕘 Chấm công'], ['luong', '💵 Bảng lương']];
 function NVM(){ var m = ls.get('gam_nv_muc') || 'tb'; if (TRONG_APP && QL_V[m]) m = 'nv'; return NV_MUC.some(function(x){ return x[0] === m; }) ? m : 'tb'; }
 function veNvMuc(){ var m = NVM();
   $('nvMuc').innerHTML = NV_MUC.map(function(x){ var n = QL_SO[x[0]] || 0; return '<button class="chip' + (x[2] ? ' qlc' : '') + (m === x[0] ? ' on' : '') + '" data-nm="' + x[0] + '">' + x[1] + (n ? '<span class="n">' + n + '</span>' : '') + '</button>'; }).join('');
   [].forEach.call($('nvMuc').querySelectorAll('[data-nm]'), function(b){ b.onclick = function(){ ls.set('gam_nv_muc', b.getAttribute('data-nm')); nvMuc(); }; }); }
 function nvMuc(){ var m = NVM(); veNvMuc();
-  $('nvGoc').classList.toggle('hide', m !== 'nv'); $('qlBox').classList.toggle('hide', m === 'nv');
-  if (m === 'nv') taiNV(); else qlMo(m); }
+  $('nvGoc').classList.toggle('hide', m !== 'nv'); $('qlBox').classList.toggle('hide', m === 'nv' || m === 'cc'); $('ccBox').classList.toggle('hide', m !== 'cc');
+  if (m === 'nv') taiNV(); else if (m === 'cc') moCCChu(); else qlMo(m); }
+/* 🕘 Chấm công (chamcongchu.js) */
+var CCC = null, CC_SO = 0;
+function ccSo(n){ CC_SO = n; QL_SO.cc = n; if (TAB === 'nv') veNvMuc(); nvSo(); }
+function moCCChu(){ CCC = CCC || (window.GamCCChu ? GamCCChu({ api: apiThat, toast: toast, so: ccSo }) : null); if (CCC) CCC.mo($('ccBox')); else $('ccBox').textContent = 'Chưa tải được, bấm tải lại trang.'; }
+function ccPoll(){ if (!document.hidden && PASS) apiThat('chu_cc_so').then(function(j){ ccSo(j.n); }).catch(function(){}); }
+function nvSo(){ var tong = CC_SO + (TRONG_APP ? 0 : (QL_SO.tb || 0) + (QL_SO.pv || 0) + (QL_SO.bep || 0)), el = $('nNv'); if (el) { el.textContent = tong || ''; el.classList.toggle('hide', !tong); } }
 function qlPoll(lan){ if (document.hidden && lan !== 1) return; var k = ls.get('gam_ql_key'); if (!k) return;
   fetch(QL_EXEC + '?api=moi&since=0&key=' + encodeURIComponent(k) + '&_=' + Date.now()).then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok) { QL_J = j; qlSo(); } }).catch(function(){}); }
 window.addEventListener('storage', function(e){ if (e.key === 'gam_ql_seen') qlSo(); });
@@ -4460,7 +4469,7 @@ $('cpTenB').onclick = function(){ moDatTen('moi'); };
 $('cpTongB').onclick = function(){ moTongMoi(); };
 function batDau(){
   $('login').classList.add('hide'); $('app').classList.remove('hide');
-  setTimeout(function(){ qlKey().then(function(){ qlPoll(1); }); }, 1500); setInterval(qlPoll, 45000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) qlPoll(); });
+  setTimeout(function(){ qlKey().then(function(){ qlPoll(1); }); }, 1500); setInterval(qlPoll, 45000); setTimeout(ccPoll, 4000); setInterval(ccPoll, 180000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) qlPoll(); });
   moTab(TAB); if (TAB!=='db') setTimeout(function(){ api('chu_db_ds', {}).then(function(j){ if (!DQ.don) { DQ.don = j; dqDem(); } }).catch(function(){}); }, 3000); if (TAB!=='tm') taiTM(); if (TAB!=='cp') taiCP(); if (TAB!=='tong') taiTQ(); if (TAB!=='kho') setTimeout(function(){ if (!KH.data) taiKH(); }, 1500); setTimeout(taiSPO, 2200); if (TAB!=='huy') setTimeout(function(){ if (!H.data) api('chu_huy', hRange()).then(function(j){ H.data = j; $('nHuy').textContent = j.bangGia.filter(function(x){ return x.gia===''; }).length; $('nHuy').classList.toggle('hide', !+$('nHuy').textContent); }).catch(function(){}); }, 900);
 }
 /* (khởi động chuyển xuống cuối file – sau khi mọi biến như DG đã khai báo) */
