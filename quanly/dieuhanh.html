@@ -861,6 +861,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 <div id="toast"></div><div id="nhoTag" class="hide">⟳ đang cập nhật số mới…</div>
 <script src="../soquan/khonha.js?v=1224d"></script>
 <script src="khochu.js?v=1224e"></script>
+<script src="../soquan/khoakhung.js?v=1224a"></script>
 <script src="thabichu.js?v=1224a"></script>
 <script>
 (function(){
@@ -1072,7 +1073,7 @@ function moTab(t){
   [].forEach.call(document.querySelectorAll('.tabs button'), function(b){ b.classList.toggle('on', b.getAttribute('data-tab')===t); });
   $('t-nv').classList.toggle('hide', t!=='nv'); if (t==='nv') nvMuc();
   $('t-dc').classList.toggle('hide', t!=='dc'); if (t==='dc') taiDC();
-  $('t-bi').classList.toggle('hide', t!=='bi'); if (t==='bi') moBiChu();
+  $('t-bi').classList.toggle('hide', t!=='bi'); if (t==='bi') { if (window.GamKhoaKhung) GamKhoaKhung($('t-bi')); moBiChu(); }
   $('t-tong').classList.toggle('hide', t!=='tong'); if (t==='tong') { if (TQ.data) veTQ(); taiTQ(); taiAI(); }
   $('t-nh').classList.toggle('hide', t!=='nh'); if (t==='nh') { if (NH.data) veNH(); taiNH(); }
   $('t-dg').classList.toggle('hide', t!=='dg'); if (t==='dg') { if (DG.data && DG.data.thang === DG.th) { veDGNav(); veDG(); } else taiDG(); }

@@ -443,7 +443,8 @@ body.nhung{background:var(--giay)}
 </div>
 
 <script src="../soquan/khonha.js?v=1224d"></script>
-<script src="../soquan/thabi.js?v=1224a"></script>
+<script src="../soquan/khoakhung.js?v=1224a"></script>
+<script src="../soquan/thabi.js?v=1224b"></script>
 <script>
 (function(){
   var EXEC = 'https://script.google.com/macros/s/AKfycbyn5RT0xOX4pNvnxKIBuAvgvbvzNL4oj7eI-rMSK8OC87kALr5XgXsE7GiDbiqFGSop/exec';
@@ -742,7 +743,7 @@ body.nhung{background:var(--giay)}
     var THU = ['CN','T2','T3','T4','T5','T6','T7'], T7 = ['T2','T3','T4','T5','T6','T7','CN'], LY = { huy: 'Hư / đổ', nv: 'Nhân viên dùng', khong: 'Không rõ' };
     function api2(name, body){ body = body || {}; body.api = name; body.pin = KEY;
       return fetch(SQ_EXEC, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || 'Lỗi'); return j; }); }
-    var BI = null; function biShow(){ if (!window.ThaBi) { $('biBox').textContent = 'Chưa tải được, bấm tải lại trang.'; return; } BI = BI || ThaBi({ api: api2, toast: toast, khoa: '_ql' }); BI.moQL($('biBox')); }
+    var BI = null; function biShow(){ if (!window.ThaBi) { $('biBox').textContent = 'Chưa tải được, bấm tải lại trang.'; return; } if (window.GamKhoaKhung) GamKhoaKhung($('v-bi')); BI = BI || ThaBi({ api: api2, toast: toast, khoa: '_ql' }); BI.moQL($('biBox')); }
     function loiTxt(e){ var m = String(e && e.message || e); return /Sai mã PIN/i.test(m) ? 'Mã quản lý chưa khớp với Sổ Quán – nhờ anh Đạt kiểm tra lại mã.' : m; }
     function homNay(){ return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); }
     function gioVN(){ return new Date(Date.now() + 7 * 3600e3).getUTCHours(); }
