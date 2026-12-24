@@ -1047,12 +1047,12 @@ body.nhung{background:var(--giay)}
       var ok = SP.ds.filter(function(x){ return !x.loi; }), loi = SP.ds.filter(function(x){ return x.loi; });
       var ngs = {}; ok.forEach(function(x){ if (x.loai === 'tt' || x.loai === 'mon' || x.loai === 'kho' || x.loai === 'tq') ngs[x.ngay] = 1; });
       var ngD = Object.keys(ngs).sort(), ngTxt = ngD.length ? ngD.map(function(n){ return THU[dow(n)] + ', ' + dmk(n); }).join(' + ') : '';
-      var thieu = ok.length && ok.some(function(x){ return ngs[x.ngay]; }) ? F4.filter(function(f){ return !ok.some(function(x){ return x.loai === f[0]; }); }) : [];
+      var thieu = ok.length && ok.some(function(x){ return ngs[x.ngay]; }) ? F4.filter(function(f){ return f[0] !== 'kho' && !ok.some(function(x){ return x.loai === f[0]; }); }) : [];
       var dsNg = (SP.ngay || []).slice(0, 10);
       box.innerHTML = '<div class="ksp2"><div>' +
-        '<label class="kdrop' + (SP.keo ? ' on' : '') + '" id="spDrop"><input type="file" id="spFile" accept=".xls,.xlsx" multiple class="hide"><span class="ic">📥</span><b>Kéo thả 4 file Excel vào đây</b><span class="ksub">hoặc bấm để chọn file' + (ngTxt ? ' · ngày đang gửi: <b>' + ngTxt + '</b>' : '') + '</span></label>' +
+        '<label class="kdrop' + (SP.keo ? ' on' : '') + '" id="spDrop"><input type="file" id="spFile" accept=".xls,.xlsx" multiple class="hide"><span class="ic">📥</span><b>Kéo thả 3 file Excel vào đây</b><span class="ksub">hoặc bấm để chọn file' + (ngTxt ? ' · ngày đang gửi: <b>' + ngTxt + '</b>' : '') + '</span></label>' +
         '<div class="kslots">' + F4.map(function(f){ var x = ok.filter(function(y){ return y.loai === f[0]; })[0];
-          return '<div class="kslot ' + (x ? 'ok' : ok.length ? 'no' : '') + '">' + (x ? '<span class="kt g">✓ Đã nhận</span>' : ok.length ? '<span class="kt y">Còn thiếu</span>' : '<span class="kt m">Chưa chọn</span>') + '<b>' + f[1] + '</b><small>' + (x ? esc(x.mo) : f[2]) + '</small></div>'; }).join('') + '</div>' +
+          return '<div class="kslot ' + (x ? 'ok' : ok.length && f[0] !== 'kho' ? 'no' : '') + '">' + (x ? '<span class="kt g">✓ Đã nhận</span>' : f[0] === 'kho' ? '<span class="kt m">Khỏi gửi, app tự trừ</span>' : ok.length ? '<span class="kt y">Còn thiếu</span>' : '<span class="kt m">Chưa chọn</span>') + '<b>' + f[1] + '</b><small>' + (x ? esc(x.mo) : f[2]) + '</small></div>'; }).join('') + '</div>' +
         ok.filter(function(x){ return x.loai === 'khoky' || x.loai === 'monky' || x.loai === 'monkg'; }).map(function(x){ return '<div class="knote g">✓ ' + esc(x.mo) + '</div>'; }).join('') +
         loi.map(function(x){ return '<div class="knote ' + (x.loai === 'cc' ? '' : 'r') + '">⚠ ' + (x.ten ? '<b>' + esc(x.ten) + '</b>: ' : '') + esc(x.loi) + '</div>'; }).join('') +
         (ngD.length > 1 ? '<div class="knote">Các file không cùng 1 ngày – kiểm tra lại ngày khi xuất (vẫn gửi được).</div>' : '') +

@@ -859,7 +859,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 </div>
 <div id="toast"></div><div id="nhoTag" class="hide">⟳ đang cập nhật số mới…</div>
 <script src="../soquan/khonha.js?v=1224d"></script>
-<script src="khochu.js?v=1224c"></script>
+<script src="khochu.js?v=1224e"></script>
 <script>
 (function(){
 'use strict';
@@ -3700,7 +3700,7 @@ function moLienQuan(x, ovCha){
 /* ---------- KHO THEO TUẦN ---------- */
 var KT = { tuan: '', data: null, chon: null };
 KH.che = ls.get('gam_kh_che') || 'ngay';
-var KMC = null; function apiKM(n, b){ return apiThat(n, b).then(function(j){ if (/luu$|_ve$|_huy$|_kiem$|_mon$|_xoa$|_duyet$/.test(n)) ls.set('gam_c_ghi', String(Date.now())); return j; }); }
+var KMC = null; function apiKM(n, b){ return apiThat(n, b).then(function(j){ if (/luu$|_nap$|_them$|_ve$|_huy$|_kiem$|_mon$|_xoa$|_duyet$/.test(n)) ls.set('gam_c_ghi', String(Date.now())); return j; }); }
 function cheKho(c){
   KH.che = c; ls.set('gam_kh_che', c);
   $('khNgayV').classList.toggle('hide', c !== 'ngay'); $('khTuanV').classList.toggle('hide', c !== 'tuan');
