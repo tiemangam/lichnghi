@@ -805,7 +805,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
       <div id="plBody"><div class="loading">Đang tải…</div></div>
     </section>
     <section id="t-kho" class="hide">
-      <div class="chips khche" id="khChe"><button class="chip on" data-che="ngay">Theo ngày</button><button class="chip" data-che="tuan">Theo tuần · so doanh thu</button><button class="chip" data-che="km_soat">🛒 Soát đơn đặt</button><button class="chip" data-che="km_so">📒 Sổ nhập xuất · tiền còn trong kho</button><button class="chip" data-che="km_kiem">📋 Kiểm kê</button><button class="chip" data-che="km_ct">🍳 Công thức món</button><button class="chip" data-che="km_ghep">🔗 Tên hóa đơn</button></div>
+      <div class="chips khche" id="khChe"><button class="chip on" data-che="ngay">Theo ngày</button><button class="chip" data-che="tuan">Theo tuần · so doanh thu</button><button class="chip" data-che="km_soat">🛒 Soát đơn đặt</button><button class="chip" data-che="km_so">📒 Sổ nhập xuất · tiền còn trong kho</button><button class="chip" data-che="km_ke">🧂 Kệ bếp</button><button class="chip" data-che="km_ls">🕘 Lịch sử kho</button><button class="chip" data-che="km_kiem">📋 Kiểm kê</button><button class="chip" data-che="km_ct">🍳 Công thức món</button><button class="chip" data-che="km_ghep">🔗 Tên hóa đơn</button></div>
       <div id="kmChu" class="hide"></div>
       <div class="card hide" id="khBep" style="margin-bottom:12px"></div><input type="file" id="dlFile" accept=".xlsx,.xls" class="hide">
       <div id="khTuanV" class="hide"></div>
@@ -858,8 +858,8 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
   </main>
 </div>
 <div id="toast"></div><div id="nhoTag" class="hide">⟳ đang cập nhật số mới…</div>
-<script src="../soquan/khonha.js?v=1224b"></script>
-<script src="khochu.js?v=1224a"></script>
+<script src="../soquan/khonha.js?v=1224c"></script>
+<script src="khochu.js?v=1224c"></script>
 <script>
 (function(){
 'use strict';
@@ -3700,7 +3700,7 @@ function moLienQuan(x, ovCha){
 /* ---------- KHO THEO TUẦN ---------- */
 var KT = { tuan: '', data: null, chon: null };
 KH.che = ls.get('gam_kh_che') || 'ngay';
-var KMC = null; function apiKM(n, b){ return apiThat(n, b).then(function(j){ if (/luu$|_ve$|_huy$|_kiem$|_mon$/.test(n)) ls.set('gam_c_ghi', String(Date.now())); return j; }); }
+var KMC = null; function apiKM(n, b){ return apiThat(n, b).then(function(j){ if (/luu$|_ve$|_huy$|_kiem$|_mon$|_xoa$|_duyet$/.test(n)) ls.set('gam_c_ghi', String(Date.now())); return j; }); }
 function cheKho(c){
   KH.che = c; ls.set('gam_kh_che', c);
   $('khNgayV').classList.toggle('hide', c !== 'ngay'); $('khTuanV').classList.toggle('hide', c !== 'tuan');
