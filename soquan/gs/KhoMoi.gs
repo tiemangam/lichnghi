@@ -58,13 +58,13 @@ function kmBu_() {
   var S = {}, sh = sqTabKho_(); sqKhoMeta_().forEach(function (x) { if (x.loai !== 'kho' || x.ngay < KM_BATDAU) return; ngays[x.ngay] = 1; var m = S[x.ngay] = {}; sqKhoMon_(sqJ_(String(sh.getRange(x.row, 5).getValue() || ''), [])).forEach(function (a) { m[kmK_(a[0])] = a; }); });
   var ds = Object.keys(ngays).sort();
   Object.keys(A).forEach(function (k) {
-    var L = 0;
+    var L = 0, R = null, gd = '';
     ds.forEach(function (d) {
       var l = (A[k][d] || []).slice().sort(function (a, b) { return a.gio < b.gio ? -1 : a.gio > b.gio ? 1 : a.row - b.row; }), a = S[d] && S[d][k], N = 0, X = 0, dem = null;
-      l.forEach(function (x) { if (x.loai === 'kiem') dem = x.sl; else if (x.loai === 'xuat') { X += x.sl; if (dem !== null) dem -= x.sl; } else { N += x.sl; if (dem !== null) dem += x.sl; } });
-      if (!a) { if (S[d]) return; L += N - X; return; }   // ngày chưa có file Sapo: giữ số của app
+      l.forEach(function (x) { if (x.loai === 'kiem') { dem = x.sl; gd = x.gio; } else if (x.loai === 'xuat') { X += x.sl; if (dem !== null) dem -= x.sl; } else { N += x.sl; if (dem !== null) dem += x.sl; } });
+      if (!a) { if (S[d]) return; L = dem !== null && R !== null ? dem - R : L + N - X; return; }   // ngày chưa có file Sapo: giữ số của app
       var o = { truoc: kmR_(L), them: kmR_(Math.max(N, a[4])), giam: kmR_(-Math.max(X, -a[5])) };
-      L += (o.them - a[4]) + (o.giam - a[5]); if (dem !== null) L = dem - a[7];
+      L += (o.them - a[4]) + (o.giam - a[5]); if (dem !== null) L = dem + (gd < '10:30' ? a[3] : 0) - a[7]; R = a[7];   // đếm trước giờ mở cửa thì món bán trong ngày vẫn trừ tiếp
       o.sau = kmR_(L); (_KM_BU[d] = _KM_BU[d] || {})[k] = o;
     });
   });
@@ -200,7 +200,9 @@ function kmSoNgay_(p) {
 
 /* ---------- lưu hóa đơn xong → tự nhập kho (gọi từ sqXuLy_) ---------- */
 function kmSau_(api, p, r) {
-  if (/^(nv|chu)_(sapo_luu|bep_kiem|bep_dat|kho_cd|kho_nhom|dl_file|dl_sua)$/.test(api)) { try { CacheService.getScriptCache().removeAll(['km_goc', 'km_dv']); } catch (e) { } return; }
+  if (/^(nv|chu)_(sapo_luu|bep_kiem|bep_dat|kho_cd|kho_nhom|dl_file|dl_sua)$/.test(api)) { try { CacheService.getScriptCache().removeAll(['km_goc', 'km_dv']); } catch (e) { }
+    if (/sapo_luu$/.test(api)) { try { var nd = (Array.isArray(p.ds) ? p.ds : []).filter(function (x) { return x && (x.loai === 'mon' || x.loai === 'kho'); }).map(function (x) { return String(x.ngay); }).sort(); if (nd.length) r.khoTru = khoa_(function () { return kbTao_(nd[0]); }); } catch (e) { r.khoLoi = String(e && e.message || e); } }   // tự trừ kho theo món bán
+    return; }
   if ((api === 'nv_luu_hd' || api === 'nv_luu_tudat') && Array.isArray(p.kho)) {
     try {
       var nv = sqNV_(p.pin), g = kmGoc_(), ngay = sqKiemNgay_(p.ngay), moi = chu_(p.moi, 60);
@@ -426,8 +428,9 @@ function kmCtDs_() {
   var lay = function (t) { var k = khongDau_(t); return M[k] || (M[k] = { ten: t, ban: 0, ds: [] }); };
   sqSapoRows_().forEach(function (x) { if (x.loai === 'mon' && x.ngay >= tu) (x.d.mon || []).forEach(function (m) { lay(m.ten).ban += so_(m.sl); }); });
   rows.forEach(function (r) { if (r.bat) lay(r.mon).ds.push({ nvl: r.nvl, sl: r.sl, dv: r.dv }); });
-  var kho = g.items.map(function (x) { var s = cd[sqKhoK_(x.t)] || {}; return { t: x.t, dv: x.dv, dvg: s.dvg || '', quy: s.quy || '', tru: x.nB > 0 ? 'kho' : 'tu', ban: x.nB > 0 }; }), ks = {}; kho.forEach(function (x) { ks[khongDau_(x.t.replace(/\s*\(Giá thường\)/i, ''))] = 1; });
-  return { kho: kho, mon: Object.keys(M).map(function (k) { var o = M[k]; o.bo = boQua.indexOf(k) >= 0; o.san = !o.ds.length && !!ks[k]; return o; }).sort(function (a, b) { return b.ban - a.ban; }) };
+  var bk = {}, coBan = {}, kb = kbDs_(); kb.forEach(function (r) { (bk[r.m] = bk[r.m] || []).push({ nvl: r.nvl, sl: r.sl }); coBan[r.k] = 1; if (!M[khongDau_(r.mon)]) lay(r.mon); });
+  var kho = g.items.map(function (x) { var s = cd[sqKhoK_(x.t)] || {}; return { t: x.t, dv: x.dv, dvg: s.dvg || '', quy: s.quy || '', tru: (kb.length ? coBan[x.k] : x.nB > 0) ? 'kho' : 'tu', ban: x.nB > 0 }; }), ks = {}; kho.forEach(function (x) { ks[khongDau_(x.t.replace(/\s*\(Giá thường\)/i, ''))] = 1; });
+  return { kho: kho, mon: Object.keys(M).map(function (k) { var o = M[k]; o.bo = boQua.indexOf(k) >= 0; o.san = !o.ds.length && !!ks[k]; o.bk = bk[kbK_(o.ten)] || []; return o; }).sort(function (a, b) { return b.ban - a.ban; }) };
 }
 function kmCtLuu_(p) {
   var mon = chu_(p.mon, 80); if (!mon) throw new Error('Thiếu tên món.');
@@ -681,3 +684,63 @@ KM_API.chu_ke_luu = function (p) { sqChu_(p.pass); keChuLuu_(p); return keChu_()
 KM_API.chu_ke_ls = function (p) { sqChu_(p.pass); var r = keLs_(p); r.xin = keXinCho_(); return r; };
 KM_API.chu_ke_xoa = function (p) { sqChu_(p.pass); return keXoa_(p); };
 KM_API.chu_ke_duyet = function (p) { sqChu_(p.pass); return keDuyet_(p); };
+
+/* ======================= BÁN TRỪ KHO (24/12/2026) =======================
+ * Bảng SQ_KhoBan: bán 1 phần món nào thì trừ món gì trong kho, bao nhiêu (đúng liên kết trên Sapo). Số lượng chỉ nằm trong Sheet, không ghi trong mã.
+ * Ngày nào Sơn chỉ gửi số bán (không gửi file kho Sapo) thì app tự tạo dòng kho của ngày đó trong DH_Kho: đầu = cuối hôm trước, bán = số phần × bảng này.
+ * Cột nhập / xuất của dòng tự tạo để 0; phiếu trong app được cộng trừ ở kmBu_ như bình thường. Có file kho Sapo thì file đó thay dòng tự tạo.
+ */
+var KB_TAB = 'SQ_KhoBan', H_KB = ['Món bán', 'Món trong kho', 'Bán 1 phần trừ (đơn vị kho)', 'Nguồn', 'Lúc'], KB_LUC = 'app tự trừ', _KB = null;
+function kbK_(s) { return khongDau_(s).replace(/,/g, '.').replace(/\s*([()])\s*/g, '$1').replace(/[.\s]+$/, '').replace(/\s+/g, ' ').trim(); }
+function kbDs_() { return _KB || (_KB = kmDoc_(KB_TAB, H_KB).map(function (r) { return { mon: String(r[0]), m: kbK_(r[0]), nvl: String(r[1]), k: kmK_(r[1]), sl: kmSo1_(r[2]) || 0, src: String(r[3]) }; }).filter(function (x) { return x.m && x.k && x.sl > 0; })); }
+function kbGhi_(rows) { var sh = kmTab_(KB_TAB, H_KB), n = sh.getLastRow(), luc = bayGio_(); if (n > 1) sh.getRange(2, 1, n - 1, H_KB.length).clearContent(); if (rows.length) sh.getRange(2, 1, rows.length, H_KB.length).setValues(rows.map(function (x) { return [x.mon, x.nvl, String(x.sl), x.src || 'anh', luc]; })); _KB = null; }
+function kbTinh_(mon) { var m = {}, o = {}; (mon || []).forEach(function (x) { var k = kbK_(x.ten); m[k] = (m[k] || 0) + so_(x.sl); }); kbDs_().forEach(function (r) { if (m[r.m]) o[r.k] = kmR_((o[r.k] || 0) + m[r.m] * r.sl); }); return o; }
+function kbThem_(ds) { var co = {}, them = kmProp_('KM_KHO_THEM', []); ds.forEach(function (a) { co[kmK_(a[0])] = 1; }); return ds.concat(them.filter(function (x) { return !co[kmK_(x.t)]; }).map(function (x) { return [x.t, x.dv, 0, 0, 0, 0, 0, 0]; })); }
+// tạo lại dòng kho tự trừ từ ngày `tu` trở đi (gọi trong khoa_)
+function kbTao_(tu) {
+  if (!kbDs_().length) return 0; if (tu < KM_BATDAU) tu = KM_BATDAU;
+  var sh = sqTabKho_(), kho = {}, truoc = null, mon = {}, n = 0;
+  sqKhoMeta_().forEach(function (x) { if (x.loai !== 'kho') return; kho[x.ngay] = x; if (x.ngay < tu && (!truoc || x.ngay > truoc.ngay)) truoc = x; });
+  if (!truoc) return 0;
+  sqSapoRows_().forEach(function (x) { if (x.loai === 'mon' && x.ngay >= tu) mon[x.ngay] = x.d.mon || []; });
+  var doc = function (x) { return sqKhoMon_(sqJ_(String(sh.getRange(x.row, 5).getValue() || ''), [])); }, cu = doc(truoc), ng = {};
+  Object.keys(kho).concat(Object.keys(mon)).forEach(function (d) { if (d >= tu) ng[d] = 1; });
+  Object.keys(ng).sort().forEach(function (d) {
+    var x = kho[d]; if (x && x.luc.indexOf(KB_LUC) !== 0) { var that = doc(x), du = kbThem_(that); if (du.length > that.length) sh.getRange(x.row, 5).setValue(JSON.stringify(du)); cu = du; return; }
+    if (!mon[d]) { if (x) cu = doc(x); return; }
+    var b = kbTinh_(mon[d]), moi = kbThem_(cu).map(function (a) { var v = b[kmK_(a[0])] || 0; return [a[0], a[1], a[7], v ? -v : 0, 0, 0, a[6], kmR_(a[7] - v)]; }), s = JSON.stringify(moi);
+    if (!x || JSON.stringify(doc(x)) !== s) { sh.getRange(x ? x.row : sh.getLastRow() + 1, 1, 1, 6).setValues([[d, 'kho', d, '1', s, KB_LUC + ' · ' + bayGio_()]]); n++; }
+    cu = moi;
+  });
+  _KM_LS = null; _KM_BU = null; try { CacheService.getScriptCache().removeAll(['km_goc', 'km_dv', 'ke_goi']); } catch (e) { }
+  return n;
+}
+// so số app tự trừ với cột "bán" trong file kho Sapo, những ngày có đủ hai file
+function kbSo_(p) {
+  var n = Math.min(40, Math.max(1, so_(p.n) || 14)), tu = congNgay_(homNay_(), -n), sh = sqTabKho_(), mon = {}, o = {}, ngays = [], co = {};
+  kbDs_().forEach(function (r) { co[r.k] = 1; });
+  sqSapoRows_().forEach(function (x) { if (x.loai === 'mon' && x.ngay >= tu) mon[x.ngay] = x.d.mon || []; });
+  sqKhoMeta_().forEach(function (x) { if (x.loai !== 'kho' || x.ngay < tu || !mon[x.ngay] || x.luc.indexOf(KB_LUC) === 0) return; ngays.push(x.ngay); var b = kbTinh_(mon[x.ngay]);
+    sqKhoMon_(sqJ_(String(sh.getRange(x.row, 5).getValue() || ''), [])).forEach(function (a) { var k = kmK_(a[0]), v = b[k] || 0, s = -a[3]; if (!v && !s && !co[k]) return; var y = o[k] || (o[k] = { t: a[0], dv: a[1], app: 0, sapo: 0, ng: [] }); y.app = kmR_(y.app + v); y.sapo = kmR_(y.sapo + s); if (Math.abs(v - s) > 0.011) y.ng.push([x.ngay, v, s]); }); });
+  return { ngays: ngays.sort(), items: Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.ng.length - a.ng.length || a.t.localeCompare(b.t); }) };
+}
+function kbSl_(v) { var s = kmSo1_(v); if (!(s > 0) || s > 10000) throw new Error('Số lượng trừ không đúng.'); return Math.round(s * 1e5) / 1e5; }
+function kbNap_(p) { var g = kmGoc_(), rows = (Array.isArray(p.ds) ? p.ds : []).slice(0, 600).map(function (d) { return { mon: chu_(d.mon, 80), nvl: kmTen_(g, d.nvl).t, sl: kbSl_(d.sl), src: chu_(p.src, 10) || 'Sapo' }; }); if (!rows.length) throw new Error('Chưa có dòng nào.'); return khoa_(function () { kbGhi_(rows); return { n: rows.length }; }); }
+function kbLuu_(p) {
+  var mon = chu_(p.mon, 80), m = kbK_(mon), g = kmGoc_(); if (!m) throw new Error('Thiếu tên món.'); var co = {};
+  var ds = (Array.isArray(p.ds) ? p.ds : []).slice(0, 20).map(function (d) { var x = kmTen_(g, d.nvl); if (co[x.k]) throw new Error(x.t + ' bị chọn 2 lần.'); co[x.k] = 1; return { mon: mon, nvl: x.t, sl: kbSl_(d.sl), src: 'anh' }; });
+  return khoa_(function () { _KB = null; kbGhi_(kbDs_().filter(function (x) { return x.m !== m; }).concat(ds)); return { n: ds.length }; });
+}
+function kbKhoThem_(p) {
+  var t = chu_(p.ten, 70), dv = chu_(p.dv, 15); if (!t || !dv) throw new Error('Gõ tên món và đơn vị.');
+  return khoa_(function () {
+    if (kmGoc_().items.some(function (x) { return x.k === kmK_(t); })) throw new Error('Kho đã có món này.');
+    var ds = kmProp_('KM_KHO_THEM', []).filter(function (x) { return kmK_(x.t) !== kmK_(t); }); ds.push({ t: t, dv: dv }); kmPropGhi_('KM_KHO_THEM', ds);
+    var x = sqKhoMeta_().filter(function (y) { return y.loai === 'kho'; }).sort(function (a, b) { return a.ngay < b.ngay ? 1 : -1; })[0], c = sqTabKho_().getRange(x.row, 5); c.setValue(JSON.stringify(kbThem_(sqKhoMon_(sqJ_(String(c.getValue() || ''), [])))));
+    try { CacheService.getScriptCache().removeAll(['km_goc', 'km_dv']); } catch (e) { } return {};
+  });
+}
+KM_API.chu_kb_nap = function (p) { sqChu_(p.pass); return kbNap_(p); };
+KM_API.chu_kb_luu = function (p) { sqChu_(p.pass); return kbLuu_(p); };
+KM_API.chu_kb_so = function (p) { sqChu_(p.pass); return kbSo_(p); };
+KM_API.chu_kb_kho_them = function (p) { sqChu_(p.pass); return kbKhoThem_(p); };
