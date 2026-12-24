@@ -919,7 +919,7 @@ function vaoHome(){
   var cn = (S.cn && S.cn.length) ? S.cn : (THEO_VAI[kd(S.vai)] || ['hd','dicho','td','huy']), ds = [];
   ['tn','kho','hd','xemhd','td','dicho','huy','sapo','kiemchi','dodung'].forEach(function(c){ if (cn.indexOf(c)>=0) (CN_O[c]||[]).forEach(function(o){ if (ds.indexOf(o)<0) ds.push(o); }); });
   ds.splice(1, 0, 'db', 'km'); // đặt bàn, nhập xuất kho: ai cũng thấy
-  ds.unshift('bi'); // thả bi: ai cũng thấy, luôn nằm đầu
+  if (/phuc vu|quan ly|thu ngan|ke toan|\bchu\b/.test(kd(S.vai))) ds.unshift('bi'); // thả bi: bếp không thấy
   if (ds.indexOf('be') < 0) ds.push('be');
   if (ds.indexOf('sc') < 0) ds.push('sc'); // báo sự cố: ai cũng thấy // báo bể dụng cụ: ai cũng thấy
   $('tiles').innerHTML = ds.map(function(k2, i){ var t = TILES[k2];
