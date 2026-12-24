@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#445803">
 <title>Sổ Quán · Nhà Gặm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="khogam.css?v=1225d" rel="stylesheet">
 <style>
 /* Sổ Quán – tab trong app Nhà Gặm. Kiểu "Gặm tròn": nền kem chấm mờ, thẻ kem trắng bo tròn, xanh #445803, đỏ ớt #B11002 chỉ cho số tiền chính / cảnh báo. */
 :root{--nen:#F5ECD7;--the:#FFFCF5;--xanh:#445803;--xanhn:#EBEED8;--kem:#F8E8C4;--do:#B11002;--don:#FBE7E2;--muc:#2C2418;--muc2:#6E604A;--vang:#C9932E;--vangn:#FBEFD2;--vien:#E7D9B9;
@@ -781,8 +782,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 
 <!-- KHO NHÀ GẶM: xuất, bếp nhập, đặt hàng, kiểm kê (khonha.js) -->
 <section id="v-km" class="v hide">
-  <div class="top"><button class="back" data-back>‹</button><div class="sp"><b>📦 Nhập · xuất kho</b><small id="kmSub"></small></div></div>
-  <div class="pg" style="padding-bottom:20px"><div id="kmBox"></div></div>
+  <div id="kmBox"></div>
 </section>
 
 <!-- THẢ BI TRÚNG QUÀ (thabi.js) -->
@@ -801,8 +801,8 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="tucg.js?v=1225c"></script>
-<script src="khonha.js?v=1225b"></script>
+<script src="tucg.js?v=1225d"></script>
+<script src="khonha.js?v=1225d"></script>
 <script src="khoakhung.js?v=1224a"></script>
 <script src="thabi.js?v=1224b"></script>
 <script>
@@ -861,7 +861,7 @@ function show(v, push){
 }
 window.addEventListener('popstate', function(e){
   var v = (e.state && e.state.v) || 'home';
-  if (dongLop()) { history.pushState({ v:S.view }, '', '#'+S.view); return; }
+  if (dongLop() || (S.view === 'km' && KM && KM.lui && KM.lui())) { history.pushState({ v:S.view }, '', '#'+S.view); return; }
   if (!S.pin) v = 'pin';
   show(v, false);
 });
@@ -3002,8 +3002,8 @@ function kcXem(x){
 }
 
 /* ---------- 📦 KHO NHÀ GẶM (khonha.js) ---------- */
-var KM = window.KhoNha ? KhoNha.tao({ api: function(n, b){ return api(n, b, 45000); }, toast: toast, vai: function(){ return S.vai || ''; } }) : null, KMG = { hd: {}, td: {} };
-function moKM(){ if (!KM) { toast('Chưa tải được phần kho, mở lại app giúp nhé'); return; } $('kmSub').textContent = S.ten + (S.vai ? ' · ' + S.vai : ''); show('km'); KM.mo($('kmBox')); }
+var KM = window.KhoNha ? KhoNha.tao({ api: function(n, b){ return api(n, b, 45000); }, toast: toast, vai: function(){ return S.vai || ''; }, gm: 1, ra: function(){ history.back(); } }) : null, KMG = { hd: {}, td: {} };
+function moKM(){ if (!KM) { toast('Chưa tải được phần kho, mở lại app giúp nhé'); return; } show('km'); KM.mo($('kmBox')); }
 var BI = window.ThaBi ? ThaBi({ api: function(n, b){ return api(n, b, 30000); }, toast: toast, ql: function(){ return /quản lý|chủ/i.test(S.vai || ''); } }) : null;
 function moBi(){ if (!BI) { toast('Chưa tải được phần thả bi, mở lại app giúp nhé'); return; } show('bi'); if (window.GamKhoaKhung) GamKhoaKhung($('v-bi')); BI.mo($('biBox')); }
 function kmGan(body, kq){ if (!kq) return body; body.kho = kq.kho; body.ghepMoi = kq.ghepMoi; return body; }
