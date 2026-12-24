@@ -62,7 +62,7 @@ function tao(o){   // o = { api, toast, chu, xong(j), gm }   gm = giao diện m�
   function docLe(){ var v = String(T.le || '').trim().replace(',', '.'); if (v === '') return 0; v = +v; return v > 0 && v < 1 ? r2(v) : v === 0 ? 0 : v >= 10 && v <= 20000 ? r2(v/1000) : NaN; }   // gõ 200 (gram) hay 0,2 (ký)
   function hai(l, kg){ return so(kg)+' kg · '+ph(l, kg); }
   function ngays(l){ var x = J.tu[l].lo; return Object.keys(x).filter(function(d){ return x[d] > 0; }).sort(); }
-  function nhan(j){ if (J && j.homNay !== J.homNay) cu = []; J = j; if (o.xong) o.xong(j); }
+  function nhan(j){ if (J && j.homNay !== J.homNay) cu = []; J = j; if (o.cho) o.cho().forEach(function(c){ ap(c.x); }); if (o.xong) o.xong(j); }
   function mo(el, t){ box = el; el.classList.add('cg'); if (o.gm) el.classList.add('gm'); if (t) tab = t; ve(); tai(); }
   function tai(){ var n = ++tai0; o.api(P, {}).then(function(j){ if (n !== tai0) return; nhan(j); ve(); }).catch(function(e){ if (n !== tai0) return; if (!J && box) box.innerHTML = '<div class="card">Chưa tải được: '+esc(e.message)+'</div>'; else o.toast('Chưa cập nhật được số mới: '+e.message, 5000); }); }
   function ve(){
@@ -168,8 +168,13 @@ function tao(o){   // o = { api, toast, chu, xong(j), gm }   gm = giao diện m�
     if (T && T.gui) return; var t = T || {}; t.gui = 1; tai0++; var chu0 = bt && bt.textContent; [].forEach.call((dim || box).querySelectorAll('button'), function(x){ x.disabled = true; }); if (bt) bt.textContent = 'Đang lưu…';
     o.api(P+api, b).then(function(j){ t.gui = 0; cu = []; nhan(j); dong(); ve(); ok(); }).catch(function(e){ t.gui = 0; if (dim) { [].forEach.call(dim.querySelectorAll('button'), function(x){ x.disabled = false; }); if (bt) bt.textContent = chu0; nut(); } else ve(); o.toast('Chưa lưu được: '+e.message, 7000); });
   }
-  function hoiH(M, a, f){ if (!o.hoi) return f(function(){}); o.hoi(M, [a], f); }
-  function lay(kg, bt){ var l = T.l, d = T.ngay, id = T.id; hoiH('x', [L(l).ten, ph(l, kg), so(kg)+' kg, bịch ngày '+dm(d)], function(sau){ gui('_lay', { id:id, l:l, lo:d, kg:kg }, function(){ o.toast('✓ Đã lấy '+so(kg)+' kg ngày '+dm(d)+'. Tủ bếp còn '+so(J.tu[l].bep)+' kg', 5000); sau(); }, bt); }); }
+  // giao diện mới: ghi ngay vào số trong máy, gửi ngầm qua hàng chờ của kho (o.gui); số máy chủ đã có mã này thì không cộng lần nữa
+  function ap(x){ if (J.ngay.some(function(n){ return n.so.some(function(y){ return y.id === x.id; }); })) return; var n = J.ngay[0], c = [J.tu[x.l]]; if (n && n.d === J.homNay) { n.so.push(x); if (n.con && n.con[x.l]) c.push(n.con[x.l]); }
+    c.forEach(function(t){ var d = x.k === 'nhap' ? x.d : x.n, k = x.k === 'nhap' ? x.kg : -x.kg; t.bep = r2(t.bep+k); if (t.lo) t.lo[d] = r2((t.lo[d] || 0)+k); if (x.k === 'lay') t.pv = r2(t.pv+x.kg); }); }
+  function gui2(api, b, k, chu){ var x = { id:b.id, d:J.homNay, g:new Date(Date.now()+252e5).toISOString().slice(11,16), k:k, l:b.l, n:b.lo || '', kg:b.kg, ai:J.ten }; tai0++; o.gui(P+api, b, chu, x); ap(x); dong(); ve(); }
+  function lay(kg, bt){ var l = T.l, d = T.ngay, b = { id:T.id, l:l, lo:d, kg:kg };
+    if (o.gui) { var chu = 'Đã lấy '+ph(l, kg)+' '+L(l).ngan+', bịch ngày '+dm(d); gui2('_lay', b, 'lay', chu.slice(3)); return o.xongLay(chu, [L(l).ten, ph(l, kg), so(kg)+' kg, bịch ngày '+dm(d)]); }
+    gui('_lay', b, function(){ o.toast('✓ Đã lấy '+so(kg)+' kg ngày '+dm(d)+'. Tủ bếp còn '+so(J.tu[l].bep)+' kg', 5000); }, bt); }
   function xem(x){
     var qy = quyen(x), z = x.xin, l = x.l; T = {};
     tam(L(l).ten, '<div class="card"><div class="xem"><p><strong>'+esc(x.ai)+'</strong> '+(x.k === 'nhap' ? 'nhập vào' : x.k === 'lay' ? 'lấy lên phục vụ' : 'kiểm kê '+tuKiem(x))+'</p><div class="to '+dau(x)+'">'+chu(x)+(x.kg ? ' <small>('+ph(l, Math.abs(x.kg))+')</small>' : '')+'</div><p>'+esc(x.g)+', ngày '+dm(x.d)+(x.n ? '. Bịch ngày '+dm(x.n) : '')+'</p></div>'+
@@ -186,7 +191,8 @@ function tao(o){   // o = { api, toast, chu, xong(j), gm }   gm = giao diện m�
     var l = T.l, x = T.sua, nhap = !x && T.viec === 'nhap', n = T.tui, e = nhap ? docLe() : 0, k = !x && o.gm ? tuiKg() : nhap ? r2(n*tui(l) + e) : vua(doc(T.go)); if (!(k >= 0)) return;
     if (x) { var xin = quyen(x) === 'xin'; return gui('_sua', { id:x.id, moi:k, ly:T.ly.trim() }, function(){ o.toast(xin ? 'Đã gửi, chờ quản lý duyệt' : '✓ Đã sửa thành '+so(k)+' kg', 4000); }, b); }
     if (T.viec === 'lay') return lay(k, b);
-    var id = T.id; hoiH('l', [L(l).ten, ph(l, k), tenTui(n, e)+', '+so(k)+' kg'], function(sau){ gui('_nhap', { id:id, l:l, kg:k }, function(){ T = {}; tam('Đã nhập, kho tự cộng rồi', 'Ghi lên túi giống vầy:'+(n ? '<div class="nhan"><b>'+L(l).nhan+'</b><b>Ngày '+dm(J.homNay)+'</b>'+gr(tui(l))+', '+TUI+' phần</div>' : '')+(e ? '<div class="nhan"><b>'+L(l).nhan+'</b><b>Ngày '+dm(J.homNay)+'</b>Túi lẻ '+gr(e)+', '+ph(l, e)+'</div>' : '')+'<p class="nho">Tủ bếp giờ có '+hai(l, J.tu[l].bep)+'</p><button class="btn" data-dong="1">Xong</button>'); sau(); }, b); });
+    var b1 = { id:T.id, l:l, kg:k }, xongN = function(){ T = {}; tam('Đã nhập, kho tự cộng rồi', 'Ghi lên túi giống vầy:'+(n ? '<div class="nhan"><b>'+L(l).nhan+'</b><b>Ngày '+dm(J.homNay)+'</b>'+gr(tui(l))+', '+TUI+' phần</div>' : '')+(e ? '<div class="nhan"><b>'+L(l).nhan+'</b><b>Ngày '+dm(J.homNay)+'</b>Túi lẻ '+gr(e)+', '+ph(l, e)+'</div>' : '')+'<p class="nho">Tủ bếp giờ có '+hai(l, J.tu[l].bep)+'</p><button class="btn" data-dong="1">Xong</button>'); };
+    if (o.gui) { gui2('_nhap', b1, 'nhap', 'nhập '+ph(l, k)+' '+L(l).ngan); return xongN(); } gui('_nhap', b1, xongN, b);
   }
   function gan(g){
     g.oninput = function(e){ var i = e.target, k = i.getAttribute('data-o'); if (k === 'kg') T.go = i.value; if (k === 'le') T.le = i.value; if (k === 'ly') T.ly = i.value; if (dim && k !== 'them') nut(); };
@@ -201,7 +207,9 @@ function tao(o){   // o = { api, toast, chu, xong(j), gm }   gm = giao diện m�
       if (d.truoc) { b.disabled = true; b.textContent = 'Đang tải…'; o.api(P, { den:d.truoc }).then(function(j){ cu = cu.concat(j.ngay); cu.truoc = j.truoc; ve(); }).catch(function(e){ b.disabled = false; b.textContent = 'Xem ngày trước'; o.toast(e.message, 5000); }); }
     }; });
   }
-  return { mo:mo, dong:dong, tom:tom, nap:nap, dangMo:function(){ return !!dim; }, xoaNho:function(){ dong(); J = null; cu = []; tab = 'tu'; } };
+  return { mo:mo, dong:dong, tom:tom, nap:nap, nhan:function(j){ tai0++; cu = []; nhan(j); ve(); },
+    // các lần lấy chân gà lên phục vụ trong 1 ngày (sổ kho chung không ghi vì chỉ đổi tủ); null = ngày cũ quá, chưa tải
+    layNgay:function(d){ if (!J) return []; var n = J.ngay.concat(cu).filter(function(x){ return x.d === d; })[0]; return n ? n.so.filter(function(x){ return x.k === 'lay' && x.kg; }).map(function(x){ return { t:L(x.l).ten, dv:'phần', sl:Math.round(x.kg*hs(x.l)*10)/10, gio:x.g, nguoi:x.ai }; }) : J.ngay.length && d < J.ngay[J.ngay.length-1].d && J.truoc ? null : []; }, dangMo:function(){ return !!dim; }, xoaNho:function(){ dong(); J = null; cu = []; tab = 'tu'; } };
 }
 window.TuCG = { tao:tao, hinh:function(){ return hinh(LOAI[0]); } };
 })();
