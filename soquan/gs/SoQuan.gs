@@ -94,6 +94,12 @@ var SQ_API = {
   nv_db_ban: function (p) { dbQL_(p.pin); return dbMenuBanNhieu_(p); },
   nv_db_anh: function (p) { dbQL_(p.pin); return dbAnhLen_(p); },
   nv_db_cai: function (p) { dbQL_(p.pin); return dbCaiLuu_({ bia: p.bia, loiNhan: p.loiNhan }); },
+  /* ---- thả bi trúng quà (ThaBi.gs) ---- */
+  nv_bi_xem: function (p) { sqNV_(p.pin); return biXem_(); },
+  nv_bi_ghi: function (p) { return biGhi_(sqNV_(p.pin), p); },
+  nv_bi_dt: function (p) { return biDT_(sqNV_(p.pin)); },
+  chu_bi_xem: function (p) { sqChu_(p.pass); return biChu_(p); },
+  chu_bi_gia: function (p) { sqChu_(p.pass); return biGiaLuu_(p); },
   nv_tb_luu: function (p) { var nv = sqNV_(p.pin); return fcmLuu_(nv, p); },
   nv_tb_thu: function (p) { var nv = sqNV_(p.pin); return fcmThu_(nv, p); },
   chu_db_ds: function (p) { sqChu_(p.pass); return dbDs_(p); },
