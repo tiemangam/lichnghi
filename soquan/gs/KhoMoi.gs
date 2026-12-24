@@ -625,7 +625,7 @@ function keLs_(p) {
   if (!g.trong) all.filter(function (x) { return !x.bo && x.ngay > g.ngay && x.ngay <= d && x.k in du; }).sort(function (a, b) { var A = a.ngay + a.gio, B = b.ngay + b.gio; return A < B ? -1 : A > B ? 1 : a.row - b.row; }).forEach(function (x) { var t = du[x.k]; du[x.k] = x.loai === 'kiem' ? x.sl : kmR_(t + (x.loai === 'xuat' ? -x.sl : x.sl)); if (x.ngay === d) sd[x.row + '|' + x.id + '|' + x.k] = [t, du[x.k]]; });
   all.filter(function (x) { return x.ngay === d; }).forEach(function (x) {
     var key = x.id + '|' + x.k, o = m[key], z = keTach_(x); if (!o) { o = m[key] = { id: x.id, t: x.t, dv: x.dv, gio: x.gio, loai: x.loai, bp: x.bp, nguoi: x.nguoi, ghi: x.ghi, khu: z ? khu[z.ke] || 'khac' : '', sl: 0, cu: [] }; out.push(o); }
-    if (x.bo) o.cu.push({ sl: x.sl, bo: x.bo.replace(/ #\S+/, '') }); else { o.sl = x.sl; o.song = 1; o.r = x.row; o.r = x.row; var s = sd[x.row + '|' + x.id + '|' + x.k]; if (s) { o.tu = s[0]; o.den = s[1]; } }
+    if (x.bo) o.cu.push({ sl: x.sl, bo: x.bo.replace(/ #\S+/, '') }); else { o.sl = x.sl; o.song = 1; o.r = x.row; var s = sd[x.row + '|' + x.id + '|' + x.k]; if (s) { o.tu = s[0]; o.den = s[1]; } }
   });
   var xin = {}; keXinDs_().forEach(function (y) { if (y.ngay === d && (y.tt === 'cho' || y.tt === 'khong')) xin[y.pid + '|' + kmK_(y.t)] = { moi: y.moi, tt: y.tt }; });
   out.forEach(function (o) { var y = xin[o.id + '|' + kmK_(o.t)]; if (y) o.xin = y; });
