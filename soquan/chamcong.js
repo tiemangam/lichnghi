@@ -9,6 +9,9 @@ function mayId(){ var m = ls.get('gam_cc_may'); if (!m) { m = maMoi(); ls.set('g
 function tenMay(){ var ua = navigator.userAgent || '', m = /iPhone|iPad|Android[^;)]*|Windows|Macintosh/.exec(ua), t = m ? m[0] : 'Máy', mm = /;\s*([^;)]+)\s+Build\//.exec(ua); return (t + (mm ? ' ' + mm[1] : '')).slice(0, 60); }
 function lay(url){ var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if (ac) ac.abort(); }, 5000);
   return fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac ? ac.signal : undefined }).then(function(r){ return r.text(); }).then(function(s){ clearTimeout(t); var m = /(\d{1,3}\.){3}\d{1,3}/.exec(s); if (!m) throw new Error('ip'); return m[0]; }, function(e){ clearTimeout(t); throw e; }); }
+// iPhone bật Chuyển tiếp riêng tư iCloud (hoặc VPN 1.1.1.1): địa chỉ đọc được không phải của wifi đang dùng
+function laAn(ip){ return /^(104\.28|146\.75|140\.248|172\.(22[4-9]|23\d))\./.test(ip || ''); }
+var CACH_AN = '<ol style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>Vào <b>Cài đặt</b> của iPhone → <b>Wi-Fi</b>.</li><li>Bấm chữ <b>ⓘ</b> cạnh tên wifi quán.</li><li>Tắt <b>Giới hạn theo dõi địa chỉ IP</b>.</li><li>Tắt hẳn app này rồi mở lại.</li></ol><div style="margin-top:8px">Máy có bật VPN hoặc app 1.1.1.1 thì tắt luôn. Chỉ cần làm một lần với wifi quán.</div>';
 // địa chỉ mạng đang dùng: không nhớ lại, vì vừa đổi 4G ↔ wifi là khác liền
 function layIP(){ return lay('https://api.ipify.org').catch(function(){ return lay('https://ipv4.icanhazip.com'); }).catch(function(){ return lay('https://checkip.amazonaws.com'); }).catch(function(){ return ''; }); }
 function goi(api, body){ body = Object.assign({ api: api }, body); return fetch(ls.get('gam_sq_exec') || EXEC0, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || 'Lỗi'); return j; }); }
@@ -82,10 +85,11 @@ function Man(o){ // o: {api, toast, box}
     if (xemBC) return;
     var b = o.box, h = '';
     if (!J) { b.innerHTML = loi ? '<div class="note r">' + esc(loi) + '</div><button class="btn o" data-a="lai" style="margin-top:12px">Thử lại</button>' : '<p class="sub" style="padding:30px 0;text-align:center">Đang kiểm tra wifi và máy của em…</p>'; gan(); return; }
-    var j = J, khac = j.may.tt === 'khac', okMay = j.may.tt === 'ok', wifi = j.wifi === 'ok', ngay = bay().slice(0, 10);
+    var j = J, khac = j.may.tt === 'khac', okMay = j.may.tt === 'ok', an = j.wifi === 'an', wifi = j.wifi === 'ok', ngay = bay().slice(0, 10);
     if (loi) h += '<div class="note r">' + esc(loi) + '</div>';
     if (khac) h += '<div class="note r"><b>Máy này đã đăng ký cho ' + esc(j.may.cua) + '</b></div>';
     else if (j.may.tt === 'cho') h += '<div class="note"><b>Đang chờ anh Đạt duyệt máy này</b></div>';
+    else if (an) h += '<div class="note"><b>iPhone đang ẩn địa chỉ mạng</b><br>Em nối đúng wifi rồi app vẫn không nhận ra được.</div>';
     else if (j.wifi === 'chuacai') h += '<div class="note"><b>Quán chưa cài wifi chấm công.</b> Chờ anh Đạt cài xong là dùng được.</div>';
     else h += wifi ? '<div class="note g"><b>✓ Đang dùng wifi quán</b></div>' : '<div class="note r"><b>Chưa kết nối wifi quán</b></div>';
     h += '<div class="ccgio" id="ccGio">' + bay().slice(11, 16) + '</div><div class="sub" style="text-align:center">' + (j.mo ? 'Đang trong ca, vào lúc ' + esc(j.mo.vao) : THU[new Date(ngay + 'T00:00:00Z').getUTCDay()] + ', ' + dmy(ngay)) + '</div>';
@@ -96,6 +100,7 @@ function Man(o){ // o: {api, toast, box}
       if (okMay && j.muon === 'quenvao') h += '<div class="note">Hôm nay em chưa bấm vào ca. Bấm ra bây giờ thì app tính giờ vào = giờ vô ca + 30 phút. Muốn ghi đúng giờ thì bấm “Em quên bấm” bên dưới.</div>';
       h += '<button class="btn cc' + (duoc ? (ra || j.muon === 'quenvao' ? ' ra' : '') : ' tat') + '" data-a="bam"' + (dang ? ' disabled' : '') + '>' + (dang ? 'Đang ghi…' : chu) + '</button>';
       if (khac) h += '<div class="card">Máy này không chấm công cho người khác được. Em dùng điện thoại đã đăng ký của em.</div>';
+      else if (an) h += '<div class="card"><b>Cách mở, làm một lần</b>' + CACH_AN + '</div><button class="btn o" data-a="lai" style="margin-top:10px"' + (dang ? ' disabled' : '') + '>Kiểm tra lại</button>';
       else if (!wifi) h += '<div class="card">' + (j.wifi === 'chuacai' ? 'Em đang ở quán thì kết nối wifi quán rồi bấm nút dưới, anh Đạt duyệt từ xa là xong.' : 'Em bật wifi, chọn wifi của quán rồi bấm kiểm tra lại. Dùng 4G thì chưa chấm công được.') + '</div><button class="btn o" data-a="lai" style="margin-top:10px"' + (dang ? ' disabled' : '') + '>Kiểm tra lại</button>' + (okMay && j.coIp ? '<button class="btn ph" data-a="xin" style="margin-top:8px"' + (dang ? ' disabled' : '') + '>' + (j.wifi === 'chuacai' ? 'Em đang dùng wifi quán, gửi anh Đạt duyệt' : 'Em đang dùng wifi quán mà app không nhận') + '</button>' : '');
     } else h += '<button class="btn o" data-a="lai" style="margin-top:14px">Kiểm tra lại</button>';
     if (!khac) {
@@ -142,5 +147,5 @@ function Man(o){ // o: {api, toast, box}
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && !dang && document.querySelector('#v-cc:not(.hide)')) tai(); });
   return { mo: function(){ xemBC = false; J = null; loi = ''; ve(); tai(); } };
 }
-window.GamCC = { layIP: layIP, mayId: mayId, maMoi: maMoi, nhip: nhip, canhNhac: canhNhac, Man: Man };
+window.GamCC = { layIP: layIP, laAn: laAn, CACH_AN: CACH_AN, mayId: mayId, maMoi: maMoi, nhip: nhip, canhNhac: canhNhac, Man: Man };
 })();
