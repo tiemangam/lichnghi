@@ -93,6 +93,7 @@ function Man(o){ // o: {api, toast, box}
     else if (j.wifi === 'chuacai') h += '<div class="note"><b>Quán chưa cài wifi chấm công.</b> Chờ anh Đạt cài xong là dùng được.</div>';
     else h += wifi ? '<div class="note g"><b>✓ Đang dùng wifi quán</b></div>' : '<div class="note r"><b>Chưa kết nối wifi quán</b></div>';
     h += '<div class="ccgio" id="ccGio">' + bay().slice(11, 16) + '</div><div class="sub" style="text-align:center">' + (j.mo ? 'Đang trong ca, vào lúc ' + esc(j.mo.vao) : THU[new Date(ngay + 'T00:00:00Z').getUTCDay()] + ', ' + dmy(ngay)) + '</div>';
+    if (!khac && j.ca && j.ca.length) h += '<div class="sub" style="text-align:center;margin-top:4px">Ca của em: <b>' + j.ca.map(function(c){ return (c.ca === 'FULL' ? 'Full' : c.ca) + ' ' + esc(c.vao) + ' – ' + esc(c.ra); }).join(', ') + '</b></div>';
     if (j.may.tt === 'chua') {
       h += '<button class="btn cc" data-a="dk"' + (dang ? ' disabled' : '') + '>Đăng ký máy này</button><div class="card">' + (j.may.coMay ? 'Em đã có một máy khác. Anh Đạt duyệt máy này thì máy cũ hết chấm công được.' : 'Đăng ký một lần, chờ anh Đạt duyệt là chấm công được. Mỗi máy chỉ chấm cho một người, em nhớ dùng điện thoại của mình.') + '</div>';
     } else if (j.may.tt !== 'cho') {
@@ -108,6 +109,7 @@ function Man(o){ // o: {api, toast, box}
       j.hn.forEach(function(x, i){ if (x.tt !== 'cho') tong += x.h; var tr = j.hn[i - 1];
         if (tr && tr.ra && tr.ra < x.vao) r += '<div class="ccr sub"><span>Nghỉ ' + gioHien(tr.ra) + ' – ' + x.vao + '</span><span>không tính</span></div>';
         r += '<div class="ccr"><span>' + (j.hn.length > 1 ? 'Lần ' + (i + 1) + ': ' : '') + esc(x.vao) + ' – ' + (x.ra ? gioHien(x.ra) : 'đang làm') + (x.tinh ? ' <small class="sub">(tính từ ' + x.tinh + ')</small>' : '') + (x.dau ? ' ★' : '') + '</span><b>' + (x.tt === 'cho' ? '<span class="pill y">chờ duyệt</span>' : gioVN(x.h) + ' giờ') + '</b></div>'; });
+      (j.tre || []).forEach(function(t){ r += '<div class="ccr"><span>Ca ' + esc(t.vao) + '</span><span class="pill y">trễ ' + (t.phut < 60 ? '' : Math.floor(t.phut / 60) + ' tiếng ') + (t.phut % 60 ? t.phut % 60 + ' phút' : '') + '</span></div>'; });
       h += '<div class="card">' + r + '<div class="ccr"><span>Hôm nay</span><b>' + (j.hn.length ? gioVN(tong) + ' giờ' : 'Chưa chấm') + '</b></div><div class="ccr"><span>Tháng này</span><b>' + gioVN(j.thang) + ' giờ</b></div></div>';
       if (okMay && j.treo) h += '<div class="note"><b>Ngày ' + dmy(j.treo.ngay).slice(0, 5) + ' em quên bấm ra</b> (vào lúc ' + esc(j.treo.vao) + ').<button class="btn o" data-a="treo" style="margin-top:8px">Báo giờ ra hôm đó</button></div>';
       if (okMay) h += '<button class="btn ph" data-a="quen" style="margin-top:12px">Em quên bấm ' + (j.mo ? 'ra' : 'vào') + '</button>';
