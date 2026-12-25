@@ -460,7 +460,10 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
     on('#knTr', function(){ di(-1); }); on('#knSa', function(){ di(1); }); on('[data-lo]', function(b){ V.ls = b.getAttribute('data-lo'); V.fs = ''; veSo(); napNgay(); }); on('[data-lp]', function(b){ V.lp = b.getAttribute('data-lp'); veSo(); }); on('[data-lb]', function(b){ V.lb = b.getAttribute('data-lb'); veSo(); });
     on('#knChup', function(b){ chup(box.querySelector('#knHinh'), 'phieu-'+(L==='ngay'?'ca-ngay':L==='xuat'?'xuat':'nhap')+'-kho-'+ng+'.png', b); });
     if (!j) return; var tim = function(b, a){ return j.ds[+b.getAttribute(a)]; };
-    on('[data-fs]', function(b){ var i = b.getAttribute('data-fs'); V.fs = V.fs === i ? '' : i; V.fsl = j.ds[+i].sl; V.fly = ''; veSo(); });
+    on('[data-fs]', function(b){ var i = b.getAttribute('data-fs'), xc = j.ds[+i];
+      if (CG && CG.suaId && /^CG-/.test(String(xc.id))) { var chuB = b.textContent; b.disabled = true; b.textContent = '…'; var tra = function(){ if (b.isConnected) { b.disabled = false; b.textContent = chuB; } };   // chân gà sửa ngay trong tấm của tủ chân gà
+        CG.suaId(xc.id.slice(3), function(){ taiSo(); tai(true).catch(function(){}); }, function(m){ tra(); o.toast(m, 5000); }); setTimeout(tra, 1500); return; }
+      V.fs = V.fs === i ? '' : i; V.fsl = j.ds[+i].sl; V.fly = ''; veSo(); });
     var doi = function(v){ if (v === '' || v < 0) return; V.fsl = r3(v); var x = j.ds[+V.fs], n = box.querySelector('#fsL'); if (n) n.textContent = chuNut(x, nay); };
     on('#fsT', function(){ doi(Math.max(0, V.fsl-1)); box.querySelector('#fsI').value = so(V.fsl); }); on('#fsC', function(){ doi(V.fsl+1); box.querySelector('#fsI').value = so(V.fsl); }); on('#fsI', function(b){ doi(num(b.value)); }, 'oninput'); on('#fsY', function(b){ V.fly = b.value; }, 'oninput');
     on('#fsL', function(b){ var x = j.ds[+V.fs]; if (V.fsl === x.sl) { V.fs = ''; veSo(); return; } if (!nay && !String(V.fly).trim()) { o.toast('Ghi giúp lý do để anh Đạt duyệt'); box.querySelector('#fsY').focus(); return; } b.disabled = true; b.textContent = 'Đang gửi…';

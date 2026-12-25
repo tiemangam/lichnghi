@@ -187,9 +187,15 @@ function tao(o){   // o = { api, toast, chu, xong(j), gm }   gm = giao diện m�
     T = { sua:x, l:x.l, go:so3(x.kg), ly:'' }; var xin = quyen(x) === 'xin';
     tam((xin ? 'Xin sửa: ' : 'Sửa: ')+L(x.l).ten, (xin ? '<div class="nhac">Đã qua ngày, phải chờ quản lý duyệt thì số mới đổi.</div>' : '')+'<div class="card"><p class="hoac" style="margin-top:0">Ngày '+dm(x.d)+' lúc '+esc(x.g)+', '+esc(x.ai)+(x.k === 'lay' ? ' lấy ' : ' nhập ')+so(x.kg)+' kg'+(x.n ? ', bịch ngày '+dm(x.n) : '')+'. Đúng ra là:</p>'+oNhap()+'<label>Lý do sửa<input class="ly" data-o="ly" maxlength="120" placeholder="Ví dụ: cân nhầm, gõ nhầm số"></label><button class="btn" data-ok="1"></button></div>'); nut();
   }
+  // mở thẳng tấm sửa từ Lịch sử kho; chưa có dòng đó trong máy thì tải rồi mở
+  function suaId(id, sau, hong){
+    var di = function(){ var x = dong1(id), qy = x && quyen(x); if (!x) hong('Không thấy lần này nữa, tải lại giúp nhé.'); else if (cho(x)) hong('Lần này đang chờ quản lý duyệt.'); else if (!qy) hong('Lần này không tự sửa được, báo quản lý giúp nhé.'); else { sua(x); T.sau = sau; } };
+    if (J && dong1(id)) return di();
+    var n = ++tai0; o.api(P, {}).then(function(j){ if (n === tai0) nhan(j); di(); }).catch(function(e){ hong('Chưa mở được: '+e.message); });
+  }
   function xacNhan(b){
     var l = T.l, x = T.sua, nhap = !x && T.viec === 'nhap', n = T.tui, e = nhap ? docLe() : 0, k = !x && o.gm ? tuiKg() : nhap ? r2(n*tui(l) + e) : vua(doc(T.go)); if (!(k >= 0)) return;
-    if (x) { var xin = quyen(x) === 'xin'; return gui('_sua', { id:x.id, moi:k, ly:T.ly.trim() }, function(){ o.toast(xin ? 'Đã gửi, chờ quản lý duyệt' : '✓ Đã sửa thành '+so(k)+' kg', 4000); }, b); }
+    if (x) { var xin = quyen(x) === 'xin', sauSua = T.sau; return gui('_sua', { id:x.id, moi:k, ly:T.ly.trim() }, function(){ if (sauSua) sauSua(); o.toast(xin ? 'Đã gửi, chờ quản lý duyệt' : '✓ Đã sửa thành '+so(k)+' kg', 4000); }, b); }
     if (T.viec === 'lay') return lay(k, b);
     var b1 = { id:T.id, l:l, kg:k }, xongN = function(){ T = {}; tam('Đã nhập, kho tự cộng rồi', 'Ghi lên túi giống vầy:'+(n ? '<div class="nhan"><b>'+L(l).nhan+'</b><b>Ngày '+dm(J.homNay)+'</b>'+gr(tui(l))+', '+TUI+' phần</div>' : '')+(e ? '<div class="nhan"><b>'+L(l).nhan+'</b><b>Ngày '+dm(J.homNay)+'</b>Túi lẻ '+gr(e)+', '+ph(l, e)+'</div>' : '')+'<p class="nho">Tủ bếp giờ có '+hai(l, J.tu[l].bep)+'</p><button class="btn" data-dong="1">Xong</button>'); };
     if (o.gui) { gui2('_nhap', b1, 'nhap', 'nhập '+ph(l, k)+' '+L(l).ngan); return xongN(); } gui('_nhap', b1, xongN, b);
@@ -208,7 +214,7 @@ function tao(o){   // o = { api, toast, chu, xong(j), gm }   gm = giao diện m�
       if (d.truoc) { b.disabled = true; b.textContent = 'Đang tải…'; o.api(P, { den:d.truoc }).then(function(j){ cu = cu.concat(j.ngay); cu.truoc = j.truoc; ve(); }).catch(function(e){ b.disabled = false; b.textContent = 'Xem ngày trước'; o.toast(e.message, 5000); }); }
     }; });
   }
-  return { mo:mo, dong:dong, tom:tom, nap:nap, nhan:function(j){ tai0++; cu = []; nhan(j); ve(); },
+  return { mo:mo, dong:dong, suaId:suaId, tom:tom, nap:nap, nhan:function(j){ tai0++; cu = []; nhan(j); ve(); },
     // các lần lấy chân gà lên phục vụ trong 1 ngày (sổ kho chung không ghi vì chỉ đổi tủ); null = ngày cũ quá, chưa tải
     layNgay:function(d){ if (!J) return []; var n = J.ngay.concat(cu).filter(function(x){ return x.d === d; })[0]; return n ? n.so.filter(function(x){ return x.k === 'lay' && x.kg; }).map(function(x){ return { t:L(x.l).ten, dv:'phần', sl:Math.round(x.kg*hs(x.l)*10)/10, gio:x.g, nguoi:x.ai }; }) : J.ngay.length && d < J.ngay[J.ngay.length-1].d && J.truoc ? null : []; }, dangMo:function(){ return !!dim; }, xoaNho:function(){ dong(); J = null; cu = []; tab = 'tu'; } };
 }
