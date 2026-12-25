@@ -28,7 +28,10 @@ function ccIp_(s) { s = String(s || '').trim(); return /^(\d{1,3}\.){3}\d{1,3}$/
 function ccMayMa_(s) { s = String(s || '').trim(); if (!/^[a-z0-9-]{16,60}$/i.test(s)) throw new Error('Máy này chưa có mã. Em tắt app mở lại nhé.'); return s; }
 function ccCai_() { var c = sqJ_(PropertiesService.getScriptProperties().getProperty('CC_CAI'), {}) || {}; c.mang = c.mang || []; c.mq = c.mq || []; c.noi = c.noi || {}; c.gio = c.gio || {}; return c; }
 function ccCaiGhi_(c) { PropertiesService.getScriptProperties().setProperty('CC_CAI', JSON.stringify(c)); }
-function ccMangDung_(c) { var han = Date.now() - 3 * 86400e3; return c.mang.filter(function (m) { return m.tay || (m.ms || 0) > han; }); }
+// địa chỉ do iPhone (Chuyển tiếp riêng tư iCloud) hoặc app VPN 1.1.1.1 che mạng thật: người ở nhà cũng có thể trùng, nên không bao giờ tính là wifi quán
+function ccAn_(ip) { return /^(104\.28|146\.75|140\.248|172\.(22[4-9]|23\d))\./.test(String(ip || '')); }
+var CC_LOI_AN = 'Máy này đang ẩn địa chỉ mạng nên app không biết có phải wifi quán không. iPhone: Cài đặt → Wi-Fi → chữ i cạnh tên wifi → tắt "Giới hạn theo dõi địa chỉ IP", rồi mở lại app.';
+function ccMangDung_(c) { var han = Date.now() - 3 * 86400e3; return c.mang.filter(function (m) { return !ccAn_(m.ip) && (m.tay || (m.ms || 0) > han); }); }
 function ccLaMang_(c, ip) { return !!ip && ccMangDung_(c).some(function (m) { return m.ip === ip; }); }
 function ccNK_(loai, ten, ct) { var sh = ccTab_(CC_NK, H_CC_NK); sh.getRange(sh.getLastRow() + 1, 1, 1, 4).setValues([[ccLuc_().luc, loai, ten, ct]]); }
 
@@ -142,7 +145,7 @@ function ccXem_(nv, p) {
   rows.forEach(function (x) { if (x.ngay >= tu) thang += ccTinh_(x, h, L, g).h; });
   var treo = rows.filter(function (x) { return !x.ra && x.tt !== 'cho' && x !== mo && x.ngay >= ccCong_(L.ngay, -3); }).pop();
   return {
-    ten: nv.ten, vai: nv.vai, ngay: L.ngay, gio: L.gio, ms: L.ms, may: may, wifi: !ccMangDung_(cai).length ? 'chuacai' : ccLaMang_(cai, ip) ? 'ok' : 'khac', coIp: !!ip,
+    ten: nv.ten, vai: nv.vai, ngay: L.ngay, gio: L.gio, ms: L.ms, may: may, wifi: ccAn_(ip) ? 'an' : !ccMangDung_(cai).length ? 'chuacai' : ccLaMang_(cai, ip) ? 'ok' : 'khac', coIp: !!ip,
     mo: mo ? { id: mo.id, vao: mo.vao, tt: mo.tt } : null, muon: mo ? 'ra' : ccQuenVao_(hn, L, g) ? 'quenvao' : 'vao',
     hn: hn.map(function (x) { var t = ccTinh_(x, h, L, g); return { vao: x.vao, ra: x.ra, tt: x.tt, tinh: t.vin !== x.vao ? t.vin : '', h: x.tt === 'cho' ? t.hCho : t.h, dau: x.dau }; }),
     thang: ccTron_(thang), treo: treo ? { id: treo.id, ngay: treo.ngay, vao: treo.vao } : null,
@@ -193,6 +196,7 @@ function ccBam_(nv, p) {
   var loi = khoa_(function () {
     var l = ccKiemMay_(nv, ma); if (l) return l;
     var cai = ccCai_(), dung = ccLaMang_(cai, ip);
+    if (ccAn_(ip)) return CC_LOI_AN;
     if (!dung && !xin) return 'Chưa thấy wifi quán. Em kết nối wifi quán rồi bấm lại.';
     if (!dung && !ip) return 'Chưa đọc được mạng của máy. Em bật wifi rồi thử lại.';
     var L = ccLuc_(), rows = ccRows_(ccCong_(L.ngay, -1)).filter(function (x) { return x.ten === nv.ten; }), mo = ccMo_(rows, nv.ten, L), hn = rows.filter(function (x) { return x.ngay === L.ngay; });
@@ -257,7 +261,7 @@ function ccNgay_(p) {
   });
   return {
     ngay: ngay, homNay: L.ngay, gio: L.gio, ds: ds, luongDs: Object.keys(hs).map(function (i) { return { id: i, ten: hs[i].ten }; }), viec: ccViec_(mays, cai),
-    mang: cai.mang.map(function (m) { return { ip: m.ip, tay: !!m.tay, luc: m.luc, dung: m.tay || (m.ms || 0) > Date.now() - 3 * 86400e3 }; }), mq: cai.mq.map(function (m) { return { ma: m.id.slice(0, 8), luc: m.luc, gap: m.gap || '' }; }),
+    mang: cai.mang.map(function (m) { return { ip: m.ip, tay: !!m.tay, luc: m.luc, an: ccAn_(m.ip), dung: !ccAn_(m.ip) && (m.tay || (m.ms || 0) > Date.now() - 3 * 86400e3) }; }), mq: cai.mq.map(function (m) { return { ma: m.id.slice(0, 8), luc: m.luc, gap: m.gap || '' }; }),
     laMQ: !!p.mq && cai.mq.some(function (m) { return m.id === p.mq; }), nk: ccNKDs_(), push: !!PropertiesService.getScriptProperties().getProperty('FCM_SA'), pushTen: ccPushTen_(), nhacLuc: PropertiesService.getScriptProperties().getProperty('CC_NHAC_LUC') || ''
   };
 }
@@ -284,7 +288,7 @@ function ccDuyet_(p) {
     }
     var d = ccRows_().filter(function (r) { return r.id === String(p.id) && r.tt === 'cho'; })[0]; if (!d) throw new Error('Yêu cầu này đã xử lý rồi.');
     d.tt = p.ok ? '' : 'bo'; d.sua = L.luc; d.ai = 'anh Đạt'; if (p.ok && d.dau) d.dau += ' (anh duyệt)'; ccGhi_(d);
-    var m = /MANG ([\d.]+)/.exec(d.ghi); if (p.ok && p.mang && m) ccMangThem_(m[1], true);
+    var m = /MANG ([\d.]+)/.exec(d.ghi); if (p.ok && p.mang && m && !ccAn_(m[1])) ccMangThem_(m[1], true);
     return {};
   });
 }
@@ -294,7 +298,7 @@ function ccMangThem_(ip, tay) {
   if (tay) m.tay = true; m.ms = L.ms; m.luc = L.luc; ccCaiGhi_(c);
 }
 function ccMangLuu_(p) {
-  var ip = ccIp_(p.ip); if (!ip) throw new Error('Chưa đọc được địa chỉ mạng.');
+  var ip = ccIp_(p.ip); if (!ip) throw new Error('Chưa đọc được địa chỉ mạng.'); if (!p.xoa && ccAn_(ip)) throw new Error(CC_LOI_AN);
   return khoa_(function () { if (p.xoa) { var c = ccCai_(); c.mang = c.mang.filter(function (m) { return m.ip !== ip; }); ccCaiGhi_(c); } else ccMangThem_(ip, true); return {}; });
 }
 function ccMQ_(p) { // đặt / bỏ "máy ở quán" (máy để cố định, tự báo khi mạng quán đổi địa chỉ)
@@ -307,7 +311,7 @@ function ccMQ_(p) { // đặt / bỏ "máy ở quán" (máy để cố định, 
   });
 }
 function ccNhip_(p) {
-  var c = ccCai_(), ma = String(p.mq || ''), ip = ccIp_(p.ip); if (!ma || !ip || !c.mq.some(function (m) { return m.id === ma; })) return { la: false };
+  var c = ccCai_(), ma = String(p.mq || ''), ip = ccIp_(p.ip); if (!ma || !ip || !c.mq.some(function (m) { return m.id === ma; })) return { la: false }; if (ccAn_(ip)) return { la: true };
   var m = c.mang.filter(function (x) { return x.ip === ip; })[0]; if (m && Date.now() - (m.ms || 0) < 3600e3) return { la: true };
   return khoa_(function () { ccMangThem_(ip, false); var k = ccCai_(); k.mq.forEach(function (x) { if (x.id === ma) x.gap = ccLuc_().luc; }); k.mang = k.mang.filter(function (x) { return x.tay || x.ms > Date.now() - 10 * 86400e3; }); ccCaiGhi_(k); return { la: true }; });
 }
