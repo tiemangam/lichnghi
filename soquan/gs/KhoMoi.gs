@@ -787,11 +787,14 @@ function cgK_(k) { return CG_LOAI.filter(function (l) { return l.k === kmGoi_(k)
 /* Tủ chân gà: tab SQ_TuCG, mỗi lần bấm một dòng, dòng cũ không xóa, sửa thì ghi lại trong cột Chi tiết.
  *  nhap = bếp nhập (cộng kho) · lay = phục vụ lấy lên (chỉ chuyển tủ, kho không đổi) · kiem = cân lại.
  *  Tủ phục vụ = số cân gần nhất + lấy lên − bán từng ngày. Đếm trước 10:30 thì bán trong ngày đó vẫn trừ (giống kiểm kê kho).
+ *  Nhập bù: Ngày = ngày làm túi, ct.bu = ngày bấm. Kho chung cộng vào ngày bấm (sổ kho cũ đã chốt), tủ cộng vào đúng túi ngày cũ.
  *  1 ký ra mấy phần: cột "1 ký = ? đv kho" trong tab SQ_KhoMonThem. */
 var CG_TAB = 'SQ_TuCG', H_CG = ['ID', 'Ngày', 'Giờ', 'Loại', 'Món', 'Bịch ngày', 'Kg', 'Người', 'Vai', 'Chi tiết (JSON)', 'Tạo lúc'];
 function cgR_(v) { return Math.round(v * 1000) / 1000; }   // tới từng gram
 function cgVai_(nv) { var v = kmK_(nv.vai); return /quan ly|\bchu\b/.test(v) ? 'ql' : /thu ngan|ke toan/.test(v) ? 'tn' : /phuc vu/.test(v) && !/bep/.test(v) ? 'pv' : 'bep'; }
 function cgDoc_() { return kmDoc_(CG_TAB, H_CG).map(function (r, i) { return { row: i + 2, id: String(r[0]), ngay: chuanNgay_(r[1]), gio: String(r[2]), loai: String(r[3]), l: String(r[4]), lo: r[5] ? chuanNgay_(r[5]) : '', kg: kmSo1_(r[6]) || 0, ai: String(r[7]), vai: String(r[8]), ct: sqJ_(String(r[9] || ''), {}) || {} }; }).filter(function (x) { return x.id; }); }
+function cgBam_(x) { return x.ct.bu || x.ngay; }   // ngày bấm máy
+function cgGhi_(x) { return (x.ct.bu ? 'bù túi ngày ' + x.ngay.slice(8) + '/' + x.ngay.slice(5, 7) + ', ' : '') + cgChu_(x.kg); }
 function cgSoXin_() { return cgDoc_().filter(function (x) { return x.ct.xin && x.ct.xin.tt === 'cho'; }).length; }
 function cgLoai_(id) { var l = CG_LOAI.filter(function (x) { return x.id === id; })[0]; if (!l) throw new Error('Chưa chọn loại chân gà.'); return l; }
 function cgHs_() { var them = kmMonThem_(), o = {}; CG_LOAI.forEach(function (l) { o[l.id] = kmKy_({ k: l.k, dv: 'phan' }, them) || 4; }); return o; }
@@ -807,7 +810,7 @@ function cgTinh_(rows, ban, hs, den) {
   CG_LOAI.forEach(function (l) {
     var lo = {}, pv = 0, dau = '', moc = null;
     rows.forEach(function (x) {
-      if (x.l !== l.id || x.ngay > den) return; dau = dau || x.ngay;
+      if (x.l !== l.id || x.ngay > den) return; dau = dau || cgBam_(x);
       if (x.loai === 'nhap') lo[x.ngay] = cgR_((lo[x.ngay] || 0) + x.kg);
       else if (x.loai === 'lay') { lo[x.lo] = cgR_((lo[x.lo] || 0) - x.kg); pv = cgR_(pv + x.kg); }
       else if (x.loai === 'kiem') (x.ct.ds || []).forEach(function (c) { if (c.n === 'pv') { pv = c.con; moc = { ngay: x.ngay, gio: x.gio }; } else lo[c.n] = c.con; });
@@ -820,16 +823,16 @@ function cgTinh_(rows, ban, hs, den) {
   return o;
 }
 function cgXem_(nv, p) {
-  var rows = cgDoc_(), ban = cgBan_(), hs = cgHs_(), hn = homNay_(), den = /^\d{4}-\d{2}-\d{2}$/.test(String(p.den || '')) && p.den < hn ? p.den : hn, ngays = {}, dau = rows.length ? rows[0].ngay : hn, out = [];
+  var rows = cgDoc_(), ban = cgBan_(), hs = cgHs_(), hn = homNay_(), den = /^\d{4}-\d{2}-\d{2}$/.test(String(p.den || '')) && p.den < hn ? p.den : hn, ngays = {}, dau = rows.length ? cgBam_(rows[0]) : hn, out = [];
   rows.forEach(function (x) { if (x.ngay <= den) ngays[x.ngay] = 1; }); CG_LOAI.forEach(function (l) { Object.keys(ban[l.id]).forEach(function (d) { if (d >= dau && d <= den && rows.length) ngays[d] = 1; }); }); if (den === hn) ngays[hn] = 1;
   var ds = Object.keys(ngays).sort().reverse();
   ds.slice(0, 5).forEach(function (d) {
     var b = {}; CG_LOAI.forEach(function (l) { if (ban[l.id][d] > 0) b[l.id] = cgR_(ban[l.id][d] / hs[l.id]); });
     out.push({ d: d, ban: b, con: cgTinh_(rows, ban, hs, d), so: rows.filter(function (x) { return x.ngay === d; }).map(cgGon_) });
   });
-  return { ten: nv.ten, vai: cgVai_(nv), homNay: hn, hs: hs, tu: cgTinh_(rows, ban, hs, hn), ngay: out, truoc: ds.length > 5 ? ds[5] : '', xin: rows.filter(function (x) { return x.ct.xin && x.ct.xin.tt === 'cho'; }).map(cgGon_) };
+  return { ten: nv.ten, vai: cgVai_(nv), homNay: hn, hs: hs, tu: cgTinh_(rows, ban, hs, hn), ngay: out, truoc: ds.length > 5 ? ds[5] : '', xin: rows.filter(function (x) { return x.ct.xin && x.ct.xin.tt === 'cho'; }).map(cgGon_), bu: rows.filter(function (x) { return x.ct.bu === hn; }).map(cgGon_) };
 }
-function cgGon_(x) { return { id: x.id, d: x.ngay, g: x.gio, k: x.loai, l: x.l, n: x.lo, kg: x.kg, ai: x.ai, ct: x.ct.ds || null, ls: x.ct.sua || null, xin: x.ct.xin || null }; }
+function cgGon_(x) { return { id: x.id, d: x.ngay, g: x.gio, k: x.loai, l: x.l, n: x.lo, kg: x.kg, ai: x.ai, ct: x.ct.ds || null, ls: x.ct.sua || null, xin: x.ct.xin || null, bu: x.ct.bu || '' }; }
 function cgKg_(v, duoc0) { var s = kmSo1_(v); if (s === '' || s < 0 || (!duoc0 && !(s > 0)) || s > 50) throw new Error('Số ký không đúng.'); return cgR_(s); }
 function cgDu_(rows, l, ngay) { var o = cgTinh_(rows, {}, cgHs_(), '9999-12-31')[l].lo, am = Object.keys(o).filter(function (d) { return o[d] < 0; })[0]; if (am) throw new Error('Tủ bếp ngày ' + am.slice(8) + '/' + am.slice(5, 7) + ' không đủ số này.'); }
 function cgTong_(rows, l) { var o = cgTinh_(rows, {}, cgHs_(), '9999-12-31')[l]; return o.bep + o.pv; }
@@ -853,15 +856,19 @@ function cgViec_(nv, p, loai) {
       if (co.pv) { var tong = x.ct.ds.filter(function (c) { return c.n === 'pv'; })[0].con + sau.bep; cgKho_(id, hn, 'kiem', l, tong, nv.ten, 'cân tủ chân gà'); }
       else if (x.kg) cgKho_(id, hn, x.kg > 0 ? 'lam' : 'xuat', l, Math.abs(x.kg), nv.ten, 'cân tủ chân gà');
     } else {
+      if (loai === 'nhap' && p.ngay && String(p.ngay) !== hn) {
+        var ng = String(p.ngay); if (!/^\d{4}-\d{2}-\d{2}$/.test(ng) || ng > hn || ng < congNgay_(hn, -30)) throw new Error('Chỉ nhập bù được trong 30 ngày gần đây.');
+        x.ngay = ng; x.ct.bu = hn;
+      }
       x.kg = cgKg_(p.kg); if (loai === 'lay') { x.lo = String(p.lo || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(x.lo)) throw new Error('Chưa chọn bịch ngày nào.'); }
-      cgDu_(rows.concat([x]), l); if (loai === 'nhap') cgKho_(id, hn, 'lam', l, x.kg, nv.ten, cgChu_(x.kg));
+      cgDu_(rows.concat([x]), l); if (loai === 'nhap') cgKho_(id, hn, 'lam', l, x.kg, nv.ten, cgGhi_(x));
     }
     cgThem_(x); return {};
   });
 }
 function cgDoiSo_(rows, x, moi) {   // đổi số một dòng cũ rồi chỉnh kho theo đúng phần tủ thay đổi
   var t0 = cgTong_(rows, x.l), cu = x.kg; x.kg = moi; cgDu_(rows, x.l); var c = cgR_(cgTong_(rows, x.l) - t0), n = (x.ct.sua || []).length;
-  if (x.loai === 'nhap' && c === cgR_(moi - cu)) cgKho_(x.id, x.ngay, 'lam', x.l, moi, x.ai, cgChu_(moi));
+  if (x.loai === 'nhap' && c === cgR_(moi - cu)) cgKho_(x.id, cgBam_(x), 'lam', x.l, moi, x.ai, cgGhi_(x));
   else if (c) cgKho_(x.id + '-S' + n, homNay_(), c > 0 ? 'lam' : 'xuat', x.l, Math.abs(c), x.ai, 'sửa số tủ chân gà');
 }
 function cgLuuCt_(x) { kmTab_(CG_TAB, H_CG).getRange(x.row, 7, 1, 4).setValues([[String(x.kg), x.ai, x.vai, JSON.stringify(x.ct)]]); }
@@ -871,7 +878,7 @@ function cgSua_(nv, p) {
     var rows = cgDoc_(), x = rows.filter(function (y) { return y.id === String(p.id); })[0]; if (!x || x.loai === 'kiem') throw new Error('Không thấy dòng này.');
     if (v === 'bep' && x.loai !== 'nhap') throw new Error('Bếp chỉ sửa được lần nhập.'); if (v === 'pv' && x.loai !== 'lay') throw new Error('Phục vụ chỉ sửa được lần lấy.');
     if (x.ct.xin && x.ct.xin.tt === 'cho') throw new Error('Dòng này đang chờ quản lý duyệt.'); if (moi === x.kg) return {};
-    if (x.ngay !== homNay_() && v !== 'ql') { var cu = x.kg; x.kg = moi; cgDu_(rows, x.l); x.kg = cu; x.ct.xin = { ai: nv.ten, moi: moi, ly: ly, luc: bayGio_(), tt: 'cho' }; cgLuuCt_(x); return {}; }
+    if (cgBam_(x) !== homNay_() && v !== 'ql') { var cu = x.kg; x.kg = moi; cgDu_(rows, x.l); x.kg = cu; x.ct.xin = { ai: nv.ten, moi: moi, ly: ly, luc: bayGio_(), tt: 'cho' }; cgLuuCt_(x); return {}; }
     var tu = x.kg; (x.ct.sua = x.ct.sua || []).push({ ai: nv.ten, luc: bayGio_(), tu: tu, den: moi, ly: ly }); cgDoiSo_(rows, x, moi); cgLuuCt_(x); return {};
   });
 }
