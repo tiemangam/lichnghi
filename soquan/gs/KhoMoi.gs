@@ -647,6 +647,8 @@ function keLs_(p) {
   });
   var xin = {}; keXinDs_().forEach(function (y) { if (y.ngay === d && (y.tt === 'cho' || y.tt === 'khong')) xin[y.pid + '|' + kmK_(y.t)] = { moi: y.moi, tt: y.tt }; });
   out.forEach(function (o) { var y = xin[o.id + '|' + kmK_(o.t)]; if (y) o.xin = y; });
+  // tồn cuối ngày d của mỗi món (hôm nay: tồn hiện tại); ngày đã có file Sapo thì lấy số đã chốt
+  if (!g.trong) { var chot = d < g.ngay ? kmLichSu_() : null; out.forEach(function (o) { var k = kmK_(o.t), z = d >= g.ngay ? du[k] : chot && chot.mon[k] && chot.mon[k].d[d] ? chot.mon[k].d[d].cuoi : null; if (z != null && z !== '') o.cuoi = kmR_(z); }); }
   return { ngay: d, homNay: hn, khu: c.khu, ds: out.sort(function (a, b) { return a.gio < b.gio ? 1 : a.gio > b.gio ? -1 : (b.r || 0) - (a.r || 0); }) };
 }
 
