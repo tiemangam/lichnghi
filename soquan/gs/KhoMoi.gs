@@ -690,7 +690,7 @@ KM_API.nv_ke_tru = function (p) { return keTru_(sqNV_(p.pin), p); };
 KM_API.nv_ke_day = function (p) { return keDay_(sqNV_(p.pin), p); };
 KM_API.nv_ke_day_bo = function (p) { return keDayBo_(sqNV_(p.pin), p); };
 KM_API.nv_ke_dem = function (p) { return keDem_(sqNV_(p.pin), p); };
-KM_API.nv_ke_ls = function (p) { sqNV_(p.pin); return keLs_(p); };
+KM_API.nv_ke_ls = function (p) { var nv = sqNV_(p.pin), r = keLs_(p); if (cgVai_(nv) !== 'ql') r.ds = r.ds.filter(function (x) { return x.nguoi === nv.ten; }); return r; };   // nhân viên chỉ xem việc của mình, quản lý xem hết
 KM_API.nv_ke_sua = function (p) { return keSua_(sqNV_(p.pin), p); };
 KM_API.nv_ke_xin = function (p) { return keXin_(sqNV_(p.pin), p); };
 KM_API.nv_ke_goi = function (p) { sqNV_(p.pin); return keGoi_(); };
