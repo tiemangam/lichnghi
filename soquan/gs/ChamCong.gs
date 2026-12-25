@@ -97,6 +97,7 @@ function ccTre_(g, segs, ngay) {
   return g.cs.map(function (x, i) {
     var het = i + 1 < g.cs.length ? Math.min(x.e, g.cs[i + 1].a) : x.e, dau = null;
     segs.forEach(function (s) { var v = ccPhut_(s.vao), r = s.ra ? ccPhut_(s.ra) : 9999; if (v < het && r > x.a && (dau == null || v < dau)) dau = v; });
+    var sau = g.cs[i + 1]; if (dau != null && sau && Math.abs(dau - sau.a) < dau - x.a) dau = null; // vô gần giờ ca sau hơn: bữa đó làm ca sau, không phải trễ ca trước
     return { ca: x.c, vao: x.vao, phut: dau == null ? 0 : dau - x.a };
   }).filter(function (x) { return x.phut > 5; });
 }
