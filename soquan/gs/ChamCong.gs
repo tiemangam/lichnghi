@@ -9,7 +9,7 @@ var H_CC_DOAN = ['ID', 'Ngày', 'Tên', 'Vào', 'Ra', 'Trạng thái', 'Dấu', 
 var H_CC_MAY = ['Mã máy', 'Tên', 'Máy', 'Trạng thái', 'Xin lúc', 'Duyệt lúc'];
 var H_CC_NK = ['Lúc', 'Loại', 'Tên', 'Chi tiết'];
 var CC_TZ = 'Asia/Ho_Chi_Minh';
-// giờ ca mặc định anh Đạt chốt 25/12/2026; bạn nào vô ca giờ khác thì đặt giờ riêng ở ⏰ Ca làm
+// giờ ca mặc định anh Đạt chốt 25/12/2026; bạn nào làm giờ khác thì đặt giờ vô, giờ ra riêng ở ⏰ Ca làm (rieng: {K1: ['17:00','22:00']}; bản cũ chỉ lưu giờ vô dạng chữ)
 var CC_K = {
   PV: { K1: ['09:30', '16:00'], K2: ['16:00', '22:00'], FULL: ['09:30', '22:00'] },
   BEP: { K1: ['09:00', '16:00'], K2: ['16:00', '22:00'], FULL: ['09:00', '22:00'] }
@@ -81,9 +81,24 @@ function ccNoi_(ten, cai, hs) { // tên trong Sổ Quán → mã trong Bảng l�
 /* ---------- ca làm của 1 bạn: ca đã chọn + giờ chuẩn từng ca (giờ riêng đè lên giờ mặc định) ---------- */
 function ccLich_(g, h, vai) {
   g = g || {}; var bep = h ? h.bep : /bếp/i.test(vai || ''), b = CC_K[bep ? 'BEP' : 'PV'], rieng = g.rieng || {}, k = {};
-  Object.keys(b).forEach(function (c) { k[c] = [rieng[c] || b[c][0], b[c][1]]; });
+  Object.keys(b).forEach(function (c) { var t = rieng[c]; k[c] = Array.isArray(t) ? [t[0] || b[c][0], t[1] || b[c][1]] : [t || b[c][0], b[c][1]]; });
   var ca = g.mien ? [] : ['K1', 'K2', 'FULL'].filter(function (c) { return (g.ca || []).indexOf(c) >= 0; });
-  return { mien: !!g.mien, ca: ca, vao: ca.map(function (c) { return k[c][0]; }).sort(), nghi: g.nghi || [], rieng: rieng, k: k, bep: bep, full: ca.length ? ca.indexOf('FULL') >= 0 : !!(h && h.full), chiK1: ca.length === 1 && ca[0] === 'K1', caHai: ca.length === 2 };
+  var cs = ca.map(function (c) { return { c: c, vao: k[c][0], ra: k[c][1], a: ccPhut_(k[c][0]), e: ccPhut_(k[c][1]) }; }).sort(function (x, y) { return x.a - y.a; });
+  return { mien: !!g.mien, ca: ca, cs: cs, md: b, het: cs.length ? Math.max.apply(null, cs.map(function (x) { return x.e; })) : null, vao: cs.map(function (x) { return x.vao; }), nghi: g.nghi || [], rieng: rieng, k: k, bep: bep, full: ca.length ? ca.indexOf('FULL') >= 0 : !!(h && h.full) };
+}
+// giờ hết ca chuẩn khi quên bấm ra: ca đã chọn nào còn chạy sau giờ vô; không ca nào hợp thì theo giờ mặc định
+function ccHetCa_(g, v) {
+  var ds = g.cs.filter(function (x) { return x.e - v > 60; }); if (ds.length) return Math.max.apply(null, ds.map(function (x) { return x.e; }));
+  return ccPhut_(g.md[g.full || v >= 900 ? 'K2' : 'K1'][1]);
+}
+// đi trễ: mỗi ca đã chọn so với lần vào đầu tiên trong ca đó, quá 5 phút mới tính
+function ccTre_(g, segs, ngay) {
+  if (!ccCoLich_(g, ngay)) return [];
+  return g.cs.map(function (x, i) {
+    var het = i + 1 < g.cs.length ? Math.min(x.e, g.cs[i + 1].a) : x.e, dau = null;
+    segs.forEach(function (s) { var v = ccPhut_(s.vao), r = s.ra ? ccPhut_(s.ra) : 9999; if (v < het && r > x.a && (dau == null || v < dau)) dau = v; });
+    return { ca: x.c, vao: x.vao, phut: dau == null ? 0 : dau - x.a };
+  }).filter(function (x) { return x.phut > 5; });
 }
 
 /* ---------- quên bấm: 3 lần đầu trong tháng trừ 30 phút mỗi lần, từ lần thứ 4 trừ 1 tiếng (anh Đạt chốt 25/12/2026) ----------
@@ -111,7 +126,7 @@ function ccTinh_(x, h, L, g) {
     var p = ccPhut_(L.gio);
     if (x.ngay === L.ngay || (x.ngay === ccCong_(L.ngay, -1) && p < 300)) { o.mo = true; r = x.ngay === L.ngay ? p : p + 1440; }
     else {
-      r = Math.max(v, ccPhut_(g.k[g.full || g.caHai || v >= 900 ? 'K2' : 'K1'][1]) - (x.truR || 30)); o.vout = ccGio_(r);
+      r = Math.max(v, ccHetCa_(g, v) - (x.truR || 30)); o.vout = ccGio_(r);
       o.dau = (o.dau ? o.dau + '; ' : '') + 'Quên chấm RA → tính ' + o.vout + ' (giờ chuẩn -' + (x.truR || 30) + 'p)' + (x.truR ? ' · ' + ccTruChu_(x.truR, x.lanR) : ''); o.quen = true;
     }
   } else if (x.truR) { r = Math.max(v, r - x.truR); o.vout = ccGio_(r); o.dau += ' · ' + ccTruChu_(x.truR, x.lanR) + ', tính ' + o.vout; }
@@ -128,12 +143,12 @@ function ccRaLuc_(x, L) { return x.ngay === L.ngay ? L.gio : ccGio_(ccPhut_(L.gi
 function ccCoLich_(g, ngay) { return !!g && (g.vao || []).length > 0 && (g.nghi || []).indexOf(new Date(ngay + 'T00:00:00Z').getUTCDay()) < 0; }
 function ccThieu_(g, segs, L) { // giờ vô ca đã tới mà chưa thấy bấm: trả về giờ đó
   if (!ccCoLich_(g, L.ngay)) return '';
-  var p = ccPhut_(L.gio), ds = g.vao.slice().sort(), kq = '';
-  ds.forEach(function (gv, i) {
-    var a = ccPhut_(gv), het = i + 1 < ds.length ? ccPhut_(ds[i + 1]) : ccPhut_(g.chiK1 ? g.k.K1[1] : g.k.K2[1]);
+  var p = ccPhut_(L.gio), ds = g.cs, kq = '';
+  ds.forEach(function (x, i) {
+    var a = x.a, het = i + 1 < ds.length ? Math.min(x.e, ds[i + 1].a) : x.e;
     if (p < a || p >= het) return;
     var co = segs.some(function (s) { var v = ccPhut_(s.vao), r = s.ra ? ccPhut_(s.ra) : 9999; return v < het && r > a; });
-    if (!co) kq = gv;
+    if (!co) kq = x.vao;
   });
   return kq;
 }
@@ -165,13 +180,17 @@ function ccXem_(nv, p) {
     mo: mo ? { id: mo.id, vao: mo.vao, tt: mo.tt } : null, muon: mo ? 'ra' : ccQuenVao_(hn, L, g) ? 'quenvao' : 'vao',
     hn: hn.map(function (x) { var t = ccTinh_(x, h, L, g); return { vao: x.vao, ra: x.ra, tt: x.tt, tinh: t.vin !== x.vao ? t.vin : '', h: x.tt === 'cho' ? t.hCho : t.h, dau: x.dau }; }),
     thang: ccTron_(thang), treo: treo ? { id: treo.id, ngay: treo.ngay, vao: treo.vao } : null,
-    nhac: mo ? (L.gio >= '22:00' || L.gio < '05:00' || (g.chiK1 && ccPhut_(L.gio) >= ccPhut_(g.k.K1[1]) + 10) ? 'ra' : '') : (ccThieu_(g, hn, L) ? 'vao' : ''), gioCa: ccThieu_(g, hn, L), hoi: !mo && may.tt === 'ok' && ccLaMang_(cai, ip) && !ccQuenVao_(hn, L, g) ? ccChan_(g, hn, L) : null
+    ca: g.cs.map(function (x) { return { ca: x.c, vao: x.vao, ra: x.ra }; }), tre: ccTre_(g, hn, ngay),
+    nhac: mo ? (L.gio < '05:00' || ccPhut_(L.gio) >= ccNhacRa_(g)[0] ? 'ra' : '') : (ccThieu_(g, hn, L) ? 'vao' : ''), gioCa: ccThieu_(g, hn, L), hoi: !mo && may.tt === 'ok' && ccLaMang_(cai, ip) && !ccQuenVao_(hn, L, g) ? ccChan_(g, hn, L) : null
   };
 }
-// bấm lúc sắp hết ca mà chưa có giờ vào → đây là giờ RA, bạn đó quên bấm vào. Từ 21:00: ai cũng vậy; bạn chỉ làm K1: từ 1 tiếng trước khi hết K1
+// giờ nhắc bấm ra: 22:00 và 22:30; ca hết sớm thì nhắc thêm lúc hết ca 10 phút, ca hết sau 22:00 thì dời theo giờ hết ca
+function ccNhacRa_(g) { if (g.het > 1320) return [Math.min(g.het + 10, 1430)]; return g.het != null && g.het < 1310 ? [g.het + 10, 1320, 1350] : [1320, 1350]; }
+// bấm lúc sắp hết ca mà chưa có giờ vào → đây là giờ RA, bạn đó quên bấm vào. Từ 21:00: ai cũng vậy; bạn hết ca sớm: từ 1 tiếng trước giờ hết ca. Mới vô ca chưa tới 2 tiếng thì là đi trễ, không phải quên
 function ccQuenVao_(hn, L, g) {
+  var p = ccPhut_(L.gio); if (g.cs.some(function (x) { return p >= x.a - 30 && p < Math.min(x.a + 120, x.e - 30); })) return false;
   if (L.gio >= '21:00') return !hn.some(function (x) { return !x.ra || x.ra > '16:30'; });
-  return g.chiK1 && !hn.length && ccPhut_(L.gio) >= ccPhut_(g.k.K1[1]) - 60;
+  return g.het != null && !hn.length && p >= g.het - 60;
 }
 // báo cáo riêng của từng bạn: chỉ giờ, ngày làm, lần quên. KHÔNG có lương, thưởng
 function ccBaoCao_(nv, p) {
@@ -226,8 +245,8 @@ function ccBam_(nv, p) {
     if (p.muon === 'quenvao') {
       var hs = ccHoSo_(), h = hs[ccNoi_(nv.ten, cai, hs)], g = ccLich_(cai.gio[nv.ten], h, nv.vai);
       if (!ccQuenVao_(hn, L, g)) return 'Em bấm lại giúp nhé, giờ công vừa đổi.';
-      var chuan = L.gio < '21:00' ? 'K1' : !hn.length && g.full ? 'FULL' : !hn.length && g.caHai ? 'K1' : 'K2', sau = hn.length && hn[hn.length - 1].ra || '';
-      x.vao = ccGio_(ccPhut_(g.k[chuan][0]) + 30); if (sau > x.vao) x.vao = sau;
+      var p0 = ccPhut_(L.gio), hop = g.cs.filter(function (c) { return p0 > c.a + 30 && g.het >= p0 - 150; }), chuan = hop.length ? hop[hn.length ? hop.length - 1 : 0].a : ccPhut_(g.md[!hn.length && g.full ? 'FULL' : 'K2'][0]), sau = hn.length && hn[hn.length - 1].ra || '';
+      x.vao = ccGio_(Math.min(chuan + 30, p0)); if (sau > x.vao) x.vao = sau;
       x.ra = L.gio; x.ipRa = ip; x.dau = 'Quên chấm VÀO → tính ' + x.vao + ' (giờ chuẩn +30p)';
     } else {
       var cuoi = hn[hn.length - 1]; if (cuoi && cuoi.ra > L.gio) return 'Giờ ra lần trước (' + cuoi.ra + ') đang trễ hơn bây giờ. Em nhắn anh Đạt sửa giúp.';
@@ -269,11 +288,10 @@ function ccNgay_(p) {
   var ds = Object.keys(ten).map(function (t) {
     var id = ccNoi_(t, cai, hs), h = hs[id], g = ccLich_(cai.gio[t], h, ten[t]), r = rows.filter(function (x) { return x.ten === t; }).sort(function (a, b) { return a.vao < b.vao ? -1 : 1; });
     var doan = r.map(function (x) { var k = ccTinh_(x, h, L, g); return { id: x.id, vao: x.vao, ra: x.ra, tinhVao: k.vin, tinhRa: k.vout, h: k.h, hCho: k.hCho || 0, mo: k.mo, quen: !!k.quen, tt: x.tt, dau: k.dau, luong: h ? (h.fixed ? null : Math.round(k.h * h.rate)) : null }; });
-    var gio = ccTron_(doan.reduce(function (s, d) { return s + d.h; }, 0)), tre = 0, chua = '';
-    if (ccCoLich_(g, ngay) && r.length) { var dau = ccPhut_(r[0].vao), gan = null; g.vao.forEach(function (v) { var pv = ccPhut_(v); if (gan == null || Math.abs(dau - pv) < Math.abs(dau - gan)) gan = pv; }); if (dau - gan > 5) tre = dau - gan; }
+    var gio = ccTron_(doan.reduce(function (s, d) { return s + d.h; }, 0)), tre = ccTre_(g, r, ngay), chua = '';
     if (ngay === L.ngay) chua = ccThieu_(g, r, L); else if (ngay < L.ngay && ccCoLich_(g, ngay) && !r.length) chua = g.vao[0];
     var mm = mays.filter(function (x) { return x.ten === t && x.tt === 'ok'; })[0];
-    return { ten: t, vai: ten[t], id: id, tenLuong: h ? h.ten : '', cung: !!(h && h.fixed), rate: h ? h.rate : null, doan: doan, gio: gio, luong: h ? (h.fixed ? (gio > 0 ? Math.round(h.base / 26) : 0) : Math.round(gio * h.rate)) : null, tre: tre, chua: chua, lich: { ca: g.ca, k: g.k, rieng: g.rieng, nghi: g.nghi, bep: g.bep, mien: g.mien }, may: mm ? { ma: mm.ma.slice(0, 8), may: mm.may, duyet: mm.duyet } : null };
+    return { ten: t, vai: ten[t], id: id, tenLuong: h ? h.ten : '', cung: !!(h && h.fixed), rate: h ? h.rate : null, doan: doan, gio: gio, luong: h ? (h.fixed ? (gio > 0 ? Math.round(h.base / 26) : 0) : Math.round(gio * h.rate)) : null, tre: tre.reduce(function (s, x) { return s + x.phut; }, 0), treCa: tre, chua: chua, lich: { ca: g.ca, k: g.k, md: g.md, rieng: g.rieng, nghi: g.nghi, bep: g.bep, mien: g.mien }, may: mm ? { ma: mm.ma.slice(0, 8), may: mm.may, duyet: mm.duyet } : null };
   });
   return {
     ngay: ngay, homNay: L.ngay, gio: L.gio, ds: ds, luongDs: Object.keys(hs).map(function (i) { return { id: i, ten: hs[i].ten }; }), viec: ccViec_(mays, cai),
@@ -350,7 +368,7 @@ function ccLichLuu_(p) { // giờ vô ca + ngày nghỉ trong tuần + nối b�
   var ten = String(p.ten || ''); if (!sqNVDs_().ds.some(function (x) { return x.ten === ten; })) throw new Error('Không thấy nhân viên ' + ten + '.');
   var ca = (p.ca || []).filter(function (c) { return c === 'K1' || c === 'K2' || c === 'FULL'; }), rieng = {};
   if (ca.indexOf('FULL') >= 0) ca = ['FULL'];
-  ca.forEach(function (c) { var v = (p.rieng || {})[c]; if (!v) return; var m = ccPhut_(v); if (m == null || m > 1439) throw new Error('Giờ vô ca chưa đúng.'); if (m >= ccPhut_(CC_K.PV[c][1])) throw new Error('Giờ vô ca phải trước giờ hết ca ' + CC_K.PV[c][1] + '.'); rieng[c] = ccGio_(m); });
+  ca.forEach(function (c) { var t = (p.rieng || {})[c]; if (!t) return; if (!Array.isArray(t)) t = [t, CC_K.PV[c][1]]; var v = ccPhut_(t[0]), r = ccPhut_(t[1]), cn = c === 'FULL' ? 'Full ca' : c; if (v == null || r == null || v > 1439 || r > 1439) throw new Error('Giờ ' + cn + ' của ' + ten + ' chưa đúng.'); if (r <= v) throw new Error('Giờ ra ' + cn + ' phải sau giờ vô.'); rieng[c] = [ccGio_(v), ccGio_(r)]; });
   return khoa_(function () {
     var c = ccCai_(); c.gio[ten] = { mien: !!p.mien, ca: p.mien ? [] : ca, rieng: p.mien ? {} : rieng, nghi: (p.nghi || []).map(Number).filter(function (n) { return n >= 0 && n <= 6; }) };
     if (p.noi !== undefined) { if (p.noi) { Object.keys(c.noi).forEach(function (k) { if (k !== ten && c.noi[k] === p.noi) delete c.noi[k]; }); c.noi[ten] = String(p.noi); } else delete c.noi[ten]; }
@@ -393,8 +411,8 @@ function ccNhac() {
   };
   sqNVDs_().ds.forEach(function (n) {
     if (n.nghi || (cai.gio[n.ten] || {}).mien) return;
-    var lich = ccLich_(cai.gio[n.ten], hs[ccNoi_(n.ten, cai, hs)], n.vai), het = ccPhut_(lich.k.K1[1]) + 10, r = rows.filter(function (x) { return x.ten === n.ten; }), mo = r.some(function (x) { return !x.ra; });
-    if (mo) { (lich.chiK1 ? [het, 1320, 1350] : [1320, 1350]).forEach(function (m) { if (p >= m && p < m + 25) bao(n.ten, n.ten + '|ra' + m, '🌙 ' + n.ten + ' xong việc chưa?', 'Nhớ chấm công ra, coi chừng quên nhé!'); }); return; }
+    var lich = ccLich_(cai.gio[n.ten], hs[ccNoi_(n.ten, cai, hs)], n.vai), r = rows.filter(function (x) { return x.ten === n.ten; }), mo = r.some(function (x) { return !x.ra; });
+    if (mo) { ccNhacRa_(lich).forEach(function (m) { if (p >= m && p < m + 25) bao(n.ten, n.ten + '|ra' + m, '🌙 ' + n.ten + ' xong việc chưa?', 'Nhớ chấm công ra, coi chừng quên nhé!'); }); return; }
     var g = ccThieu_(lich, r, L); if (g && p - ccPhut_(g) >= 5 && p - ccPhut_(g) < 45) bao(n.ten, n.ten + '|vao' + g, '🕘 Nhớ chấm công nha ' + n.ten, 'Ca ' + g + ' của em bắt đầu rồi mà chưa chấm. Vô wifi quán rồi bấm chấm công nhé.');
   });
   props.setProperty('CC_DA_NHAC', JSON.stringify(da));
