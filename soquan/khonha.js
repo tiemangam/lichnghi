@@ -513,7 +513,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
   function dsNgay(j, ng){ return j.ds.concat(((CG && CG.layNgay(ng)) || []).map(function(x){ x.song = 1; x.loai = 'xuat'; x.bp = 'pv'; x.ghi = ''; return x; })).filter(function(x){ return x.song && x.loai !== 'kiem' && x.ghi !== 'cân tủ chân gà'; }); }
   function gomNgay(ds, bp){   // [{bp, M, n, nhom:[{ten, ds:[món]}]}]
     var S = {}; ds.forEach(function(x){ var b = x.bp === 'pv' ? 'pv' : 'bep', M = x.loai === 'xuat' ? 'x' : 'l'; if (bp && b !== bp) return; var s = S[b+M] || (S[b+M] = { bp:b, M:M, n:0, g:{} }), h = nhomH(x), g = s.g[h[0]] || (s.g[h[0]] = { ten:h[1], tt:h[2], m:{} }), k = kd(x.t)+'|'+x.dv, y = g.m[k];
-      if (!y) { var z = monN(goiK(kd(x.t))); y = g.m[k] = { ten:hoa(z ? z.ten : tenM(x)), dv:x.dv, sl:0, den:null, a:[] }; s.n++; } y.sl = r3(y.sl+x.sl); if (y.den == null && x.den != null) y.den = x.den; y.a.push(x); });
+      if (!y) { var z = monN(goiK(kd(x.t))); y = g.m[k] = { ten:hoa(z ? z.ten : tenM(x)), dv:x.dv, sl:0, den:null, a:[] }; s.n++; } y.sl = r3(y.sl+x.sl); if (y.den == null) y.den = x.cuoi != null ? x.cuoi : x.den; y.a.push(x); });
     return ['bepx','bepl','pvx','pvl'].map(function(k){ return S[k]; }).filter(Boolean).map(function(s){ s.nhom = Object.keys(s.g).map(function(k){ return s.g[k]; }).sort(function(a, b){ return a.tt-b.tt; }); s.nhom.forEach(function(g){ g.ds = Object.keys(g.m).map(function(k){ return g.m[k]; }).sort(function(a, b){ return a.ten.localeCompare(b.ten, 'vi'); });
       g.ds.forEach(function(y){ y.a.sort(function(a, b){ return a.gio < b.gio ? -1 : a.gio > b.gio ? 1 : 0; }); }); }); return s; });
   }
