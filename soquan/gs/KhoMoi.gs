@@ -76,6 +76,7 @@ function kmTron_(x, ds) {
   return ds.map(function (a) { var o = b[kmK_(a[0])]; return o ? [a[0], a[1], kmR_(a[2] + o.truoc), a[3], o.them, o.giam, a[6], kmR_(a[7] + o.sau)] : a; });
 }
 /* ---------- số gốc (nhớ tạm 30 phút, gửi số Sapo mới thì tính lại) ---------- */
+var KM_DU = [['BỘT TỎI', 'BỊCH', 'gv', 3, 1, '2026-12-25']];   // [tên trên Sapo, đơn vị, nhóm, còn lại, tối thiểu, ngày xem số]
 function kmGoc_() {
   var c = sqCacheGet_('km_goc'); if (c) return c;
   var L = kmLichSu_(), nhomDs = sqKhoNhom_(), ids = sqKhoIds_(nhomDs);
@@ -86,6 +87,11 @@ function kmGoc_() {
     var o = L.mon[k], s = cd[sqKhoK_(o.t)] || {}, nG = 0, nB = 0, nT = 0, sG = 0;
     Object.keys(o.d).forEach(function (d) { var x = o.d[d]; if (x.giam > 0) { nG++; sG += x.giam; } if (x.ban > 0) nB++; if (x.them > 0) nT++; });
     return { k: k, t: o.t, dv: o.dv, nhom: sqKhoNhomCua_(o.t, s, ids), cuoi: o.cuoi, min: s.min !== '' && s.min !== undefined ? s.min : o.min, tu: k in tu ? tu[k] : null, nG: nG, nB: nB, nT: nT, tb: nG ? kmR_(sG / nG) : 0 };
+  });
+  KM_DU.forEach(function (a) {   // món Sapo không đưa vào báo cáo vì lâu không nhập – lấy
+    var k = kmK_(a[0]), n = a[3]; if (L.mon[k]) return;
+    kmSo_().filter(function (x) { return !x.bo && x.k === k && x.ngay >= a[5] && x.ngay <= L.ngay; }).forEach(function (x) { n = x.loai === 'kiem' ? x.sl : x.loai === 'xuat' ? n - x.sl : n + x.sl; });
+    items.push({ k: k, t: a[0], dv: a[1], nhom: a[2], cuoi: kmR_(n), min: a[4], tu: null, nG: 1, nB: 0, nT: 0, tb: 0 });
   });
   var out = { ngay: L.ngay, items: items, nhomDs: nhomDs };
   sqCachePut_('km_goc', out, 1800);
@@ -105,7 +111,7 @@ function kmSo_() {
   return _KM_SO2 = that.concat(Object.keys(m).map(function (z) { return m[z]; }));
 }
 // tên + đơn vị món kho (từ file kho mới nhất)
-function kmGoc0_() { var c = sqCacheGet_('km_dv'); if (c) return c; var x = sqKhoMeta_().filter(function (y) { return y.loai === 'kho'; }).sort(function (a, b) { return a.ngay < b.ngay ? 1 : -1; })[0], o = {}; if (x) sqKhoMon_(sqJ_(String(sqTabKho_().getRange(x.row, 5).getValue() || ''), [])).forEach(function (a) { o[kmK_(a[0])] = { t: a[0], dv: a[1] }; }); sqCachePut_('km_dv', o, 21600); return o; }
+function kmGoc0_() { var c = sqCacheGet_('km_dv'); if (c) return c; var x = sqKhoMeta_().filter(function (y) { return y.loai === 'kho'; }).sort(function (a, b) { return a.ngay < b.ngay ? 1 : -1; })[0], o = {}; if (x) sqKhoMon_(sqJ_(String(sqTabKho_().getRange(x.row, 5).getValue() || ''), [])).forEach(function (a) { o[kmK_(a[0])] = { t: a[0], dv: a[1] }; }); KM_DU.forEach(function (a) { if (!o[kmK_(a[0])]) o[kmK_(a[0])] = { t: a[0], dv: a[1] }; }); sqCachePut_('km_dv', o, 21600); return o; }
 function kmSoThat_() {
   if (_KM_SO) return _KM_SO;
   return _KM_SO = kmDoc_(KM_SO, H_KM_SO).map(function (r, i) {
@@ -164,7 +170,7 @@ function kmDau_(nv) {
   var g = kmGoc_(), ton = kmTon_(g), them = kmMonThem_(), gh = kmGhep_();
   return { ngayGoc: g.ngay || '', homNay: homNay_(), ten: nv.ten, vai: nv.vai, kiem: kmQuyenKiem_(nv), nhomDs: g.nhomDs, lyDo: KM_LYDO,
     items: g.items.map(function (x) { var o = ton[x.k]; return { k: x.k, t: x.t, dv: x.dv, nhom: x.nhom, ton: o.ton, tu: o.tu, tt: o.ton <= 0 ? 'het' : o.ton <= x.min ? 'sap' : '', ky: kmKy_(x, them), nG: x.nG, nB: x.nB, nT: x.nT }; }),
-    ghep: Object.keys(gh).map(function (k) { var x = gh[k]; return x.bo ? [k] : x.bep || kmTay_(kmK_(x.kho)) ? [k, x.kho, x.hs, 1] : [k, x.kho, x.hs]; }), nt: KM_NT, tay: Object.keys(kmTayDs_()), cgXin: cgSoXin_() };
+    ghep: Object.keys(gh).map(function (k) { var x = gh[k]; return x.bo ? [k] : x.bep || kmTay_(kmK_(x.kho)) ? [k, x.kho, x.hs, 1] : [k, x.kho, x.hs]; }), nt: KM_NT, tay: Object.keys(kmTayDs_()), cgXin: cgSoXin_(), xep: kmProp_('KM_XEP', {}) };
 }
 function kmDong_(g, ds) {
   return (Array.isArray(ds) ? ds : []).slice(0, 120).map(function (d) { var sl = kmSo1_(d.sl); if (!(sl > 0)) return null; if (sl > 100000) throw new Error('Số lượng lớn quá, xem lại món ' + chu_(d.t, 60)); var x = kmTen_(g, d.t); return { t: x.t, k: x.k, sl: kmR_(sl), dv: x.dv, ghi: chu_(d.ghi, 80) }; }).filter(String).filter(Boolean);
@@ -455,6 +461,12 @@ function kmCtLuu_(p) {
 /* ---------- lệnh ---------- */
 var KM_API = {
   nv_km_dau: function (p) { return kmDau_(sqNV_(p.pin)); },
+  nv_km_xep: function (p) {   // thứ tự các ô ngoài màn kho, dùng chung cho cả bộ phận. ds rỗng = về thứ tự ban đầu
+    var nv = sqNV_(p.pin), v = cgVai_(nv), bp = p.bp === 'pv' ? 'pv' : 'bep', che = p.che === 'nhap' ? 'nhap' : 'lay';
+    if ((v === 'pv' || v === 'bep') && v !== bp) throw new Error('Phần này của bộ phận khác.');
+    var ds = (Array.isArray(p.ds) ? p.ds : []).map(String).filter(function (x) { return /^(ke|lk|nt):[A-Za-z0-9_-]{1,20}$/.test(x); }).slice(0, 40);
+    return khoa_(function () { var c = kmProp_('KM_XEP', {}); if (ds.length) c[bp + ':' + che] = ds; else delete c[bp + ':' + che]; kmPropGhi_('KM_XEP', c); return { xep: c }; });
+  },
   nv_km_lam: function (p) { return kmPhieuLuu_(sqNV_(p.pin), p, 'lam'); },
   nv_km_xuat: function (p) { return kmPhieuLuu_(sqNV_(p.pin), p, 'xuat'); },
   nv_km_so: function (p) { sqNV_(p.pin); return kmSoNgay_({ ngay: p.ngay }); },
