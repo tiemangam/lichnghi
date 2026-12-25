@@ -26,27 +26,28 @@ function canhNhac(moManCC){
     var pin = ls.get('gam_sq_pin'); if (!pin || dang || document.hidden || Date.now() - cuoi < 60e3 || !ls.get('gam_cc_dk')) return;
     dang = true; cuoi = Date.now();
     layIP().then(function(ip){ return goi('nv_cc', { pin: pin, may: mayId(), ip: ip }); }).then(function(j){
-      dang = false; var cu = document.getElementById('ccNhacBox'); if (cu && cu.chan && !j.chan) cu.remove();
+      dang = false;
       if (j.may.tt !== 'ok') return;
-      if (j.chan && +ls.get('gam_cc_bo') < Date.now()) return chan(j);
-      if (j.nhac === 'vao' && j.wifi === 'ok') hien('🕘 Nhớ chấm công nha!', esc(j.ten) + ' ơi, ca ' + esc(j.gioCa) + ' bắt đầu rồi mà em chưa chấm công vào.', 'Chấm công vào', 'vao' + j.ngay + j.gioCa);
+      if (j.hoi) hoi(j);
       else if (j.nhac === 'ra') hien('🌙 Bạn xong việc chưa?', 'Nhớ chấm công ra, coi chừng quên nhé! Em vào ca từ ' + esc(j.mo.vao) + '.', 'Chấm công ra', 'ra' + j.ngay);
     }).catch(function(){ dang = false; });
   }
-  // ở quán mà chưa chấm: che cả app, chấm xong mới dùng được. Lỗi mạng thì cho mở màn chấm công, không nhốt nhân viên
-  function chan(j){
-    var cu = document.getElementById('ccNhacBox'); if (cu && cu.chan) return; if (cu) cu.remove();
-    if (document.querySelector('#v-cc:not(.hide)')) return;
-    var d = document.createElement('div'), ban = false; d.id = 'ccNhacBox'; d.chan = true;
-    d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#F3EBD8;color:#2C2418;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Be Vietnam Pro",system-ui,sans-serif';
+  // ở quán mà chưa chấm: hỏi to giữa màn hình, bấm "Bỏ qua" là làm việc khác được. Mỗi ca hỏi 2 lần là thôi
+  function hoi(j){
+    var khoa = j.ngay + (j.hoi.ca || ''), n = ls.get('gam_cc_hoi').split('|'), lan = n[0] === khoa ? +n[1] || 0 : 0;
+    if (lan >= 2 || (lan === 1 && (Date.now() - (+n[2] || 0) < 10 * 60e3 || (j.hoi.ca && j.nhac !== 'vao')))) return;
+    if (document.getElementById('ccNhacBox') || document.querySelector('#v-cc:not(.hide)')) return;
+    ls.set('gam_cc_hoi', khoa + '|' + (lan + 1) + '|' + Date.now());
+    var d = document.createElement('div'), ban = false; d.id = 'ccNhacBox';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(30,25,15,.6);color:#2C2418;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Be Vietnam Pro",system-ui,sans-serif';
     function ve(loi){
-      d.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:380px;text-align:center"><div style="font-size:44px">🕘</div><div style="font:800 27px/1.25 \'Baloo 2\',sans-serif;color:#445803;margin-top:6px">Chấm công trước nha ' + esc(j.ten) + '!</div><div style="font-size:15px;line-height:1.5;margin:8px 0 20px">' + (loi ? '<b style="color:#A3312A">' + esc(loi) + '</b>' : 'Em đang ở quán mà chưa chấm công vào. Chấm xong là dùng app bình thường.') + '</div><button data-a="1"' + (ban ? ' disabled' : '') + ' style="width:100%;border:0;border-radius:16px;padding:18px;background:#445803;color:#fff;font:700 19px \'Be Vietnam Pro\',sans-serif">' + (ban ? 'Đang ghi…' : 'Chấm công vào') + '</button>' + (loi ? '<button data-a="2" style="width:100%;margin-top:10px;border:1.5px solid #445803;background:none;border-radius:16px;padding:13px;color:#445803;font:600 15px \'Be Vietnam Pro\',sans-serif">Mở màn chấm công</button>' : '') + '<button data-a="0" style="width:100%;border:0;background:none;padding:16px;margin-top:6px;color:#6E604A;font:600 14px \'Be Vietnam Pro\',sans-serif">Em chưa vô ca lúc này</button></div>';
+      d.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:380px;text-align:center;background:#FFFCF5;border-radius:24px;padding:22px 20px 10px"><div style="font-size:44px">🕘</div><div style="font:800 27px/1.25 \'Baloo 2\',sans-serif;color:#445803;margin-top:4px">' + esc(j.ten) + ' ơi, chấm công chưa?</div><div style="font-size:15px;line-height:1.5;margin:8px 0 18px">' + (loi ? '<b style="color:#A3312A">' + esc(loi) + '</b>' : 'Em đang ở quán mà chưa chấm công vào' + (j.hoi.ca ? ' ca ' + esc(j.hoi.ca) : '') + '.') + '</div><button data-a="1"' + (ban ? ' disabled' : '') + ' style="width:100%;border:0;border-radius:16px;padding:18px;background:#445803;color:#fff;font:700 19px \'Be Vietnam Pro\',sans-serif">' + (ban ? 'Đang ghi…' : 'Chấm công vào') + '</button>' + (loi ? '<button data-a="2" style="width:100%;margin-top:10px;border:1.5px solid #445803;background:none;border-radius:16px;padding:13px;color:#445803;font:600 15px \'Be Vietnam Pro\',sans-serif">Mở màn chấm công</button>' : '') + '<button data-a="0" style="width:100%;border:0;background:none;padding:16px;margin-top:4px;color:#6E604A;font:600 16px \'Be Vietnam Pro\',sans-serif">Bỏ qua</button></div>';
     }
     d.onclick = function(e){ var a = e.target.getAttribute('data-a'); if (a == null || ban) return;
+      if (a === '0') return d.remove();
       if (a === '2') { d.remove(); return moManCC(); }
-      if (a === '0') { if (!confirm('Báo anh Đạt là em chưa vô ca lúc này?')) return; ls.set('gam_cc_bo', String(Date.now() + 2 * 3600e3)); d.remove(); goi('nv_cc_bo', { pin: ls.get('gam_sq_pin') }).catch(function(){}); return; }
       ban = true; ve();
-      layIP().then(function(ip){ return goi('nv_cc_bam', { pin: ls.get('gam_sq_pin'), may: mayId(), ip: ip, muon: 'vao' }); }).then(function(){ d.innerHTML = '<div style="text-align:center;font:800 27px/1.3 \'Baloo 2\',sans-serif;color:#445803">✓ Đã chấm công vào<br>Làm vui nha ' + esc(j.ten) + '!</div>'; setTimeout(function(){ d.remove(); }, 1300); }).catch(function(e){ ban = false; ve(e.message || 'Chưa ghi được, em bấm lại nhé.'); });
+      layIP().then(function(ip){ return goi('nv_cc_bam', { pin: ls.get('gam_sq_pin'), may: mayId(), ip: ip, muon: 'vao' }); }).then(function(){ d.innerHTML = '<div style="background:#FFFCF5;border-radius:24px;padding:30px;text-align:center;font:800 27px/1.3 \'Baloo 2\',sans-serif;color:#445803">✓ Đã chấm công vào<br>Làm vui nha ' + esc(j.ten) + '!</div>'; setTimeout(function(){ d.remove(); }, 1300); }).catch(function(e){ ban = false; ve(e.message || 'Chưa ghi được, em bấm lại nhé.'); });
     };
     ve(); document.body.appendChild(d);
   }
