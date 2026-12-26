@@ -1332,6 +1332,14 @@ function veDQ(){
 }
 /* ---- đơn ---- */
 function dqMon(x){ return (x.mon||[]).map(function(m){ return esc(m.ten) + (m.bt ? ' <i>' + esc(m.bt) + '</i>' : '') + ' ×' + m.sl; }).join(' · '); }
+/* đơn được tạo từ lúc nào: "3 ngày trước · T6 25/12 14:05" – khách đặt trước lâu được ưu tiên chỗ ngồi */
+function dqTaoLuc(x){
+  var m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/.exec(String(x.tao || '')); if (!m) return null;
+  var hn = homNay(), ng = Math.round((Date.parse(hn) - Date.parse(m[1])) / 864e5), gio = ('0' + m[2]).slice(-2) + ':' + m[3];
+  var ph = Math.max(0, Math.floor((Date.now() + 7 * 3600e3 - Date.parse(m[1] + 'T' + gio + ':00Z')) / 6e4));
+  var truoc = ng >= 2 ? ng + ' ngày trước' : ng === 1 ? 'hôm qua' : ph < 1 ? 'vừa xong' : ph < 60 ? ph + ' phút trước' : Math.floor(ph / 60) + ' tiếng' + (ph % 60 ? ' ' + (ph % 60) + ' phút' : '') + ' trước';
+  return { truoc: truoc, som: ng >= 1, luc: (ng ? THU2[dow(m[1])] + ' ' + dmy(m[1]).slice(0, 5) : 'hôm nay') + ' ' + gio };
+}
 function veDQDon(){
   var j = DQ.don, ds = j.ds.slice(), ng = '', h = '';
   var moi = ds.filter(function(x){ return x.tt === 'Mới'; }).length, dat = ds.filter(function(x){ return x.loai === 'Đặt bàn' && x.tt !== 'Hủy'; }).length, mv = ds.filter(function(x){ return x.loai === 'Mang về' && x.tt !== 'Hủy'; }).length;
@@ -1352,7 +1360,8 @@ function veDQDon(){
       (x.vc ? '<div class="gc" style="margin-top:6px;color:#A3160B;font-weight:700">🎟 Voucher ' + esc(x.vc.ma) + ' · ' + esc(x.vc.moTa || '') + (mv ? ' · trừ ' + tien(vcg) : ' · thu ngân trừ trong Sapo') + '</div>' : '') +
       (x.sua || []).slice(-2).map(function(z){ return '<div class="dqsua"><b>Khách báo ' + esc(z.luc) + ':</b> ' + esc(z.nd) + '</div>'; }).join('') +
       (mv ? '<div class="gc" style="font-size:13px;color:var(--muc2);margin-top:6px">Hỗ trợ ship −' + tien(x.hoTro) + ' · phí ship ' + (x.ship === '' ? '<b>chưa nhập</b>' : tien(x.ship)) + ' → khách trả <b>' + (x.ship === '' ? '?' : tien(khach)) + '</b></div>' : '') +
-      '<div class="ai">' + (x.tt === 'Mới' ? 'Khách đặt lúc ' + esc(String(x.tao).slice(-5)) : (x.nguoi ? esc(x.nguoi) + ' · ' + esc(x.cap) : '')) + ' · ' + esc(x.id) + '</div>' +
+      (function(t){ return t ? '<div class="gc" style="margin-top:6px' + (t.som ? ';color:var(--xanh)' : '') + '">🕘 Đặt <b>' + t.truoc + '</b> · ' + t.luc + (x.nguoiTao ? ' · ' + esc(x.nguoiTao) + ' tạo' : '') + '</div>' : ''; })(dqTaoLuc(x)) +
+      '<div class="ai">' + (x.tt === 'Mới' ? 'Khách đặt qua link' : (x.nguoi ? esc(x.nguoi) + ' · ' + esc(x.cap) : '')) + ' · ' + esc(x.id) + '</div>' +
       (x.tt === 'Hủy' ? '<div class="a" data-id="' + esc(x.id) + '"><button class="x" data-xoa="1">🗑 Xoá</button></div>' : '<div class="a" data-id="' + esc(x.id) + '">' +
         (x.tt === 'Mới' ? '<button class="ok" data-tt="Đã xác nhận">Xác nhận</button>' : '') +
         (!mv ? '<button data-k="ban">' + (x.ban ? 'Đổi bàn' : 'Xếp bàn') + '</button>' + (x.tt !== 'Đã đến' ? '<button data-tt="Đã đến">Khách đã đến</button>' : '') : '<button data-k="ship">Phí ship</button>' + (x.tt !== 'Đã giao' ? '<button data-tt="Đã giao">Đã giao</button>' : '')) +
