@@ -376,6 +376,7 @@ function kmKiemLuu_(nv, p) {
     if (!ds.length) throw new Error('Chưa đếm món nào.');
     var sh = kmTab_(KM_KIEM, H_KM_KIEM), gio = cu ? cu.gio : kmGio_(), ngay = cu ? cu.ngay : homNay_();
     sh.getRange(cu ? cu.row : sh.getLastRow() + 1, 1, 1, H_KM_KIEM.length).setValues([[id, ngay, gio, nv.ten, JSON.stringify(ds), 'cho', '', chu_(p.ghi, 150)]]);
+    if (!cu) qlBao_({ muc: 'kiem', chu: 1, id: id, title: '📋 ' + qlTen_(nv.ten) + ' gửi phiếu kiểm kê', body: ds.length + ' món\nBấm để duyệt' });
     return { id: id, ngay: ngay, gio: gio, ds: ds };
   });
 }
@@ -589,7 +590,8 @@ function keXin_(nv, p) {
     var x = keTim_(p.pid, p.t), ds = keXinDs_(); if (ds.some(function (y) { return y.id === id; })) return {};
     if (x.nguoi !== nv.ten) throw new Error('Dòng này của ' + x.nguoi + ', em không xin sửa được.');
     var sh = kmTab_(KE_XIN, H_KE_XIN); ds.forEach(function (y) { if (y.tt === 'cho' && y.pid === x.id && kmK_(y.t) === x.k) sh.getRange(y.row, 13).setValue('thay'); });
-    sh.getRange(sh.getLastRow() + 1, 1, 1, H_KE_XIN.length).setValues([[id, x.id, x.t, x.ngay, x.loai, String(x.sl), String(sl), x.dv, ly, nv.ten, x.bp, bayGio_(), 'cho', '']]); return {};
+    sh.getRange(sh.getLastRow() + 1, 1, 1, H_KE_XIN.length).setValues([[id, x.id, x.t, x.ngay, x.loai, String(x.sl), String(sl), x.dv, ly, nv.ten, x.bp, bayGio_(), 'cho', '']]);
+    qlBao_({ muc: 'ke', chu: 1, id: id, title: '📦 ' + qlTen_(nv.ten) + ' xin sửa số kho', body: x.t + ', ngày ' + qlNgay_(x.ngay) + ': ' + String(x.sl).replace('.', ',') + ' → ' + String(sl).replace('.', ',') + ' ' + x.dv.toLowerCase() + '\nLý do: ' + ly }); return {};
   });
 }
 function keDuyet_(p) {
@@ -780,7 +782,7 @@ var KM_NT = [
   { id: 'nuoc', bp: 'pv', ten: 'Nước ngọt, nước suối', ic: '🥤', m: [['pepsi', '', '🥤', { th: 28 }], ['7 up', '', '🥤', { th: 28 }], ['mirinda xa xi', '', '🥤', { th: 28 }], ['sting', '', '🥤', { th: 28 }], ['nuoc suoi', '', '💧', { th: 24 }]] },
   { id: 'bia', bp: 'pv', ten: 'Bia', ic: '🍺', m: [['tiger bac', '', '🍺', { th: 24 }], ['tiger nau', '', '🍺', { th: 24 }], ['sai gon special', '', '🍺', { th: 24 }], ['strongbow', '', '🍏', { th: 24 }]] }
 ];
-var CG_LOAI = [{ id: 'cs', k: 'chan sa' }, { id: 'rt', k: 'rut thai' }, { id: 'rs', k: 'rut sa' }, { id: 'ct', k: 'chan thai' }], _KM_TAY = null;
+var CG_LOAI = [{ id: 'cs', k: 'chan sa', ten: 'Chân sả ớt' }, { id: 'rt', k: 'rut thai', ten: 'Rút Thái' }, { id: 'rs', k: 'rut sa', ten: 'Rút sả ớt' }, { id: 'ct', k: 'chan thai', ten: 'Chân Thái' }], _KM_TAY = null;
 function kmTayDs_() { if (_KM_TAY) return _KM_TAY; var o = {}; KM_NT.forEach(function (g) { g.m.forEach(function (m) { o[m[0]] = 1; }); }); CG_LOAI.forEach(function (l) { o[l.k] = 1; }); return _KM_TAY = o; }
 function kmGoi_(k) { return String(k || '').replace(/\s*\(gia thuong\)$/, ''); }
 function kmTay_(k) { return !!kmTayDs_()[kmGoi_(k)]; }
@@ -872,16 +874,21 @@ function cgDoiSo_(rows, x, moi) {   // đổi số một dòng cũ rồi chỉnh
   var t0 = cgTong_(rows, x.l), cu = x.kg; x.kg = moi; cgDu_(rows, x.l); var c = cgR_(cgTong_(rows, x.l) - t0), n = (x.ct.sua || []).length;
   if (x.loai === 'nhap' && c === cgR_(moi - cu)) cgKho_(x.id, cgBam_(x), 'lam', x.l, moi, x.ai, cgGhi_(x));
   else if (c) cgKho_(x.id + '-S' + n, homNay_(), c > 0 ? 'lam' : 'xuat', x.l, Math.abs(c), x.ai, 'sửa số tủ chân gà');
+  try { CacheService.getScriptCache().remove('km_goc'); } catch (e) { }   // ngày đã chốt Sapo thì số gốc phải tính lại
 }
 function cgLuuCt_(x) { kmTab_(CG_TAB, H_CG).getRange(x.row, 7, 1, 4).setValues([[String(x.kg), x.ai, x.vai, JSON.stringify(x.ct)]]); }
+function cgTuiChu_(l, kg) { var t = Math.round(4000 / cgHs_()[l]), g = Math.round(kg * 1000), n = Math.floor((g + 2) / t), e = g - n * t; return [n ? n + ' túi' : '', e > 2 ? e + ' g' : ''].filter(String).join(' + ') || '0'; }   // 1 túi = 4 phần, giống tucg.js
+function cgBaoSua_(nv, x, tu, den, ly, cho) { var v = cgVai_(nv); if (v === 'ql') return;
+  qlBao_({ muc: 'cg', id: 'cg-' + x.id, title: '🍗 ' + qlTen_(nv.ten) + (cho ? ' xin sửa' : ' đã sửa') + ' chân gà ngày ' + qlNgay_(x.ngay), body: cgLoai_(x.l).ten + (x.loai === 'lay' ? ', lần lấy' : '') + ': ' + cgTuiChu_(x.l, tu) + ' → ' + cgTuiChu_(x.l, den) + '\n' + (cho ? 'Cần duyệt. ' : '') + 'Lý do: ' + ly }); }
+// sửa lần NHẬP trong 30 ngày: ai được nhập thì sửa thẳng, khỏi chờ duyệt (anh Đạt chốt 26/12/2026), lưu trong ct.sua và báo quản lý. Lần LẤY đã qua ngày vẫn chờ duyệt.
 function cgSua_(nv, p) {
   var moi = cgKg_(p.moi, true), ly = chu_(p.ly, 120), v = cgVai_(nv); if (!ly) throw new Error('Ghi giúp lý do.');
   return khoa_(function () {
     var rows = cgDoc_(), x = rows.filter(function (y) { return y.id === String(p.id); })[0]; if (!x || x.loai === 'kiem') throw new Error('Không thấy dòng này.');
     if (v === 'bep' && x.loai !== 'nhap') throw new Error('Bếp chỉ sửa được lần nhập.'); if (v === 'pv' && x.loai !== 'lay') throw new Error('Phục vụ chỉ sửa được lần lấy.');
-    if (x.ct.xin && x.ct.xin.tt === 'cho') throw new Error('Dòng này đang chờ quản lý duyệt.'); if (moi === x.kg) return {};
-    if (cgBam_(x) !== homNay_() && v !== 'ql') { var cu = x.kg; x.kg = moi; cgDu_(rows, x.l); x.kg = cu; x.ct.xin = { ai: nv.ten, moi: moi, ly: ly, luc: bayGio_(), tt: 'cho' }; cgLuuCt_(x); return {}; }
-    var tu = x.kg; (x.ct.sua = x.ct.sua || []).push({ ai: nv.ten, luc: bayGio_(), tu: tu, den: moi, ly: ly }); cgDoiSo_(rows, x, moi); cgLuuCt_(x); return {};
+    var tuDo = x.loai === 'nhap' && x.ngay >= congNgay_(homNay_(), -30); if (!tuDo && x.ct.xin && x.ct.xin.tt === 'cho') throw new Error('Dòng này đang chờ quản lý duyệt.'); if (moi === x.kg) return {};
+    if (!tuDo && cgBam_(x) !== homNay_() && v !== 'ql') { var cu = x.kg; x.kg = moi; cgDu_(rows, x.l); x.kg = cu; x.ct.xin = { ai: nv.ten, moi: moi, ly: ly, luc: bayGio_(), tt: 'cho' }; cgLuuCt_(x); cgBaoSua_(nv, x, x.kg, moi, ly, 1); return {}; }
+    var tu = x.kg; (x.ct.sua = x.ct.sua || []).push({ ai: nv.ten, luc: bayGio_(), tu: tu, den: moi, ly: ly }); cgDoiSo_(rows, x, moi); delete x.ct.xin; cgLuuCt_(x); cgBaoSua_(nv, x, tu, moi, ly); return {};
   });
 }
 function cgDuyet_(nv, p) {

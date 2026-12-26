@@ -66,7 +66,7 @@ function fcmGui_(tokens, m) {
   var sa = JSON.parse(PropertiesService.getScriptProperties().getProperty('FCM_SA') || '{}');
   if (!sa.client_email) throw new Error('Chưa có khóa FCM_SA.');
   var at = fcmAccess_(sa), url = 'https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send';
-  var data = { title: String(m.title), body: String(m.body), tag: String(m.tag || 'gam'), id: String(m.id || ''), url: String(m.url || '') };
+  var data = { title: String(m.title), body: String(m.body), tag: String(m.tag || 'gam'), id: String(m.id || ''), url: String(m.url || ''), app: String(m.app || '') };
   var reqs = tokens.map(function (t) {
     return { url: url, method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + at },
       payload: JSON.stringify({ message: { token: t, data: data, webpush: { headers: { Urgency: 'high', TTL: '7200' } } } }) };
@@ -79,7 +79,7 @@ function fcmGui_(tokens, m) {
     else loi.push(c + ' ' + txt.slice(0, 160));
   });
   if (bo.length) try { khoa_(function () { var sh = fcmTab_(), n = sh.getLastRow(); if (n < 2) return; var a = sh.getRange(2, 1, n - 1, 1).getValues(); for (var j = a.length - 1; j >= 0; j--) if (bo.indexOf(String(a[j][0])) >= 0) sh.deleteRow(j + 2); }); } catch (e) { }
-  return { gui: tokens.length - loi.length - bo.length, bo: bo.length, loi: loi };
+  return { gui: tokens.length - loi.length - bo.length, bo: bo.length, loi: loi, boTok: bo };
 }
 // lấy vé truy cập Google từ khóa service account (giữ 50 phút)
 function fcmAccess_(sa) {
@@ -95,3 +95,58 @@ function fcmAccess_(sa) {
 }
 // chạy tay trong editor để kiểm khóa: gửi thử tới mọi máy đã bật
 function fcmThuTatCa() { return fcmGui_(fcmTokens_().map(function (x) { return x.token; }), { title: '🔔 Thử thông báo · Nhà Gặm', body: 'Anh Đạt gửi thử tới mọi máy đã bật ✓', tag: 'gam-thu' }); }
+
+/* ===== 🔔 BÁO APP QUẢN LÝ (26/12/2026) =====
+ * Máy quản lý bấm "Bật thông báo" trong app Gặm Quản lý → tab SQ_ThongBaoQL (riêng với máy nhân viên, một điện thoại dùng cả hai app vẫn được).
+ * Trong lệnh nào có việc cần báo thì gọi qlBao_({title, body, muc, id, chu}); lệnh chạy xong sqXuLy_ mới gửi (qlGui_), gửi lỗi cũng không làm hỏng lệnh.
+ * muc = chỗ mở khi bấm: cc (chấm công) · ke (xin sửa kho) · kiem (kiểm kê) · cg (chân gà) · cp (trả lời về phiếu chi) · nghi (đơn nghỉ). chu = chỉ máy có mật khẩu anh Đạt mới duyệt được, nên chỉ báo máy đó.
+ * Đơn nghỉ nằm ở Apps Script khác: ccNhac (5 phút một lần) hỏi qua qlNghi_. */
+var SQ_TBQL = 'SQ_ThongBaoQL', H_SQ_TBQL = ['Token', 'Quyền', 'Máy', 'Bật lúc', 'Gặp lần cuối'], _QL_BAO = [];
+var QL_NGHI_EXEC = 'https://script.google.com/macros/s/AKfycbyn5RT0xOX4pNvnxKIBuAvgvbvzNL4oj7eI-rMSK8OC87kALr5XgXsE7GiDbiqFGSop/exec';
+function qlTab_() { return sqTab_(SQ_TBQL, H_SQ_TBQL, function (sh) { sh.getRange('A:E').setNumberFormat('@'); sh.setColumnWidth(1, 160); }); }
+function qlMays_() { var sh = qlTab_(), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, 2).getValues().map(function (r, i) { return { row: i + 2, token: String(r[0]), chu: String(r[1]) === 'chu' }; }).filter(function (x) { return x.token; }); }
+function qlXoaMay_(tks) { if (!tks.length) return; var sh = qlTab_(); qlMays_().reverse().forEach(function (x) { if (tks.indexOf(x.token) >= 0) sh.deleteRow(x.row); }); }
+function qlQuyen_(p) { if (p.pass) { sqChu_(p.pass); return 'chu'; } if (cgVai_(sqNV_(p.pin)) !== 'ql') throw new Error('Chỉ quản lý mới bật được.'); return 'ql'; }
+function qlLuu_(p) {
+  var q = qlQuyen_(p), tok = String(p.token || '').trim(), cu = String(p.cu || '').trim(), may = String(p.may || '').slice(0, 60);
+  if (!/^[\w:\-.]{40,4096}$/.test(tok)) throw new Error('Mã thông báo của máy không hợp lệ.');
+  return khoa_(function () {
+    if (cu && cu !== tok) qlXoaMay_([cu]);
+    var sh = qlTab_(), x = qlMays_().filter(function (y) { return y.token === tok; })[0];
+    if (x) sh.getRange(x.row, 2, 1, 4).setValues([[q, may, sh.getRange(x.row, 4).getValue() || bayGio_(), bayGio_()]]); else sh.appendRow([tok, q, may, bayGio_(), bayGio_()]);
+    return { daLuu: true };
+  });
+}
+function qlThu_(p) {
+  qlQuyen_(p); var tok = String(p.token || '').trim(); if (!qlMays_().some(function (x) { return x.token === tok; })) throw new Error('Máy này chưa bật thông báo.');
+  var kq = fcmGui_([tok], { title: '🔔 Thử thông báo · Gặm Quản lý', body: 'Máy này đã nhận được báo đơn cần duyệt ✓', tag: 'gam-ql-thu', app: 'ql' }); if (kq.loi.length || !kq.gui) throw new Error('Gửi thử chưa được: ' + (kq.loi[0] || 'mã máy đã hết hạn, bấm bật lại')); return { daGui: true };
+}
+function qlTen_(t) { return String(t || '').replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+function qlNgay_(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }
+function qlBao_(o) { _QL_BAO.push(o); }
+function qlGui_() {
+  var ds = _QL_BAO; _QL_BAO = []; if (!ds.length) return;
+  var props = PropertiesService.getScriptProperties();
+  try {
+    if (!props.getProperty('FCM_SA')) return; var mays = qlMays_(), bo = [];
+    ds.forEach(function (o) {
+      var t = mays.filter(function (x) { return x.chu || !o.chu; }).map(function (x) { return x.token; }); if (!t.length) return;
+      var kq = fcmGui_(t, { title: o.title, body: o.body, tag: 'gam-ql-' + (o.id || o.muc), id: o.muc, app: 'ql' }); bo = bo.concat(kq.boTok);
+      if (kq.loi.length) props.setProperty('FCM_LOG', bayGio_() + ' · quản lý · ' + kq.loi.slice(0, 3).join(' | ').slice(0, 400));
+    });
+    if (bo.length) khoa_(function () { qlXoaMay_(bo); });
+  } catch (e) { try { props.setProperty('FCM_LOG', bayGio_() + ' · quản lý · ' + String(e && e.message || e).slice(0, 300)); } catch (e2) { } }
+}
+// đơn nghỉ mới: chỉ lấy đơn trong 30 phút gần đây, để lúc mới bật không dồn đơn cũ
+function qlNghi_() {
+  try {
+    var props = PropertiesService.getScriptProperties(), key = props.getProperty('QL_KEY'); if (!key || !qlMays_().length) return;
+    var cu = +props.getProperty('QL_NGHI_MS') || 0, r = UrlFetchApp.fetch(QL_NGHI_EXEC + '?api=moi&since=0&key=' + encodeURIComponent(key), { muteHttpExceptions: true }), j = sqJ_(r.getContentText(), {}) || {};
+    if (!j.ok) throw new Error('đơn nghỉ: ' + String(j.error || r.getResponseCode()));
+    var moi = (j.moi || []).filter(function (x) { return x.ms > Math.max(cu, Date.now() - 1800e3) && x.ai !== 'QL'; }).sort(function (a, b) { return a.ms - b.ms; }); if (!moi.length) return;
+    props.setProperty('QL_NGHI_MS', String(moi[moi.length - 1].ms));
+    if (moi.length > 3) qlBao_({ muc: 'nghi', id: 'nghi', title: '🌴 ' + moi.length + ' đơn nghỉ mới', body: moi.map(function (x) { return qlTen_(x.ten); }).filter(function (t, i, a) { return a.indexOf(t) === i; }).join(', ').slice(0, 150) });
+    else moi.forEach(function (x) { qlBao_({ muc: 'nghi', id: 'nghi-' + x.ms, title: '🌴 ' + qlTen_(x.ten) + ' · ' + x.hd, body: String(x.bp || '') + (x.ct ? ': ' + String(x.ct).slice(0, 180) : '') }); });
+    qlGui_();
+  } catch (e) { try { PropertiesService.getScriptProperties().setProperty('FCM_LOG', bayGio_() + ' · ' + String(e && e.message || e).slice(0, 300)); } catch (e2) { } }
+}

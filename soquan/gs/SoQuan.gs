@@ -71,6 +71,7 @@ function sqXuLy_(api, p) {
     if (!f) throw new Error('Không có lệnh ' + api);
     var r = f(p || {});
     kmSau_(api, p || {}, r);   // kho: lưu hóa đơn xong tự nhập kho (KhoMoi.gs)
+    qlGui_();   // báo app quản lý (Fcm.gs)
     r.ok = true;
     return r;
   } catch (err) {
@@ -101,6 +102,8 @@ var SQ_API = {
   chu_bi_xem: function (p) { sqChu_(p.pass); return biChu_(p); },
   chu_bi_gia: function (p) { sqChu_(p.pass); return biGiaLuu_(p); },
   nv_tb_luu: function (p) { var nv = sqNV_(p.pin); return fcmLuu_(nv, p); },
+  ql_tb_luu: function (p) { return qlLuu_(p); },
+  ql_tb_thu: function (p) { return qlThu_(p); },
   nv_tb_thu: function (p) { var nv = sqNV_(p.pin); return fcmThu_(nv, p); },
   chu_db_ds: function (p) { sqChu_(p.pass); return dbDs_(p); },
   chu_db_cn: function (p) { sqChu_(p.pass); return dbCapNhat_('anh Đạt', p); },
@@ -623,6 +626,7 @@ function sqTraLoi_(nv, p) {
     if (!cu || cu.nguoi !== nv.ten) throw new Error('Không tìm thấy phiếu của em.');
     cu.traLoi = chu_(p.traLoi, 300); cu.tt = TT.TRALOI;
     sqGhiMeta_(cu);
+    qlBao_({ muc: 'cp', chu: 1, id: 'tl-' + id, title: '💬 ' + qlTen_(nv.ten) + ' trả lời câu hỏi về phiếu', body: (cu.moi ? cu.moi + ', ' : '') + 'ngày ' + qlNgay_(cu.ngay) + ': ' + cu.traLoi });
     return { id: id };
   });
 }
