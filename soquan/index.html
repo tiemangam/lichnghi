@@ -395,6 +395,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .b2k .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .b2tag{display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;border-radius:8px;padding:3px 8px;background:#F1EAD9;color:var(--muc);white-space:nowrap}.b2tag.big{font-size:14.5px;font-weight:700}.b2tag.g{background:var(--xanhn);color:var(--xanh)}.b2tag.y{background:var(--vangn);color:#8a5d10}.b2tag.r{background:var(--don);color:var(--do)}
 .b2k .tel{display:inline-block;font:700 17px var(--B);color:var(--xanh);margin-top:6px;letter-spacing:.3px;text-decoration:none}
+.b2dat{display:table;margin-top:7px;border-radius:8px;padding:4px 9px;font-size:13px;line-height:1.35;background:#F1EAD9;color:var(--muc)}.b2dat.som{background:var(--xanhn);color:var(--xanh)}
 .b2mon,.b2gc{margin:10px 14px 0;background:#FAF4E6;border-radius:12px;padding:8px 11px;font-size:14px}.b2mon>small,.b2gc>small{display:block;font-size:10.5px;font-weight:700;color:var(--muc2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
 .b2mon>div{display:flex;gap:8px;padding:3px 0;align-items:flex-start}.b2mon i{font-style:normal;font:800 15px var(--H);color:var(--xanh);min-width:16px}.b2mon span{flex:1}.b2mon span small{color:var(--muc2)}.b2mon em{display:block;font-style:normal;color:var(--do);font-size:13px;font-weight:600}.b2mon .gm{color:var(--muc2)}
 .b2alarm{margin:10px 14px 0;border-radius:12px;padding:9px 11px;background:linear-gradient(90deg,#FFF1CF,#FDF6E4);border:1.5px dashed #D69A1E;display:flex;gap:9px;align-items:center}
@@ -2763,6 +2764,17 @@ function ganDBSl(){
 function dbSdtDep(s){ s = String(s||''); return s.replace(/^(\d{4})(\d{3})(\d{3,4})$/, '$1 $2 $3'); }
 function dbKhi(x){ var hn = homNay(), h = +(String(x.gio||'').split(':')[0]||0); return x.ngay === hn ? (x.lien ? 'Hôm nay' : h >= 17 ? 'Tối nay' : 'Hôm nay') : x.ngay === cong1(hn, 1) ? 'Ngày mai' : dbThu(x.ngay) + ' ' + dmy(x.ngay).slice(0,5); }
 function dbGioTxt(p){ p = Math.round(p); return p >= 60 ? Math.floor(p / 60) + 'g' + (p % 60 ? ('0' + p % 60).slice(-2) : '') + '′' : p + '′'; }
+/* đơn được tạo từ lúc nào: "3 ngày trước · T6 25/12 14:05" – khách đặt trước lâu được ưu tiên chỗ ngồi */
+function dbTaoLuc(x){
+  var m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/.exec(String(x.tao || '')); if (!m) return null;
+  var hn = homNay(), ng = Math.round((Date.parse(hn) - Date.parse(m[1])) / 864e5), gio = ('0' + m[2]).slice(-2) + ':' + m[3];
+  var ph = Math.max(0, Math.floor((Date.now() + 7 * 3600e3 - Date.parse(m[1] + 'T' + gio + ':00Z')) / 6e4));
+  var truoc = ng >= 2 ? ng + ' ngày trước' : ng === 1 ? 'hôm qua' : ph < 1 ? 'vừa xong' : ph < 60 ? ph + ' phút trước' : Math.floor(ph / 60) + ' tiếng' + (ph % 60 ? ' ' + (ph % 60) + ' phút' : '') + ' trước';
+  return { truoc: truoc, som: ng >= 1, luc: (ng ? dbThu(m[1]) + ' ' + dmy(m[1]).slice(0, 5) : 'hôm nay') + ' ' + gio };
+}
+function dbTaoHtml(x){ var t = dbTaoLuc(x); return t ? '<div class="b2dat' + (t.som ? ' som' : '') + '">🕘 Đặt <b>' + t.truoc + '</b> · ' + t.luc + '</div>' : ''; }
+/* giờ ngắn ở chân thẻ: hôm nay chỉ ghi giờ, ngày khác ghi thêm ngày */
+function dbGioNgan(v){ v = String(v || ''); return (/^\d{4}-\d{2}-\d{2}/.test(v) && v.slice(0, 10) !== homNay() ? dmy(v.slice(0, 10)).slice(0, 5) + ' ' : '') + v.slice(-5); }
 function dbThe(x){
   var mv = x.loai === 'Mang về', hn = homNay(), bay = dbBayGio(), con = x.ngay === hn && x.gio ? dbPhut(x.gio) - bay : null, qua = dbQua(x), co = (x.mon || []).length;
   // màu ô giờ: xám = hủy/không tới · đỏ = trễ 15′ chưa bấm đã đến · vàng = đơn mới chưa xác nhận · cam = có món trước, còn ≤30′, bếp chưa bấm chuẩn bị xong
@@ -2776,7 +2788,7 @@ function dbThe(x){
   var sua = (x.sua||[]).slice(-2).map(function(z){ return '<div class="dbsua"><b>' + (z.ai ? esc(z.ai) + ' sửa ' : 'Khách báo ') + esc(z.luc) + ':</b> ' + esc(z.nd || z.doi) + '</div>'; }).join('');
   var vcg = x.vc && mv ? (+x.vc.giam || 0) : 0, tra = mv ? Math.max(0, x.tam - x.hoTro - vcg) + (x.ship === '' ? 0 : +x.ship) : 0;
   var h = '<div class="b2k' + (x.id === DB.hl ? ' hl' : '') + '" data-dbk="' + esc(x.id) + '"><div class="r1"><div class="tm ' + mau + '"><b>' + (mv && x.lien ? '⚡' : esc(x.gio)) + '</b><small>' + nho + '</small></div>' +
-    '<div class="who"><b>' + esc(x.ten) + '</b><div class="meta">' + tags + '</div>' + (x.sdt ? '<a class="tel" href="tel:' + esc(x.sdt) + '">' + esc(dbSdtDep(x.sdt)) + '</a>' : '') + '</div></div>';
+    '<div class="who"><b>' + esc(x.ten) + '</b><div class="meta">' + tags + '</div>' + (x.sdt ? '<a class="tel" href="tel:' + esc(x.sdt) + '">' + esc(dbSdtDep(x.sdt)) + '</a>' : '') + dbTaoHtml(x) + '</div></div>';
   if (mv && x.diaChi) h += '<div class="b2gc"><small>Địa chỉ giao</small>' + esc(x.diaChi) + '</div>';
   if (co) h += '<div class="b2mon"><small>' + (mv ? 'Món' : 'Món đặt trước') + '</small>' + x.mon.map(function(m){ return dbMonLi(m, mv); }).join('') + '</div>';
   if (gc) h += '<div class="b2gc"><small>Ghi chú</small>' + gc + '</div>';
@@ -2798,8 +2810,8 @@ function dbThe(x){
   }
   else if (x.ngay >= hn && !(x.vc && (x.tt === 'Hủy' || x.tt === 'Không tới'))) nut.push('<button data-molai="1" data-tt="Đã xác nhận" data-id="' + esc(x.id) + '">↩ Mở lại đơn</button>');
   if (nut.length) h += '<div class="b2acts">' + nut.join('') + '</div>';
-  var ai = x.nguoiTao ? esc(x.nguoiTao) + ' tạo ' + esc(String(x.tao).slice(-5)) + (x.nguon ? ' (' + esc(x.nguon) + ')' : '') : 'Khách đặt qua link ' + esc(String(x.tao).slice(-5));
-  if (x.nguoi && x.cap && x.nguoi !== x.nguoiTao) ai += ' · ' + esc(x.nguoi) + ' ' + esc(x.tt === 'Mới' ? 'sửa' : x.tt.toLowerCase()) + ' ' + esc(String(x.cap).slice(-5));
+  var ai = x.nguoiTao ? esc(x.nguoiTao) + ' tạo ' + esc(dbGioNgan(x.tao)) + (x.nguon ? ' (' + esc(x.nguon) + ')' : '') : 'Khách đặt qua link ' + esc(dbGioNgan(x.tao));
+  if (x.nguoi && x.cap && x.nguoi !== x.nguoiTao) ai += ' · ' + esc(x.nguoi) + ' ' + esc(x.tt === 'Mới' ? 'sửa' : x.tt.toLowerCase()) + ' ' + esc(dbGioNgan(x.cap));
   return h + '<div class="b2ft"><span class="av">' + esc((x.nguoiTao || x.nguoi || 'K').charAt(0).toUpperCase()) + '</span>' + ai + '</div></div>';
 }
 /* lịch sử: 1 dòng – đúng giờ / trễ / không tới / hủy */
