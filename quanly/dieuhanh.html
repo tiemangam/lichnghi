@@ -860,8 +860,8 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
   </main>
 </div>
 <div id="toast"></div><div id="nhoTag" class="hide">⟳ đang cập nhật số mới…</div>
-<script src="../soquan/tucg.js?v=1225r"></script>
-<script src="../soquan/khonha.js?v=1225o"></script>
+<script src="../soquan/tucg.js?v=1226b"></script>
+<script src="../soquan/khonha.js?v=1226b"></script>
 <script src="khochu.js?v=1225a"></script>
 <script src="../soquan/khoakhung.js?v=1224a"></script>
 <script src="thabichu.js?v=1224a"></script>
@@ -879,7 +879,7 @@ var EXEC = ls.get('gam_sq_exec') || EXEC_GOC;
 var PASS = ls.get('gam_chu_pass');
 var MOBILE = function(){ return window.innerWidth < 1000; };
 var NHUNG = window.parent !== window; if (NHUNG) document.documentElement.classList.add('nhung');
-setInterval(function(){ if (!NHUNG) return; var n = function(id){ var e = $(id); return e && !e.classList.contains('hide') ? (+e.textContent || 0) : 0; }; try { parent.postMessage('gam-dh-n:' + (n('nTong') + n('nCp')), '*'); } catch(e){} }, 4000);
+setInterval(function(){ if (!NHUNG) return; var n = function(id){ var e = $(id); return e && !e.classList.contains('hide') ? (+e.textContent || 0) : 0; }; try { parent.postMessage('gam-dh-n:' + (n('nTong') + n('nCp') + n('nNv')), '*'); } catch(e){} }, 4000);
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function tien(n){ n = Math.round(Number(n)||0); return (n<0?'−':'') + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.') + 'đ'; }
@@ -1090,6 +1090,11 @@ function moTab(t){
   if (t==='huy') { if (!H.data) taiHuy(); else veHuy(); }
   if (t==='gia') { if (!G.data) taiGia(); else veGia(); }
 }
+// bấm thông báo ở app Quản lý → mở đúng chỗ duyệt
+window.addEventListener('message', function(e){ var m = e.origin === location.origin && /^gam-dh-mo:(cc|ke|kiem|cg|cp)$/.exec(String(e.data || '')); if (!m || !PASS) return;
+  if (m[1] === 'cc') { ls.set('gam_nv_muc', 'cc'); return moTab('nv'); }
+  if (m[1] === 'cp') { CPN.che = 'ngay'; return moTab('cp'); }
+  KH.che = { ke: 'km_ls', kiem: 'km_kiem', cg: 'km_cg' }[m[1]]; moTab('kho'); });
 /* ================= Các mục của app Quản lý Nhà Gặm (Thông báo mới, Phục vụ, Bếp, Voucher, Lịch sử) – mở ngay trong Điều hành ================= */
 var QL_EXEC = 'https://script.google.com/macros/s/AKfycbyn5RT0xOX4pNvnxKIBuAvgvbvzNL4oj7eI-rMSK8OC87kALr5XgXsE7GiDbiqFGSop/exec';
 var QL_V = { tb: 'moi', pv: 'pv', bep: 'bep', vc: 'vc', ls: 'ls' }, QL_F = {};

@@ -442,8 +442,10 @@ body.nhung{background:var(--giay)}
   <a class="big" href="?mo=1">Mở app luôn</a>
 </div>
 
-<script src="../soquan/tucg.js?v=1225r"></script>
-<script src="../soquan/khonha.js?v=1225a"></script>
+<script>window.GamTBCai = { k: 'gam_ql_tb', ten: 'Gặm Quản lý', tieuDe: 'Bật báo đơn cần duyệt', viec: 'Nhân viên gửi đơn nghỉ, báo chấm công, xin sửa số', nhan: 'báo đơn cần duyệt' };</script>
+<script src="../thongbao.js?v=1226b"></script>
+<script src="../soquan/tucg.js?v=1226b"></script>
+<script src="../soquan/khonha.js?v=1226b"></script>
 <script src="../soquan/khoakhung.js?v=1224a"></script>
 <script src="../soquan/thabi.js?v=1224b"></script>
 <script src="../soquan/chamcong.js?v=1225f"></script>
@@ -455,7 +457,9 @@ body.nhung{background:var(--giay)}
   /* Sổ Quán (app đi chợ + hóa đơn): mật khẩu anh Đạt mở thêm phần Điều hành */
   var SQ_EXEC = ls.get('gam_sq_exec') || 'https://script.google.com/macros/s/AKfycbyuPUKFDtEW-Trp-Ycwkv4lC7eoYnUEA_WL0p0veag0qSTb5xisMXHqURxYKUC36CZs/exec';
   window.addEventListener('message', function(e){ var m = /^gam-dh-n:(\d+)$/.exec(String(e.data||'')); if (m) $('nDH').textContent = +m[1] ? m[1] : ''; });
-  function mkDH(){ var box = $('v-dh'); if (box.firstChild) return; var f = document.createElement('iframe'); f.src = 'dieuhanh.html'; f.title = 'Điều hành'; box.appendChild(f); }
+  var DHF = null, DHSAN = false, DHMO = '';
+  function mkDH(){ var box = $('v-dh'); if (box.firstChild) return; var f = DHF = document.createElement('iframe'); f.onload = function(){ DHSAN = true; dhMo(''); }; f.src = 'dieuhanh.html'; f.title = 'Điều hành'; box.appendChild(f); }
+  function dhMo(muc){ DHMO = muc || DHMO; if (DHMO && DHSAN) { DHF.contentWindow.postMessage('gam-dh-mo:' + DHMO, location.origin); DHMO = ''; } }
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
   if (!standalone && !/[?&]mo=1/.test(location.search)) return;
@@ -530,7 +534,7 @@ body.nhung{background:var(--giay)}
     toast('🔔 ' + txt, 5000);
     try { navigator.vibrate && navigator.vibrate([120,60,120]); } catch(e){}
     try {
-      if (window.Notification && Notification.permission==='granted' && navigator.serviceWorker) {
+      if (window.Notification && Notification.permission==='granted' && navigator.serviceWorker && !(window.GamTB && GamTB.trangThai()==='bat')) { // đã bật báo qua máy chủ thì khỏi báo 2 lần
         navigator.serviceWorker.ready.then(function(reg){ reg.showNotification('Gặm – có đơn nghỉ mới', { body: txt + '\n' + r.ct, icon: '../icon-ql-192.png', badge: '../icon-ql-192.png', tag: 'gam-nghi', renotify: true }); });
       }
     } catch(e){}
@@ -544,10 +548,24 @@ body.nhung{background:var(--giay)}
     }).catch(function(e){ $('moiNote').textContent = 'Chưa tải được: ' + e.message + ' (kiểm tra mạng).'; });
   }
   $('seen').onclick = function(){ var j=window.__j; SEEN = j && j.moi.length ? j.moi[0].ms : Date.now(); ls.set('gam_ql_seen', SEEN); if(j) renderMoi(j); };
+  /* 🔔 báo ra màn hình khóa: máy chủ Sổ Quán gửi (Fcm.gs), kể cả khi app đang tắt */
+  function sqGoi(b){ b.pin = KEY; var ps = ls.get('gam_chu_pass'); if (ps) b.pass = ps; return fetch(SQ_EXEC, { method:'POST', body: JSON.stringify(b) }).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || 'Lỗi'); return j; }); }
+  function tbLuu(tok, cu){ return sqGoi({ api:'ql_tb_luu', token:tok, cu:cu || '', may:GamTB.tenMay() }); }
+  function tbTen(){ return ls.get('gam_chu_pass') ? 'chu' : 'ql'; }
+  function veBell(){ if (window.GamTB) $('bell').textContent = GamTB.trangThai()==='bat' ? '🔔 Đã bật' : '🔔 Bật thông báo'; }
   $('bell').onclick = function(){
-    if (!window.Notification) return toast('Máy này không hỗ trợ thông báo – app vẫn rung + hiện số đỏ khi có đơn mới.');
-    Notification.requestPermission().then(function(p){ toast(p==='granted' ? 'Đã bật thông báo khi app đang mở/chạy nền.' : 'Chưa cho phép thông báo.'); });
+    if (!window.GamTB) return toast('Chưa tải được phần thông báo, tắt app mở lại nhé.');
+    var st = GamTB.trangThai(), b = this;
+    if (st === 'can-cai') return alert('iPhone muốn nhận thông báo:\n\n1. Mở trang này bằng Safari\n2. Bấm nút Chia sẻ, chọn "Thêm vào Màn hình chính"\n3. Mở Gặm Quản lý từ biểu tượng ngoài màn hình\n4. Bấm 🔔 Bật thông báo');
+    if (st === 'khong') return toast('Máy này không hỗ trợ thông báo.');
+    if (st === 'bat') { b.disabled = true; return sqGoi({ api:'ql_tb_thu', token:GamTB.token() }).then(function(){ toast('Đã gửi thử, tắt màn hình chờ vài giây nhé.'); }, function(e){ toast(e.message, 6000); }).then(function(){ b.disabled = false; }); }
+    GamTB.moBat(tbLuu, tbTen()).then(function(ok){ veBell(); if (ok) toast('Đã bật ✓ Có đơn cần duyệt là máy báo.'); });
   };
+  function moYC(muc){ // bấm vào thông báo → tới chỗ duyệt
+    if (muc === 'nghi' || !/^(cc|ke|kiem|cg|cp)$/.test(muc)) { show('moi'); poll(); return; }
+    if (!ls.get('gam_chu_pass')) { show('kho'); return; }
+    show('dh'); dhMo(muc);
+  }
 
   /* ---------- lịch sử ---------- */
   function loadLS(){
@@ -1105,14 +1123,17 @@ body.nhung{background:var(--giay)}
 
   /* ---------- mã quản lý ---------- */
   function start(){
-    $('login').classList.remove('on');
+    $('login').classList.remove('on'); veBell();
     if (NHUNG) { show(NHUNG); if (NHUNG === 'moi') { poll(); setInterval(function(){ if (!document.hidden) poll(); }, 30000); } return; }
     var chu = !!ls.get('gam_chu_pass');
     $('btnDH').classList.toggle('hide', !chu); $('bar').classList.toggle('chu', chu);
     if (chu) $('bar').querySelector('[data-v="moi"]').firstChild.textContent = 'Thông báo mới'; // chỉ máy anh Đạt
     if (chu) setTimeout(mkDH, 2500); // tải sẵn Điều hành để có số việc cần xử lý trên nút
-    if (!KEY) { show('dh'); return; }
-    var v = ls.get('gam_ql_view'); show(v==='pv'||v==='bep'||v==='ls'||v==='vc'||v==='kho'||v==='bi'||v==='sapo'||v==='menu'||(v==='dh'&&chu) ? v : 'moi');
+    if (window.GamTB) GamTB.lamMoi(tbLuu, tbTen()).then(veBell);
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.addEventListener('message', function(e){ var d = e.data || {}; if (d.gam === 'ql') moYC(String(d.id || '')); }); try { navigator.serviceWorker.startMessages(); } catch(e){} }
+    var yc = (location.search.match(/[?&]yc=(\w{0,8})/) || [])[1]; if (yc) history.replaceState(null, '', location.pathname + '?mo=1');
+    if (!KEY) { show('dh'); if (yc) dhMo(yc); return; }
+    var v = ls.get('gam_ql_view'); show(v==='pv'||v==='bep'||v==='ls'||v==='vc'||v==='kho'||v==='bi'||v==='sapo'||v==='menu'||(v==='dh'&&chu) ? v : 'moi'); if (yc) moYC(yc);
     poll(); preload(); setInterval(function(){ if (!document.hidden) poll(); }, 30000);
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) poll(); });
   }
