@@ -2766,7 +2766,7 @@ function dbKhi(x){ var hn = homNay(), h = +(String(x.gio||'').split(':')[0]||0);
 function dbGioTxt(p){ p = Math.round(p); return p >= 60 ? Math.floor(p / 60) + 'g' + (p % 60 ? ('0' + p % 60).slice(-2) : '') + '′' : p + '′'; }
 /* đơn được tạo từ lúc nào: "3 ngày trước · T6 25/12 14:05" – khách đặt trước lâu được ưu tiên chỗ ngồi */
 function dbTaoLuc(x){
-  var m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/.exec(String(x.tao || '')); if (!m) return null;
+  var m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/.exec(String(x.tao || '').trim().replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/, function(_, d, t, n){ return n + '-' + ('0' + t).slice(-2) + '-' + ('0' + d).slice(-2); })); if (!m) return null;   // máy chủ ghi dd/MM/yyyy HH:mm
   var hn = homNay(), ng = Math.round((Date.parse(hn) - Date.parse(m[1])) / 864e5), gio = ('0' + m[2]).slice(-2) + ':' + m[3];
   var ph = Math.max(0, Math.floor((Date.now() + 7 * 3600e3 - Date.parse(m[1] + 'T' + gio + ':00Z')) / 6e4));
   var truoc = ng >= 2 ? ng + ' ngày trước' : ng === 1 ? 'hôm qua' : ph < 1 ? 'vừa xong' : ph < 60 ? ph + ' phút trước' : Math.floor(ph / 60) + ' tiếng' + (ph % 60 ? ' ' + (ph % 60) + ' phút' : '') + ' trước';
@@ -2774,7 +2774,7 @@ function dbTaoLuc(x){
 }
 function dbTaoHtml(x){ var t = dbTaoLuc(x); return t ? '<div class="b2dat' + (t.som ? ' som' : '') + '">🕘 Đặt <b>' + t.truoc + '</b> · ' + t.luc + '</div>' : ''; }
 /* giờ ngắn ở chân thẻ: hôm nay chỉ ghi giờ, ngày khác ghi thêm ngày */
-function dbGioNgan(v){ v = String(v || ''); return (/^\d{4}-\d{2}-\d{2}/.test(v) && v.slice(0, 10) !== homNay() ? dmy(v.slice(0, 10)).slice(0, 5) + ' ' : '') + v.slice(-5); }
+function dbGioNgan(v){ var t = dbTaoLuc({ tao: v }); return t ? t.luc.replace(/^(hôm nay|\S+) /, '') : String(v || '').slice(-5); }
 function dbThe(x){
   var mv = x.loai === 'Mang về', hn = homNay(), bay = dbBayGio(), con = x.ngay === hn && x.gio ? dbPhut(x.gio) - bay : null, qua = dbQua(x), co = (x.mon || []).length;
   // màu ô giờ: xám = hủy/không tới · đỏ = trễ 15′ chưa bấm đã đến · vàng = đơn mới chưa xác nhận · cam = có món trước, còn ≤30′, bếp chưa bấm chuẩn bị xong
