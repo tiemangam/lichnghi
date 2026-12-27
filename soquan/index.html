@@ -396,6 +396,10 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .b2tag{display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;border-radius:8px;padding:3px 8px;background:#F1EAD9;color:var(--muc);white-space:nowrap}.b2tag.big{font-size:14.5px;font-weight:700}.b2tag.g{background:var(--xanhn);color:var(--xanh)}.b2tag.y{background:var(--vangn);color:#8a5d10}.b2tag.r{background:var(--don);color:var(--do)}
 .b2k .tel{display:inline-block;font:700 17px var(--B);color:var(--xanh);margin-top:6px;letter-spacing:.3px;text-decoration:none}
 .b2dat{display:table;margin-top:7px;border-radius:8px;padding:4px 9px;font-size:13px;line-height:1.35;background:#F1EAD9;color:var(--muc)}.b2dat.som{background:var(--xanhn);color:var(--xanh)}
+.b2qb{background:var(--the);border:1.5px solid var(--vien);border-radius:18px;padding:12px 13px;margin-bottom:11px}.b2qb.on{background:var(--don);border:2px solid var(--do)}.b2qb .bt{display:flex;justify-content:space-between;align-items:center;gap:10px}.b2qb .bt b{display:block;font:800 19px var(--H)}.b2qb.on .bt b{color:var(--do)}.b2qb .bt small{font-size:12.5px;color:var(--muc2)}.b2qb .sw{width:56px;height:32px;flex:none;border:0;border-radius:20px;background:#CFC4A8;position:relative;padding:0}.b2qb .sw:after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}.b2qb.on .sw{background:var(--do)}.b2qb.on .sw:after{left:27px}.b2qb .cs{display:flex;gap:7px;margin-top:10px}.b2qb .cs button{flex:1;border:1.5px solid var(--vien);background:#fff;border-radius:99px;padding:8px 0;font:700 13.5px var(--B);color:var(--muc)}.b2qb .cs button.on{background:var(--do);border-color:var(--do);color:#fff}
+.b2goi{margin:10px 14px 0;border-radius:12px;padding:9px 11px;background:var(--don);border:1.5px dashed #D9897C;font-size:13.5px;color:var(--muc)}.b2goi b{display:block;color:var(--do)}
+.b2hero .sm .nut{background:rgba(255,255,255,.14);border:0;border-radius:11px;padding:7px 9px;margin:-7px 0;text-align:left;color:inherit;font:inherit;box-shadow:0 0 0 1.5px #FFB4A6}
+.b2sl .ks.du{border-color:var(--do);background:var(--don)}.b2sl .ks.du small{color:var(--do);font-weight:700}.b2bn{font:800 20px var(--H);color:var(--xanh);margin:14px 4px 6px}
 .b2mon,.b2gc{margin:10px 14px 0;background:#FAF4E6;border-radius:12px;padding:8px 11px;font-size:14px}.b2mon>small,.b2gc>small{display:block;font-size:10.5px;font-weight:700;color:var(--muc2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
 .b2mon>div{display:flex;gap:8px;padding:3px 0;align-items:flex-start}.b2mon i{font-style:normal;font:800 15px var(--H);color:var(--xanh);min-width:16px}.b2mon span{flex:1}.b2mon span small{color:var(--muc2)}.b2mon em{display:block;font-style:normal;color:var(--do);font-size:13px;font-weight:600}.b2mon .gm{color:var(--muc2)}
 .b2alarm{margin:10px 14px 0;border-radius:12px;padding:9px 11px;background:linear-gradient(90deg,#FFF1CF,#FDF6E4);border:1.5px dashed #D69A1E;display:flex;gap:9px;align-items:center}
@@ -2614,7 +2618,10 @@ function koTen(t){ return String(t).replace(/^Bánh Tráng Cuốn /, 'Mẹt ').r
 /* ---------- 📅 ĐẶT BÀN · MANG VỀ (khách đặt qua link datban/) ---------- */
 var DB = { loai: ls.get('gam_db_loai') || 'ban', ngay: homNay(), d: null, t: null };
 function moDB(){ show('db'); var c = lsJ.get('gam_db_d'); if (c && !DB.d) DB.d = c; veDB(); taiDB(); clearInterval(DB.t); DB.t = setInterval(function(){ if (S.view === 'db' && !document.hidden) taiDB(); }, 45000); }
-function taiDB(){ return api('nv_db_ds', { tu: cong1(homNay(), -1), den: cong1(homNay(), 90) }).then(function(j){ dbGiuCho(j); DB.d = j; lsJ.set('gam_db_d', j); veDBDot(); if (S.view === 'db') veDB(); }).catch(function(e){ if (S.view === 'db' && !DB.d) $('dbDs').innerHTML = '<p class="sub">Chưa tải được: '+esc(e.message)+'</p>'; }); }
+/* đơn khách đặt qua link: cần nhân viên gọi lại khi có món trước / ghi chú, yêu cầu / từ 15 người / mang về. Còn lại chỉ báo cho biết, không cần xác nhận */
+function dbLyDo(x){ var a = []; if (x.loai === 'Mang về') a.push('đơn mang về, báo phí ship'); else { if ((x.mon || []).length) a.push('có món đặt trước'); if (x.dip) a.push(x.dip); if (x.ghiChu) a.push('có ghi chú'); if (+x.soNguoi >= 15) a.push(x.soNguoi + ' người'); } return a; }
+function dbChuan(x){ if (x && x.tt === 'Mới' && !dbLyDo(x).length) x.tt = 'Đã xác nhận'; return x; }
+function taiDB(){ return api('nv_db_ds', { tu: cong1(homNay(), -1), den: cong1(homNay(), 90) }).then(function(j){ (j.ds || []).forEach(dbChuan); if (j.ban) j.banHet = j.ban.con ? Date.now() + j.ban.con : 0; dbGiuCho(j); DB.d = j; lsJ.set('gam_db_d', j); veDBDot(); if (S.view === 'db') veDB(); }).catch(function(e){ if (S.view === 'db' && !DB.d) $('dbDs').innerHTML = '<p class="sub">Chưa tải được: '+esc(e.message)+'</p>'; }); }
 function veDBDot(){ var n = DB.d ? DB.d.moi : 0, dot = $('dot-db'); if (dot) { dot.textContent = n; dot.classList.toggle('hide', !n); } }
 function dbThu(s){ return ['CN','T2','T3','T4','T5','T6','T7'][new Date(s + 'T00:00:00Z').getUTCDay()]; }
 /* Đặt bàn (07/12): Tổng quan (bản A) · Sắp tới · Quá giờ · Lịch sử · tạo/sửa đơn – thẻ đơn bản B. Mang về: danh sách theo ngày. */
@@ -2671,8 +2678,45 @@ function veDB(){
   [].forEach.call(g.querySelectorAll('[data-tab]'), function(b){ b.onclick = function(){ DB.tab = b.getAttribute('data-tab'); veDB(); }; });
   [].forEach.call(g.querySelectorAll('[data-d]'), function(b){ b.onclick = function(){ DB.ngay = b.getAttribute('data-d'); veDB(); }; });
   ganDBSl();
-  if ($('dbLsNgay')) $('dbLsNgay').onchange = function(){ var d = this.value; if (!d) return; DB.ngay = d; api('nv_db_ds', { tu: d, den: d }).then(function(r){ DB.ls = (DB.ls || []).concat(r.ds); veDB(); }).catch(function(e){ toast(e.message); }); };
-  ganDBNut(g);
+  if ($('dbLsNgay')) $('dbLsNgay').onchange = function(){ var d = this.value; if (!d) return; DB.ngay = d; api('nv_db_ds', { tu: d, den: d }).then(function(r){ DB.ls = (DB.ls || []).concat(r.ds.map(dbChuan)); veDB(); }).catch(function(e){ toast(e.message); }); };
+  ganDBNut(g); ganDBBan(g);
+  if (DB.veMon) DB.veMon();
+}
+/* công tắc Quán bận: bật thì khách đặt qua link phải trước 1 tiếng, hết giờ tự tắt */
+function dbGH(){ return (DB.d && DB.d.gh) || { ban: 10, khach: 60, truoc: 60 }; }
+function veDBBan(){
+  var d = DB.d; if (!d || !d.ban) return '';
+  var con = Math.ceil(((d.banHet || 0) - Date.now()) / 6e4), on = con > 0, tr = dbGH().truoc, hg = on ? new Date(d.banHet + 7 * 3600e3).toISOString().slice(11, 16) : '';
+  return '<div class="b2qb' + (on ? ' on' : '') + '"><div class="bt"><div><b>🔥 Quán bận</b><small>' + (on ? 'Còn ' + con + ' phút · tự tắt lúc ' + hg + (d.ban.ai ? ' · ' + esc(d.ban.ai) + ' bật ' + esc(d.ban.luc) : '') : 'Bật khi khách tới phải ngồi đợi bàn') + '</small></div><button class="sw" data-bq="' + (on ? 0 : 30) + '" aria-label="' + (on ? 'Tắt' : 'Bật') + ' quán bận"></button></div>' +
+    '<div class="cs">' + [[15,'15 phút'],[30,'30 phút'],[60,'1 tiếng']].map(function(p){ return '<button data-bq="' + p[0] + '" class="' + (on && d.ban.phut === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+    (on ? '<small class="sub" style="display:block;margin-top:8px">Khách đặt qua link phải trước ít nhất ' + (tr === 60 ? '1 tiếng' : tr + ' phút') + '.</small>' : '') + '</div>';
+}
+function ganDBBan(g){
+  [].forEach.call(g.querySelectorAll('[data-bq]'), function(b){ b.onclick = function(){ var ph = +b.getAttribute('data-bq'); [].forEach.call(g.querySelectorAll('[data-bq]'), function(z){ z.disabled = true; });
+    api('nv_db_bq', { phut: ph }, 25000).then(function(r){ DB.d.ban = r.ban; DB.d.banHet = r.ban.con ? Date.now() + r.ban.con : 0; toast(ph ? 'Đã bật Quán bận ' + (ph === 60 ? '1 tiếng' : ph + ' phút') + ' ✓' : 'Đã tắt Quán bận ✓'); }).catch(function(e){ toast('⚠ ' + e.message, 5000); }).then(function(){ if (S.view === 'db') veDB(); }); }; });
+  var m = g.querySelector('#dbMonNut'); if (m) m.onclick = moDBMon;
+}
+/* khung giờ đã đủ theo giới hạn (boId: bỏ qua đơn đang sửa) */
+function dbDu(ngay, h, boId){ var gh = dbGH(), l = ((DB.d && DB.d.ds) || []).filter(function(x){ return x.loai === 'Đặt bàn' && x.ngay === ngay && x.id !== boId && x.tt !== 'Hủy' && x.tt !== 'Không tới' && Math.floor(dbPhut(x.gio) / 60) === +h; }), k = l.reduce(function(s, x){ return s + (+x.soNguoi || 0); }, 0); return { n: l.length, k: k, du: l.length >= gh.ban ? 'đủ bàn' : k >= gh.khach ? 'đủ khách' : '' }; }
+/* bấm "có món trước": danh sách theo số bàn, đơn chưa xếp bàn nằm cuối */
+function moDBMon(){
+  var p = document.createElement('div'); p.className = 'b2pk'; document.body.appendChild(p); document.body.style.overflow = 'hidden';
+  var dong = function(){ DB.veMon = null; p.remove(); document.body.style.overflow = ''; }, ngay = DB.ngay;
+  DB.veMon = function(){
+    if (S.view !== 'db') return dong();
+    var l = DB.d.ds.filter(function(x){ return x.loai === 'Đặt bàn' && x.ngay === ngay && x.tt !== 'Hủy' && x.tt !== 'Không tới' && (x.mon || []).length; });
+    l.sort(function(a, b){ return (a.ban ? 0 : 1) - (b.ban ? 0 : 1) || String(a.ban).localeCompare(String(b.ban), 'vi', { numeric: true }) || (a.gio < b.gio ? -1 : 1); });
+    var cu = p.querySelector('.cu3'), y = cu ? cu.scrollTop : 0;
+    p.innerHTML = '<div class="hd2"><b>Món đặt trước</b><button class="btn" id="dmDong" style="margin:0;padding:8px 14px">Đóng</button></div><div class="sub" style="padding:0 16px 4px">' + (ngay === homNay() ? 'Hôm nay' : dbThu(ngay) + ' ' + dmy(ngay)) + ' · ' + l.length + ' bàn · xếp theo số bàn</div><div class="cu3">' + l.map(function(x){
+      var con = ngay === homNay() ? dbPhut(x.gio) - dbBayGio() : null;
+      return '<div class="b2bn">' + (x.ban ? 'Bàn ' + esc(String(x.ban).replace(/^bàn\s*/i, '')) : 'Chưa xếp bàn') + '</div><div class="b2k"><div class="r1"><div class="tm"><b>' + esc(x.gio) + '</b><small>' + (con !== null && con > 0 && !dbDong(x) ? 'còn ' + dbGioTxt(con) : dbKhi(x)) + '</small></div><div class="who"><b>' + esc(x.ten) + '</b><div class="meta"><span class="b2tag big">👥 ' + x.soNguoi + ' người</span>' + (x.tt === 'Đã đến' ? '<span class="b2tag g">Đã đến</span>' : '') + '</div>' + (x.sdt ? '<a class="tel" href="tel:' + esc(x.sdt) + '">' + esc(dbSdtDep(x.sdt)) + '</a>' : '<span class="sub">Chưa có số điện thoại</span>') + '</div></div>' +
+        '<div class="b2mon"><small>Món đặt trước</small>' + x.mon.map(function(m){ return dbMonLi(m, false); }).join('') + '</div>' + (x.ghiChu ? '<div class="b2gc"><small>Ghi chú</small>' + esc(x.ghiChu) + '</div>' : '') +
+        (x.cb ? '<div class="b2ok">✓ ' + esc(x.cb.nguoi) + ' đã chuẩn bị xong · ' + esc(String(x.cb.luc).slice(-5)) + '</div>' : '') +
+        '<div class="b2acts">' + (x.sdt ? '<a class="p" href="tel:' + esc(x.sdt) + '">📞 Gọi khách</a>' : '') + (!x.cb && !dbDong(x) ? '<button class="v" data-cb="' + esc(x.id) + '">✓ Đã chuẩn bị</button>' : '<button data-xem="' + esc(x.id) + '">Xem đơn</button>') + '</div></div>'; }).join('') + (l.length ? '' : '<p class="sub" style="padding:14px 4px">Ngày này chưa có bàn nào đặt món trước.</p>') + '</div>';
+    p.querySelector('.cu3').scrollTop = y; p.querySelector('#dmDong').onclick = dong; ganDBNut(p);
+    [].forEach.call(p.querySelectorAll('[data-xem]'), function(b){ b.onclick = function(){ var id = b.getAttribute('data-xem'), x = DB.d.ds.filter(function(z){ return z.id === id; })[0]; dong(); DB.hl = id; DB.tab = x && dbQua(x) ? 'qg' : 'st'; veDB(); var el = document.querySelector('[data-dbk="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }; });
+  };
+  DB.veMon();
 }
 /* bấm nút trên thẻ đơn: đổi ngay trên máy, gửi lên máy chủ ở phía sau (trước đây chờ máy chủ 10+ giây mới thấy) */
 DB.cho = DB.cho || {};   // id → { n: số lệnh đang gửi, p: thay đổi gộp }
@@ -2695,7 +2739,7 @@ function dbCN(p){
   DB.d.ds[i] = dbApDung(DB.d.ds[i], p); DB.d.moi = DB.d.ds.filter(function(x){ return x.tt === 'Mới'; }).length; veDBDot(); veDB(); toast('Đã lưu ✓');
   var gui = function(lan){ return api('nv_db_cn', p, 25000).catch(function(e){ if (lan < 2) return new Promise(function(ok){ setTimeout(ok, 1500); }).then(function(){ return gui(lan + 1); }); throw e; }); };
   gui(1).then(function(r){
-    c.n--; if (c.n <= 0) { delete DB.cho[p.id]; var j = DB.d.ds.findIndex(function(x){ return x.id === p.id; }); if (j >= 0) DB.d.ds[j] = r.don; lsJ.set('gam_db_d', DB.d); if (S.view === 'db') veDB(); }
+    c.n--; if (c.n <= 0) { delete DB.cho[p.id]; var j = DB.d.ds.findIndex(function(x){ return x.id === p.id; }); if (j >= 0) DB.d.ds[j] = dbChuan(r.don); lsJ.set('gam_db_d', DB.d); if (S.view === 'db') veDB(); }
   }).catch(function(e){
     c.n--; if (c.n <= 0) delete DB.cho[p.id];
     toast('⚠ Chưa lưu được lên máy chủ: ' + e.message + ' – bấm lại giúp nhé', 6000); taiDB();
@@ -2725,13 +2769,14 @@ function veDBTQ(a){
     var gh = ('0' + Math.floor(bay / 60)).slice(-2), dau = gios.filter(function(k){ return kg[k]; })[0];
     DB.kg = homnay ? (gios.indexOf(gh) >= 0 ? gh : (bay / 60 < 10 ? (dau || '10') : '21')) : (dau || '18'); DB.kgNgay = DB.ngay;
   }
-  var h = '<div class="b2hero"><div class="k">' + (homnay ? 'Còn tới hôm nay · từ giờ đến 22:00' : 'Bàn đặt ' + dbThu(DB.ngay) + ' ' + dmy(DB.ngay).slice(0, 5)) + '</div>' +
+  var gh = dbGH();
+  var h = veDBBan() + '<div class="b2hero"><div class="k">' + (homnay ? 'Còn tới hôm nay · từ giờ đến 22:00' : 'Bàn đặt ' + dbThu(DB.ngay) + ' ' + dmy(DB.ngay).slice(0, 5)) + '</div>' +
     '<div class="hbig"><b>' + conToi.length + '</b><span>bàn · ' + sum(conToi) + ' khách</span></div>' +
-    '<div class="sm"><div><b>' + song.length + '</b><small>bàn cả ngày</small></div><div><b>' + sum(song) + '</b><small>khách cả ngày</small></div><div class="r"><b>' + coMon.length + '</b><small>có món trước</small></div></div></div>' +
-    '<div class="b2sec"><b>Theo khung giờ</b><small>vuốt ngang · bàn / ' + DB_BAN + '</small></div>' +
+    '<div class="sm"><div><b>' + song.length + '</b><small>bàn cả ngày</small></div><div><b>' + sum(song) + '</b><small>khách cả ngày</small></div>' + (coMon.length ? '<button class="r nut" id="dbMonNut"><b>' + coMon.length + ' ›</b><small>có món trước</small></button>' : '<div class="r"><b>0</b><small>có món trước</small></div>') + '</div></div>' +
+    '<div class="b2sec"><b>Theo khung giờ</b><small>tối đa ' + gh.ban + ' bàn hoặc ' + gh.khach + ' khách</small></div>' +
     '<div class="b2sl" id="dbSl"><div class="pad"></div>' + gios.map(function(k){
-      var l = kg[k] || [], n = l.length, pt = Math.round(n / DB_BAN * 100), daQua = homnay && (+k + 1) * 60 <= bay;
-      return '<button class="ks' + (daQua ? ' qua' : '') + (k === DB.kg ? ' on' : '') + '" data-kg="' + k + '" style="--p:' + Math.min(100, pt) + '"><div class="kh">' + (+k) + 'h</div><div class="kr"><b>' + n + '</b></div><small>' + (n ? sum(l) + ' khách<br>' + (daQua ? 'đã qua' : pt + '%') : daQua ? 'đã qua' : 'trống') + '</small></button>';
+      var l = kg[k] || [], n = l.length, pt = Math.round(n / DB_BAN * 100), daQua = homnay && (+k + 1) * 60 <= bay, du = n >= gh.ban ? 'ĐỦ BÀN' : sum(l) >= gh.khach ? 'ĐỦ KHÁCH' : '';
+      return '<button class="ks' + (daQua ? ' qua' : du ? ' du' : '') + (k === DB.kg ? ' on' : '') + '" data-kg="' + k + '" style="--p:' + Math.min(100, pt) + '"><div class="kh">' + (+k) + 'h</div><div class="kr"><b>' + n + '</b></div><small>' + (n ? sum(l) + ' khách<br>' + (daQua ? 'đã qua' : du || pt + '%') : daQua ? 'đã qua' : 'trống') + '</small></button>';
     }).join('') + '<div class="pad"></div></div>' +
     '<div id="dbPrep">' + veDBPrep(DB.kg) + '</div>';
   return h;
@@ -2783,12 +2828,13 @@ function dbThe(x){
   var tags = (mv ? '<span class="b2tag">🛵 Mang về</span>' : '<span class="b2tag big">👥 ' + x.soNguoi + ' người</span>') + (x.ban ? '<span class="b2tag g">Bàn ' + esc(x.ban) + '</span>' : '') +
     (x.dip && !mv ? x.dip.split(', ').map(function(d){ return '<span class="b2tag y">' + (/sinh/i.test(d) ? '🎂 ' : '') + esc(d) + '</span>'; }).join('') : '') +
     (x.nguon && x.nguon !== 'Link khách' ? '<span class="b2tag">' + (/điện/i.test(x.nguon) ? '📞 ' : '') + esc(x.nguon) + '</span>' : '') +
-    (x.tt === 'Mới' ? '<span class="b2tag r">Mới · chưa xác nhận</span>' : x.tt !== 'Đã xác nhận' ? '<span class="b2tag ' + (x.tt === 'Hủy' || x.tt === 'Không tới' ? 'r' : 'g') + '">' + esc(x.tt) + '</span>' : '');
+    (x.tt === 'Mới' ? '<span class="b2tag r">Cần gọi xác nhận</span>' : x.tt !== 'Đã xác nhận' ? '<span class="b2tag ' + (x.tt === 'Hủy' || x.tt === 'Không tới' ? 'r' : 'g') + '">' + esc(x.tt) + '</span>' : '');
   var gc = [mv ? x.dip : '', x.ghiChu].filter(Boolean).map(esc).join(' · ');
   var sua = (x.sua||[]).slice(-2).map(function(z){ return '<div class="dbsua"><b>' + (z.ai ? esc(z.ai) + ' sửa ' : 'Khách báo ') + esc(z.luc) + ':</b> ' + esc(z.nd || z.doi) + '</div>'; }).join('');
   var vcg = x.vc && mv ? (+x.vc.giam || 0) : 0, tra = mv ? Math.max(0, x.tam - x.hoTro - vcg) + (x.ship === '' ? 0 : +x.ship) : 0;
   var h = '<div class="b2k' + (x.id === DB.hl ? ' hl' : '') + '" data-dbk="' + esc(x.id) + '"><div class="r1"><div class="tm ' + mau + '"><b>' + (mv && x.lien ? '⚡' : esc(x.gio)) + '</b><small>' + nho + '</small></div>' +
     '<div class="who"><b>' + esc(x.ten) + '</b><div class="meta">' + tags + '</div>' + (x.sdt ? '<a class="tel" href="tel:' + esc(x.sdt) + '">' + esc(dbSdtDep(x.sdt)) + '</a>' : '') + dbTaoHtml(x) + '</div></div>';
+  if (x.tt === 'Mới') h += '<div class="b2goi"><b>📞 Gọi lại cho khách để xác nhận</b>' + esc(dbLyDo(x).join(' · ')) + '</div>';
   if (mv && x.diaChi) h += '<div class="b2gc"><small>Địa chỉ giao</small>' + esc(x.diaChi) + '</div>';
   if (co) h += '<div class="b2mon"><small>' + (mv ? 'Món' : 'Món đặt trước') + '</small>' + x.mon.map(function(m){ return dbMonLi(m, mv); }).join('') + '</div>';
   if (gc) h += '<div class="b2gc"><small>Ghi chú</small>' + gc + '</div>';
@@ -2799,7 +2845,7 @@ function dbThe(x){
   var nut = [];
   if (!dbDong(x)) {
     if (co && !mv && !x.cb) nut.push('<button class="v w" data-cb="' + esc(x.id) + '">✓ Đã chuẩn bị xong</button>');
-    if (x.tt === 'Mới') nut.push('<button class="p" data-tt="Đã xác nhận" data-id="' + esc(x.id) + '">Xác nhận</button>');
+    if (x.tt === 'Mới') { if (x.sdt && !qua) nut.push('<a href="tel:' + esc(x.sdt) + '">📞 Gọi khách</a>'); nut.push('<button class="p" data-tt="Đã xác nhận" data-id="' + esc(x.id) + '">✓ Xác nhận</button>'); }
     if (qua) { nut.push('<button class="p" data-tt="Đã đến" data-id="' + esc(x.id) + '">Khách đã đến</button>'); if (x.sdt) nut.push('<a class="nb" href="tel:' + esc(x.sdt) + '">📞 Gọi khách</a>'); nut.push('<button data-sua="' + esc(x.id) + '">Sửa</button>'); nut.push('<button class="x w" data-tt="Không tới" data-id="' + esc(x.id) + '">Khách không tới · hủy bàn</button>'); }
     else {
       if (!mv) nut.push('<button data-ban="' + esc(x.id) + '">' + (x.ban ? 'Đổi bàn' : 'Xếp bàn') + '</button>');
@@ -2869,7 +2915,7 @@ function dbForm(x){
   function ve(){
     m.innerHTML = '<div class="b2sh"><div class="hd2"><div><b>' + (sua ? 'Sửa đặt bàn' : 'Tạo đặt bàn') + '</b><small>' + (sua ? 'Mã ' + esc(x.id) : 'Người tạo: ' + esc(S.ten || '')) + '</small></div><button class="xx" id="fdX">✕</button></div><div class="cu2">' +
       '<div class="r2"><label>Ngày<input class="in big" type="date" id="fdNgay" value="' + esc(f.ngay) + '"></label><label>Giờ<input class="in big" type="time" step="300" id="fdGio" value="' + esc(f.gio) + '"></label></div>' +
-      '<label>Số người</label><div class="b2step"><button data-sn="-1">−</button><b>' + f.soNguoi + '</b><button data-sn="1">+</button></div>' +
+      '<label>Số người</label><div class="b2step"><button data-sn="-1">−</button><b>' + f.soNguoi + '</b><button data-sn="1">+</button></div><div id="fdDu"></div>' +
       '<div class="r2"><label>Tên khách<input class="in" id="fdTen" value="' + esc(f.ten) + '" placeholder="Anh Hùng"></label><label>Số điện thoại<input class="in" id="fdSdt" inputmode="tel" value="' + esc(f.sdt) + '" placeholder="09…"></label></div>' +
       (sua ? '' : '<label>Khách đặt qua</label><div class="chips">' + DB_NGUON.map(function(n){ return '<button class="chip' + (f.nguon === n ? ' on' : '') + '" data-ng="' + n + '">' + n + '</button>'; }).join('') + '</div>') +
       '<label>Ghi chú</label><div class="chips">' + DB_NHAN.map(function(n){ return '<button class="chip' + (f.nhan.indexOf(n) >= 0 ? ' on' : '') + '" data-nh="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
@@ -2878,6 +2924,9 @@ function dbForm(x){
       '<div id="fdChon"><button class="b2add" id="fdThemMon">' + (f.mon.length ? '✎ Thêm / bớt món' : '+ Chọn món') + '</button></div>' +
       '<div class="err" id="fdErr" style="color:var(--do);font-weight:600;margin-top:8px"></div></div>' +
       '<div class="ft2"><button class="btn" id="fdLuu">' + (sua ? 'Lưu thay đổi' : 'Lưu đặt bàn') + '</button>' + (sua ? '' : '<small>Lưu xong → điện thoại mọi người rung "Đặt bàn mới"</small>') + '</div></div>';
+    var nhac = function(){ var ng = $('fdNgay').value, g = $('fdGio').value, gh = dbGH(), h1 = Math.floor(dbPhut(g) / 60), d = g ? dbDu(ng, h1, sua ? x.id : '') : null;
+      $('fdDu').innerHTML = d && (d.du || d.k + f.soNguoi > gh.khach) ? '<div class="b2goi" style="margin:8px 0 0"><b>Khung ' + h1 + 'h đã nhận ' + d.n + ' bàn · ' + d.k + ' khách</b>Quá mức ' + gh.ban + ' bàn / ' + gh.khach + ' khách. Em vẫn lưu được, nhớ hỏi quản lý nha.</div>' : ''; };
+    $('fdNgay').onchange = $('fdGio').onchange = nhac; nhac();
     $('fdX').onclick = dong;
     [].forEach.call(m.querySelectorAll('[data-sn]'), function(b){ b.onclick = function(){ doc(); f.soNguoi = Math.max(1, Math.min(300, f.soNguoi + +b.getAttribute('data-sn'))); ve(); }; });
     [].forEach.call(m.querySelectorAll('[data-ng]'), function(b){ b.onclick = function(){ doc(); f.nguon = b.getAttribute('data-ng'); ve(); }; });
