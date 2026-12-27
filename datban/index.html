@@ -46,6 +46,7 @@ h2{font:800 19px var(--H);color:var(--xanh);margin:0 0 6px}
 .vcb{display:flex;gap:8px;margin-top:4px}.vcb .in{flex:1;min-width:0;text-transform:uppercase;letter-spacing:3px;font-weight:700}.vcb .btn{width:auto;flex:none;margin:0;padding:0 18px}
 .vcok{margin-top:8px;padding:9px 12px;border-radius:10px;background:#EEF2DF;color:var(--xanh);font-weight:700;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}.vcok button{border:0;background:none;color:var(--do);font-weight:700;font-size:13px}.vcerr{color:var(--do);font-size:13px;margin-top:6px;min-height:0}
 .pol{background:var(--xanhn);border-radius:11px;padding:8px 10px;font-size:13px;color:var(--xanh);margin-top:8px}
+.chan{background:var(--don);border:1.5px solid #EBB9AF;border-radius:16px;padding:14px;margin-top:14px}.chan>b{display:block;font:800 19px/1.25 var(--H);color:var(--do)}.chan p{font-size:14.5px;line-height:1.5;margin:6px 0 11px}.chan .goi{display:block;width:100%;box-sizing:border-box;border:1.5px solid var(--xanh);background:var(--xanh);color:#fff;border-radius:13px;text-align:center;padding:12px;font:700 15.5px var(--B);text-decoration:none;margin-top:7px}.chan .goi.o{background:#fff;color:var(--xanh)}.cong{font-weight:700;font-size:14px;margin:14px 0 7px}.chips button:disabled{opacity:.45;text-decoration:line-through}
 .btn{width:100%;border:0;background:var(--xanh);color:#fff;border-radius:14px;padding:13px;font:800 18px var(--H);margin-top:14px}.btn:disabled{opacity:.5}
 .lnk{border:0;background:none;color:var(--xanh);font-weight:700;padding:4px 0;text-decoration:underline}
 .err{color:var(--do);font-weight:600;font-size:13.5px;margin-top:8px;min-height:1px}
@@ -191,13 +192,40 @@ function ve(){
   veBar();
 }
 
+/* ---------- khung giờ đã đủ · quán đang bận (27/12) ---------- */
+function phut(g){ var a = String(g).split(':'); return +a[0]*60 + +a[1]; }
+function gioTxt(m){ return ('0'+Math.floor(m/60)).slice(-2) + ':' + ('0'+m%60).slice(-2); }
+function nowPhut(){ var d = new Date(Date.now()+7*3600e3); return d.getUTCHours()*60 + d.getUTCMinutes(); }
+function dangBan(){ return !!(S.M.banHet && S.M.banHet > Date.now()); }
+function nhanM(j){ j.banHet = j.banCon ? Date.now() + j.banCon : 0; S.M = j; }
+function taiM(){ return api('kh_menu').then(function(j){ nhanM(j); }).catch(function(){}); }
+function conCho(ngay, h){ var k = (S.M.khung || {})[ngay], m = S.M.cai.maxKhach; return k && k[h] != null ? k[h] : m || 1e9; }   // số khách khung này còn nhận
+function gioSom(){ return Math.ceil((nowPhut() + (S.M.cai.truoc || 60)) / 5) * 5; }   // giờ sớm nhất khi quán bận
+function biChan(){
+  var f = S.f; if (S.loai !== 'ban' || !f.gio) return '';
+  if (dangBan() && f.ngay === homNay() && phut(f.gio) < nowPhut() + (S.M.cai.truoc || 60) - 1) return 'ban';
+  return conCho(f.ngay, Math.floor(phut(f.gio) / 60)) < f.soNguoi ? 'het' : '';
+}
+function gioDau(ngay, h){ var c = S.M.cai, m = Math.max(h*60, phut(c.gioMo)); if (ngay === homNay()) m = Math.max(m, dangBan() ? gioSom() : Math.ceil((nowPhut() + 20) / 5) * 5); return m < (h+1)*60 && m <= phut(c.gioDong) ? m : null; }
+function veChan(){
+  var f = S.f, k = biChan(), so = String(S.M.cai.sdtQL || '0914580781'), goi = '<a class="goi" href="tel:'+esc(so)+'">📞 Gọi quản lý '+esc(so.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3'))+'</a>', tr = S.M.cai.truoc || 60, trT = tr === 60 ? '1 tiếng' : tr + ' phút';
+  if (!k && !(dangBan() && !f.gio)) return '';
+  if (k !== 'het') { var g = gioSom(), h1 = Math.floor(g/60), duoc = g <= phut(S.M.cai.gioDong) && conCho(homNay(), h1) >= f.soNguoi;
+    return '<div class="chan"><b>Hiện tại quán đang đông</b><p>Bạn vui lòng gọi quản lý trước khi tới hoặc trước khi đặt bàn. Đặt qua link lúc này cần trước ít nhất '+trT+(duoc ? ', sớm nhất là <b>'+gioTxt(g)+'</b>' : '')+'.</p>'+goi+(duoc ? '<button class="goi o" data-gs="'+gioTxt(g)+'" data-gn="'+homNay()+'">Chọn '+gioTxt(g)+'</button>' : '')+'</div>'; }
+  var h = Math.floor(phut(f.gio)/60), con = conCho(f.ngay, h), ds = '';
+  for (var i = Math.floor(phut(S.M.cai.gioMo)/60); i <= Math.floor(phut(S.M.cai.gioDong)/60); i++) { var m = gioDau(f.ngay, i); if (m == null) continue; var het = conCho(f.ngay, i) < f.soNguoi; ds += '<button data-gs="'+gioTxt(m)+'" data-gn="'+f.ngay+'"'+(het ? ' disabled' : '')+'>'+i+' giờ'+(het ? ' · hết' : '')+'</button>'; }
+  return '<div class="chan"><b>Khung '+h+':00 – '+(h+1)+':00 '+(con > 0 ? 'không còn đủ chỗ cho '+f.soNguoi+' người' : 'đã hết bàn đặt trước')+'</b><p>Quán đã nhận gần đủ khách đặt trong khung giờ này. Bạn chọn khung giờ khác, hoặc gọi quản lý để được hỗ trợ nhé.</p>'+goi+'</div>' +
+    (ds ? '<div class="cong">Khung giờ còn nhận</div><div class="chips">'+ds+'</div>' : '');
+}
+function capChan(){ var d = $('fChan'); if (!d) return; d.innerHTML = veChan(); [].forEach.call(d.querySelectorAll('[data-gs]'), function(b){ b.onclick = function(){ docForm(); S.f.ngay = b.getAttribute('data-gn'); S.f.gio = b.getAttribute('data-gs'); giuCuon(ve); }; }); }
+
 /* ---------- đặt bàn: thông tin trước ---------- */
 function ngayChips(chon, attr){ var h = ''; for (var i = 0; i < 7; i++) { var d = cong(homNay(), i); h += '<button '+attr+'="'+d+'" class="'+(chon===d?'on':'')+'">'+(i===0?'Hôm nay':i===1?'Mai':thu(d))+' '+dm(d)+'</button>'; } return h; }
 function veThongTinBan(){
   var f = S.f;
   return '<div class="card"><h2>Thông tin đặt bàn</h2>' +
     '<label class="lb">Ngày giờ đến</label>' + oPick('fPick', f.ngay, f.gio) +
-    '<label class="lb">Số người</label><div class="sn"><button data-sn="-1">−</button><b id="fSn">'+f.soNguoi+'</b><button data-sn="1">+</button><span>người</span></div>' +
+    '<label class="lb">Số người</label><div class="sn"><button data-sn="-1">−</button><b id="fSn">'+f.soNguoi+'</b><button data-sn="1">+</button><span>người</span></div><div id="fChan"></div>' +
     '<label class="lb">Tên & số điện thoại</label><div class="r2"><input class="in" id="fTen" placeholder="Tên" value="'+esc(f.ten)+'" autocomplete="name"><input class="in" id="fSdt" placeholder="Số điện thoại" inputmode="tel" value="'+esc(f.sdt)+'" autocomplete="tel"></div>' +
     '<label class="lb">Ghi chú <small>(bấm chọn)</small></label><div class="chips">' + NHAN.map(function(n){ return '<button data-nhan="'+esc(n)+'" class="'+(f.nhan.indexOf(n)>=0?'on':'')+'">'+esc(n)+'</button>'; }).join('') + '</div>' +
     '<textarea class="in" id="fGc" rows="2" maxlength="300" placeholder="Ghi thêm: dị ứng, cần chỗ yên tĩnh…" style="margin-top:8px">'+esc(f.ghiChu)+'</textarea>' +
@@ -206,8 +234,9 @@ function veThongTinBan(){
 function docForm(){ var f = S.f; if ($('fDcSo')) { f.dcSo = $('fDcSo').value.trim(); f.dcPh = $('fDcPh').value.trim(); f.dcChi = $('fDcChi').value.trim(); f.diaChi = f.dcSo + (f.dcPh ? ', ' + f.dcPh : '') + (f.dcChi ? ' (' + f.dcChi + ')' : ''); } if ($('fTen')) f.ten = $('fTen').value.trim(); if ($('fSdt')) f.sdt = $('fSdt').value.trim(); if ($('fDc')) f.diaChi = $('fDc').value.trim(); if ($('fGc')) f.ghiChu = $('fGc').value.trim(); }
 function ganThongTin(){
   var a = $('app'), re = function(fn){ return function(){ docForm(); fn(this); giuCuon(ve); }; };
-  $('fPick').onclick = function(){ docForm(); moBanhXe(S.f.ngay, S.f.gio, function(ng, g){ S.f.ngay = ng; S.f.gio = g; giuCuon(ve); }); };
-  [].forEach.call(a.querySelectorAll('[data-sn]'), function(b){ b.onclick = function(){ S.f.soNguoi = Math.max(1, Math.min(200, S.f.soNguoi + +b.getAttribute('data-sn'))); $('fSn').textContent = S.f.soNguoi; veBar(); }; });
+  $('fPick').onclick = function(){ docForm(); moBanhXe(S.f.ngay, S.f.gio, function(ng, g){ S.f.ngay = ng; S.f.gio = g; giuCuon(ve); taiM().then(function(){ if (S.loai === 'ban' && S.buoc !== 'xong') { capChan(); veBar(); } }); }); };
+  capChan();
+  [].forEach.call(a.querySelectorAll('[data-sn]'), function(b){ b.onclick = function(){ S.f.soNguoi = Math.max(1, Math.min(200, S.f.soNguoi + +b.getAttribute('data-sn'))); $('fSn').textContent = S.f.soNguoi; capChan(); veBar(); }; });
   [].forEach.call(a.querySelectorAll('[data-nhan]'), function(b){ b.onclick = re(function(t){ var n = t.getAttribute('data-nhan'), i = S.f.nhan.indexOf(n); if (i >= 0) S.f.nhan.splice(i, 1); else S.f.nhan.push(n); }); });
 }
 
@@ -381,6 +410,7 @@ function ganFormMV(){
 function gui(){
   docForm(); var f = S.f, mv = S.loai === 'mangve', err = $('fErr'), b = mv ? $('fGui') : $('barBtn'), bao = function(m, el){ err.textContent = m; if (el) el.focus(); err.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   if (!mv && !f.gio) return bao('Vui lòng chọn giờ.');
+  if (biChan()) { capChan(); veBar(); $('fChan').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (!f.ten) return bao('Vui lòng ghi tên.', $('fTen'));
   if (!/^(\+?84|0)\d{8,10}$/.test(f.sdt.replace(/[\s.]/g, ''))) return bao('Số điện thoại chưa đúng.', $('fSdt'));
   if (mv && f.dcSo.length < 4) return bao('Vui lòng ghi số nhà, tên đường.', $('fDcSo'));
@@ -394,12 +424,12 @@ function gui(){
   var ngay = mv && f.lien ? homNay() : f.ngay;
   api('kh_dat', { loai: S.loai, ten: f.ten, sdt: f.sdt.replace(/[\s.]/g, ''), diaChi: f.diaChi, ngay: ngay, gio: mv && f.lien ? '' : f.gio, lien: mv && f.lien, soNguoi: f.soNguoi, dip: mv ? f.dua : f.nhan.join(', '), ghiChu: f.ghiChu, mon: mon, vc: S.vc ? S.vc.ma : '' })
     .then(function(j){ if (j.khoa) donThem(j.id, j.khoa, ngay); S.kq = j; S.buoc = 'xong'; S.gio = {}; S.vc = null; ve(); window.scrollTo(0, 0); taiDon(); })
-    .catch(function(e){ b.disabled = false; b.textContent = cu; if (/voucher|lượt dùng/i.test(e.message)) { S.vc = null; giuCuon(ve); err = $('fErr') || err; } bao(e.message); });
+    .catch(function(e){ b.disabled = false; b.textContent = cu; if (/voucher|lượt dùng/i.test(e.message)) { S.vc = null; giuCuon(ve); err = $('fErr') || err; } bao(e.message); if (!mv && /quản lý/.test(e.message)) taiM().then(function(){ capChan(); veBar(); }); });
 }
 function veXong(){
   var f = S.f, mv = S.loai === 'mangve', j = S.kq || {};
   $('app').innerHTML = '<div class="card xong"><h2>'+(mv?'Quán đã nhận đơn!':'Quán đã nhận đặt bàn!')+'</h2>' +
-    '<p>'+(mv ? 'Nhân viên sẽ gọi <b>'+esc(f.sdt)+'</b> để xác nhận và báo phí ship.' : '<b>'+esc(f.ten)+' · '+esc(f.soNguoi)+' người</b><br>'+esc(f.gio)+' '+khiNao(f.ngay, f.gio)+'<br>Nhân viên sẽ gọi <b>'+esc(f.sdt)+'</b> để xác nhận.')+'</p>' +
+    '<p>'+(mv ? 'Nhân viên sẽ gọi <b>'+esc(f.sdt)+'</b> để xác nhận và báo phí ship.' : '<b>'+esc(f.ten)+' · '+esc(f.soNguoi)+' người</b><br>'+esc(f.gio)+' '+khiNao(f.ngay, f.gio)+'<br>' + (j.canGoi === false ? 'Bàn của bạn đã được ghi nhận, hẹn gặp bạn tại quán ạ.' : 'Nhân viên sẽ gọi <b>'+esc(f.sdt)+'</b> để xác nhận.'))+'</p>' +
     (j.vc ? '<p>Voucher <b>'+esc(j.vc.ma)+'</b> '+esc(j.vc.moTa)+(mv||!j.tam?'':' (trừ khi tính tiền)')+'</p>' : '') +
     (j.tam ? '<p>Tạm tính <b>'+tien(Math.max(0, j.tam - (j.hoTro||0) - (mv && j.vc ? j.vc.giam : 0)))+'</b>'+(mv?' + phí ship':'')+'</p>' : '') +
     (j.ma ? '<div class="ma">Mã đơn <b>'+esc(j.ma)+'</b></div><p class="bo">Cần báo trễ, đổi giờ, đổi số người hoặc hủy: mở lại link này trên điện thoại này là thấy đơn. Đổi máy thì nhập SĐT + mã đơn.</p>' : '<p class="bo">Cần đổi hoặc hủy, gọi <a href="'+TEL_QUAN+'">'+SDT_QUAN+'</a></p>') +
@@ -474,17 +504,17 @@ function veBar(){
   if (S.loai === 'ban') {
     $('barSub').textContent = f.soNguoi + ' người · ' + (f.gio ? f.gio + ' ' + khiNao(f.ngay, f.gio) : 'chưa chọn giờ') + (tt.n ? ' · ' + tt.n + ' món' : '');
     $('barTong').textContent = tt.n ? tien(tt.t) : 'Đặt bàn';
-    $('barBtn').textContent = 'Gửi ›'; $('barBtn').disabled = false;
+    $('barBtn').textContent = 'Gửi ›'; $('barBtn').disabled = !!biChan();
     $('barBtn').onclick = gui;
   } else {
     $('barSub').textContent = tt.n ? tt.n + ' phần · bấm xem giỏ' : 'Chưa chọn món';
     $('barTong').textContent = tien(tt.t);
-    $('barBtn').textContent = 'Xem giỏ ›';
+    $('barBtn').textContent = 'Xem giỏ ›'; $('barBtn').disabled = false;
     $('barBtn').onclick = moGio;
   }
   bar.querySelector('.in2>div').onclick = moGio;
 }
-Promise.all([api('kh_menu'), taiDon()]).then(function(r){ var j = r[0]; S.M = j; S.f.ngay = j.homNay || homNay(); ve(); })
+Promise.all([api('kh_menu'), taiDon()]).then(function(r){ var j = r[0]; nhanM(j); S.f.ngay = j.homNay || homNay(); ve(); })
   .catch(function(e){ $('app').innerHTML = '<div class="card">Chưa tải được menu: '+esc(e.message)+'.<br>Vui lòng gọi <a href="'+TEL_QUAN+'">'+SDT_QUAN+'</a>.</div>'; });
 </script>
 </body></html>
