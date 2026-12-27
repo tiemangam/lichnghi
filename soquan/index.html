@@ -192,7 +192,7 @@ body.nhung .full .bar{padding-top:6px;padding-bottom:6px}
 .ghi.gop{color:#8a5d10}
 .mnu{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .star{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:1.5px solid var(--vang);color:#8a5d10;background:var(--vangn);border-radius:14px;padding:11px;font-weight:700;font-size:14px;margin-top:12px}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--muc);color:var(--kem);border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px;max-width:90vw;text-align:center;display:none}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:95;background:var(--muc);color:var(--kem);border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px;max-width:90vw;text-align:center;display:none}
 
 /* ---- THU NGÂN CUỐI CA (giữ ô nhập y như Sổ Thu Ngân cũ) ---- */
 .cas{display:flex;gap:8px;margin-top:4px}
@@ -397,6 +397,8 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .b2k .tel{display:inline-block;font:700 17px var(--B);color:var(--xanh);margin-top:6px;letter-spacing:.3px;text-decoration:none}
 .b2dat{display:table;margin-top:7px;border-radius:8px;padding:4px 9px;font-size:13px;line-height:1.35;background:#F1EAD9;color:var(--muc)}.b2dat.som{background:var(--xanhn);color:var(--xanh)}
 .b2qb{background:var(--the);border:1.5px solid var(--vien);border-radius:18px;padding:12px 13px;margin-bottom:11px}.b2qb.on{background:var(--don);border:2px solid var(--do)}.b2qb .bt{display:flex;justify-content:space-between;align-items:center;gap:10px}.b2qb .bt b{display:block;font:800 19px var(--H)}.b2qb.on .bt b{color:var(--do)}.b2qb .bt small{font-size:12.5px;color:var(--muc2)}.b2qb .sw{width:56px;height:32px;flex:none;border:0;border-radius:20px;background:#CFC4A8;position:relative;padding:0}.b2qb .sw:after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}.b2qb.on .sw{background:var(--do)}.b2qb.on .sw:after{left:27px}.b2qb .cs{display:flex;gap:7px;margin-top:10px}.b2qb .cs button{flex:1;border:1.5px solid var(--vien);background:#fff;border-radius:99px;padding:8px 0;font:700 13.5px var(--B);color:var(--muc)}.b2qb .cs button.on{background:var(--do);border-color:var(--do);color:#fff}
+.b2tk{display:flex;align-items:center;gap:10px;width:100%;background:var(--the);border:1.5px solid var(--xanh);border-radius:16px;padding:13px 14px;margin-bottom:11px;font:500 15.5px var(--B);color:var(--muc2);text-align:left}
+.b2pk .who .meta{align-items:center}.b2pk .who .meta .b2tag{margin-top:0;margin-bottom:0}.b2pk .tkden{margin:10px 14px 0;border-radius:12px;padding:9px 11px;background:var(--xanhn);color:var(--xanh);font-weight:700;font-size:14.5px}.b2pk .tktre{color:var(--do);font-weight:700}
 .b2goi{margin:10px 14px 0;border-radius:12px;padding:9px 11px;background:var(--don);border:1.5px dashed #D9897C;font-size:13.5px;color:var(--muc)}.b2goi b{display:block;color:var(--do)}
 .b2hero .sm .nut{background:rgba(255,255,255,.14);border:0;border-radius:11px;padding:7px 9px;margin:-7px 0;text-align:left;color:inherit;font:inherit;box-shadow:0 0 0 1.5px #FFB4A6}
 .b2sl .ks.du{border-color:var(--do);background:var(--don)}.b2sl .ks.du small{color:var(--do);font-weight:700}.b2bn{font:800 20px var(--H);color:var(--xanh);margin:14px 4px 6px}
@@ -2681,6 +2683,7 @@ function veDB(){
   if ($('dbLsNgay')) $('dbLsNgay').onchange = function(){ var d = this.value; if (!d) return; DB.ngay = d; api('nv_db_ds', { tu: d, den: d }).then(function(r){ DB.ls = (DB.ls || []).concat(r.ds.map(dbChuan)); veDB(); }).catch(function(e){ toast(e.message); }); };
   ganDBNut(g); ganDBBan(g);
   if (DB.veMon) DB.veMon();
+  if (DB.veTim) DB.veTim();
 }
 /* công tắc Quán bận: bật thì khách đặt qua link phải trước 1 tiếng, hết giờ tự tắt */
 function dbGH(){ return (DB.d && DB.d.gh) || { ban: 10, khach: 60, truoc: 60 }; }
@@ -2695,6 +2698,7 @@ function ganDBBan(g){
   [].forEach.call(g.querySelectorAll('[data-bq]'), function(b){ b.onclick = function(){ var ph = +b.getAttribute('data-bq'); [].forEach.call(g.querySelectorAll('[data-bq]'), function(z){ z.disabled = true; });
     api('nv_db_bq', { phut: ph }, 25000).then(function(r){ DB.d.ban = r.ban; DB.d.banHet = r.ban.con ? Date.now() + r.ban.con : 0; toast(ph ? 'Đã bật Quán bận ' + (ph === 60 ? '1 tiếng' : ph + ' phút') + ' ✓' : 'Đã tắt Quán bận ✓'); }).catch(function(e){ toast('⚠ ' + e.message, 5000); }).then(function(){ if (S.view === 'db') veDB(); }); }; });
   var m = g.querySelector('#dbMonNut'); if (m) m.onclick = moDBMon;
+  var tk = g.querySelector('#dbTim'); if (tk) tk.onclick = moDBTim;
 }
 /* khung giờ đã đủ theo giới hạn (boId: bỏ qua đơn đang sửa) */
 function dbDu(ngay, h, boId){ var gh = dbGH(), l = ((DB.d && DB.d.ds) || []).filter(function(x){ return x.loai === 'Đặt bàn' && x.ngay === ngay && x.id !== boId && x.tt !== 'Hủy' && x.tt !== 'Không tới' && Math.floor(dbPhut(x.gio) / 60) === +h; }), k = l.reduce(function(s, x){ return s + (+x.soNguoi || 0); }, 0); return { n: l.length, k: k, du: l.length >= gh.ban ? 'đủ bàn' : k >= gh.khach ? 'đủ khách' : '' }; }
@@ -2717,6 +2721,44 @@ function moDBMon(){
     [].forEach.call(p.querySelectorAll('[data-xem]'), function(b){ b.onclick = function(){ var id = b.getAttribute('data-xem'), x = DB.d.ds.filter(function(z){ return z.id === id; })[0]; dong(); DB.hl = id; DB.tab = x && dbQua(x) ? 'qg' : 'st'; veDB(); var el = document.querySelector('[data-dbk="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }; });
   };
   DB.veMon();
+}
+/* 🔍 tìm khách tới quán: gõ tên (không cần dấu) hoặc số điện thoại → bấm Khách đã đến. Chưa gõ thì hiện khách quanh giờ này (trễ tới 60′, sắp tới 30′) */
+function dbTimKhach(q){
+  var hn = homNay(), bay = dbBayGio(), k = kd(q), so = String(q).replace(/[^0-9]/g, '');
+  var l = DB.d.ds.filter(function(x){ return x.loai === 'Đặt bàn' && x.ngay >= hn; }), xa = function(x){ return Math.abs(dbPhut(x.gio) - bay); };
+  if (!k) return { gan: l.filter(function(x){ var c = dbPhut(x.gio) - bay; return x.ngay === hn && !dbDong(x) && c >= -60 && c <= 30; }).sort(function(a, b){ return a.gio < b.gio ? -1 : 1; }), xong: [], khac: [] };
+  var ten = function(x){ return ' ' + kd(x.ten) + ' '; }, laSo = so.length >= 3 && !/[a-z]/.test(k);
+  var t = laSo ? l.filter(function(x){ return String(x.sdt || '').replace(/[^0-9]/g, '').indexOf(so) >= 0; }) : l.filter(function(x){ return ten(x).indexOf(' ' + k) >= 0; });
+  if (!t.length && !laSo && k.length > 1) t = l.filter(function(x){ return ten(x).indexOf(k) >= 0; });
+  var dung = function(x){ return ten(x).indexOf(' ' + k + ' ') >= 0 ? 0 : 1; };   // đúng nguyên chữ lên trước: "Hà" trước "Hải"
+  t.sort(function(a, b){ return dung(a) - dung(b) || xa(a) - xa(b); });
+  return { gan: t.filter(function(x){ return x.ngay === hn && !dbDong(x); }), xong: t.filter(function(x){ return x.ngay === hn && dbDong(x); }), khac: t.filter(function(x){ return x.ngay > hn && !dbDong(x); }).sort(function(a, b){ return a.ngay + a.gio < b.ngay + b.gio ? -1 : 1; }) };
+}
+function moDBTim(){
+  var p = document.createElement('div'); p.className = 'b2pk'; document.body.appendChild(p); document.body.style.overflow = 'hidden';
+  var dong = function(){ DB.veTim = null; p.remove(); document.body.style.overflow = ''; };
+  p.innerHTML = '<div class="hd2"><b>Tìm khách đặt bàn</b><button class="btn" id="tkDong" style="margin:0;padding:8px 14px">Đóng</button></div><input class="in tim" id="tkO" placeholder="Tên hoặc số điện thoại" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="cu3" id="tkDs"></div>';
+  var o = p.querySelector('#tkO'), g = p.querySelector('#tkDs');
+  var the = function(x){
+    var hn = homNay(), nay = x.ngay === hn, con = dbPhut(x.gio) - dbBayGio(), id = esc(x.id), nut = '';
+    var luc = !nay ? dbThu(x.ngay) + ' ' + dmy(x.ngay).slice(0, 5) : dbDong(x) ? dbKhi(x) : con < 0 ? '<span class="tktre">trễ ' + dbGioTxt(-con) + '</span>' : con ? 'còn ' + dbGioTxt(con) : 'đúng giờ';
+    if (nay && !dbDong(x)) nut += '<button class="p w" style="padding:14px 0;font-size:16px" data-tt="Đã đến" data-id="' + id + '">✓ Khách đã đến</button><button data-ban="' + id + '">' + (x.ban ? 'Đổi bàn' : 'Xếp bàn') + '</button>';
+    else if (nay) nut += '<button data-molai="1" data-tt="Đã xác nhận" data-id="' + id + '">↩ Mở lại đơn</button>';
+    if (x.sdt) nut += '<a href="tel:' + esc(x.sdt) + '">📞 Gọi khách</a>';
+    return '<div class="b2k"><div class="r1"><div class="tm' + (nay && !dbDong(x) && con < -DB_TRE ? ' r' : '') + '"><b>' + esc(x.gio) + '</b><small>' + (nay && !dbDong(x) && con < -DB_TRE ? 'trễ ' + dbGioTxt(-con) : luc) + '</small></div><div class="who"><b>' + esc(x.ten) + '</b><div class="meta"><span class="b2tag big">👥 ' + x.soNguoi + ' người</span>' + (x.ban ? '<span class="b2tag g big">Bàn ' + esc(String(x.ban).replace(/^bàn\s*/i, '')) + '</span>' : '<span class="b2tag y">Chưa xếp bàn</span>') + (x.dip ? '<span class="b2tag y">' + esc(x.dip) + '</span>' : '') + ((x.mon || []).length ? '<span class="b2tag">Có món trước</span>' : '') + '</div>' + (x.sdt ? '<a class="tel" href="tel:' + esc(x.sdt) + '">' + esc(dbSdtDep(x.sdt)) + '</a>' : '') + '</div></div>' +
+      (x.ghiChu ? '<div class="b2gc"><small>Ghi chú</small>' + esc(x.ghiChu) + '</div>' : '') +
+      (x.tt === 'Đã đến' ? '<div class="tkden">✓ Đã đến' + (x.den ? ' lúc ' + esc(String(x.den).slice(-5)) : '') + '</div>' : dbDong(x) ? '<div class="b2goi"><b>' + esc(x.tt) + '</b></div>' : '') + (nut ? '<div class="b2acts">' + nut + '</div>' : '') + '</div>';
+  };
+  DB.veTim = function(){
+    if (S.view !== 'db') return dong();
+    var q = o.value, r = dbTimKhach(q), co = kd(q), y = g.scrollTop, muc = function(t){ return '<div class="b2bn" style="font-size:17px">' + t + '</div>'; };
+    g.innerHTML = (co ? '' : muc('Khách quanh giờ này')) + r.gan.map(the).join('') + (r.xong.length ? muc('Đã đến / đã hủy hôm nay') + r.xong.map(the).join('') : '') + (r.khac.length ? muc('Đặt ngày khác') + r.khac.slice(0, 10).map(the).join('') : '') +
+      (r.gan.length + r.xong.length + r.khac.length ? '' : '<p class="sub" style="padding:14px 4px">' + (co ? 'Không thấy khách tên "' + esc(q.trim()) + '". Thử gõ một chữ trong tên, hoặc mấy số cuối điện thoại.' : 'Không có bàn nào hẹn quanh giờ này. Gõ tên khách để tìm.') + '</p>');
+    g.scrollTop = y; ganDBNut(g);
+  };
+  o.oninput = function(){ g.scrollTop = 0; DB.veTim(); }; o.onkeydown = function(e){ if (e.key === 'Enter') o.blur(); };
+  p.querySelector('#tkDong').onclick = dong;
+  DB.veTim(); o.focus();
 }
 /* bấm nút trên thẻ đơn: đổi ngay trên máy, gửi lên máy chủ ở phía sau (trước đây chờ máy chủ 10+ giây mới thấy) */
 DB.cho = DB.cho || {};   // id → { n: số lệnh đang gửi, p: thay đổi gộp }
@@ -2770,7 +2812,7 @@ function veDBTQ(a){
     DB.kg = homnay ? (gios.indexOf(gh) >= 0 ? gh : (bay / 60 < 10 ? (dau || '10') : '21')) : (dau || '18'); DB.kgNgay = DB.ngay;
   }
   var gh = dbGH();
-  var h = veDBBan() + '<div class="b2hero"><div class="k">' + (homnay ? 'Còn tới hôm nay · từ giờ đến 22:00' : 'Bàn đặt ' + dbThu(DB.ngay) + ' ' + dmy(DB.ngay).slice(0, 5)) + '</div>' +
+  var h = '<button class="b2tk" id="dbTim">🔍 <span>Tìm khách: gõ tên hoặc số điện thoại</span></button>' + veDBBan() + '<div class="b2hero"><div class="k">' + (homnay ? 'Còn tới hôm nay · từ giờ đến 22:00' : 'Bàn đặt ' + dbThu(DB.ngay) + ' ' + dmy(DB.ngay).slice(0, 5)) + '</div>' +
     '<div class="hbig"><b>' + conToi.length + '</b><span>bàn · ' + sum(conToi) + ' khách</span></div>' +
     '<div class="sm"><div><b>' + song.length + '</b><small>bàn cả ngày</small></div><div><b>' + sum(song) + '</b><small>khách cả ngày</small></div>' + (coMon.length ? '<button class="r nut" id="dbMonNut"><b>' + coMon.length + ' ›</b><small>có món trước</small></button>' : '<div class="r"><b>0</b><small>có món trước</small></div>') + '</div></div>' +
     '<div class="b2sec"><b>Theo khung giờ</b><small>tối đa ' + gh.ban + ' bàn hoặc ' + gh.khach + ' khách</small></div>' +
