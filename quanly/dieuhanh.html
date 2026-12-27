@@ -1515,6 +1515,8 @@ function veDQCai(){
   var h = '<div class="card dqc"><h3>Cài đặt đặt bàn / mang về</h3>' +
     '<label class="dqtg"><input type="checkbox" id="dqMo"' + (c.mo ? ' checked' : '') + '> Đang nhận đơn online</label><div class="sub">Tắt khi quán nghỉ / quá đông – khách sẽ thấy “tạm ngưng, vui lòng gọi”.</div>' +
     '<div class="r2"><div><label>Giờ nhận khách sớm nhất</label><input id="dqGM" type="time" value="' + esc(c.gioMo) + '"></div><div><label>Giờ trễ nhất</label><input id="dqGD" type="time" value="' + esc(c.gioDong) + '"></div></div>' +
+    '<label>🪑 Giới hạn đặt bàn qua link (mỗi khung 1 tiếng)</label><div class="r2"><div><label>Tối đa số bàn</label><input id="dqMB" inputmode="numeric" value="' + esc(c.maxBan || 10) + '"></div><div><label>Tối đa số khách</label><input id="dqMK" inputmode="numeric" value="' + esc(c.maxKhach || 60) + '"></div></div><div class="sub">Cái nào đủ trước thì link khóa khung giờ đó. Nhân viên vẫn tạo thêm được.</div>' +
+    '<div class="r2"><div><label>Khi bật Quán bận: đặt trước (phút)</label><input id="dqTr" inputmode="numeric" value="' + esc(c.truoc || 60) + '"></div><div><label>SĐT quản lý cho khách gọi</label><input id="dqQL" inputmode="tel" value="' + esc(c.sdtQL || '0914580781') + '"></div></div>' +
     '<label>📌 Lưu ý cho khách (hiện ở đầu trang)</label><textarea id="dqLY" rows="3">' + esc(c.luuY) + '</textarea>' +
     '<label>🛵 Hỗ trợ ship (mang về) – đơn từ … thì giảm …</label><div id="dqSh">' + sh.map(function(m){ return '<div class="sh"><input class="a" inputmode="numeric" placeholder="Đơn từ (vd 100.000)" value="' + (m[0] ? String(m[0]).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '') + '"><input class="b" inputmode="numeric" placeholder="Giảm (vd 10.000)" value="' + (m[1] ? String(m[1]).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '') + '"><span class="sub">đ</span></div>'; }).join('') + '</div>' +
     '<div class="sub">Phí ship thật quán sẽ gọi báo khách sau khi gọi xe. Để trống dòng nào thì bỏ mức đó.</div>' +
@@ -1524,7 +1526,7 @@ function veDQCai(){
   $('dqBody').innerHTML = h; veDQNh();
   $('dqLuu').onclick = function(){
     var so = function(v){ return +String(v).replace(/\D/g, '') || 0; };
-    var p = { mo: $('dqMo').checked, gioMo: $('dqGM').value, gioDong: $('dqGD').value, luuY: $('dqLY').value.trim(),
+    var p = { mo: $('dqMo').checked, gioMo: $('dqGM').value, gioDong: $('dqGD').value, luuY: $('dqLY').value.trim(), maxBan: so($('dqMB').value) || 10, maxKhach: so($('dqMK').value) || 60, truoc: so($('dqTr').value) || 60, sdtQL: $('dqQL').value,
       ship: [].map.call($('dqSh').querySelectorAll('.sh'), function(d){ return [so(d.querySelector('.a').value), so(d.querySelector('.b').value)]; }).filter(function(m){ return m[0] && m[1]; }),
       nhom: DQ.nh.slice(), hinh: [].map.call($('dqHi').querySelectorAll('.sh'), function(d){ return { ten: d.querySelector('.a').value.trim(), url: d.querySelector('.b').value.trim() }; }).filter(function(x){ return x.url; }) };
     var nut = this; nut.disabled = true;
