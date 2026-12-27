@@ -89,6 +89,7 @@ var SQ_API = {
   kh_vc: function (p) { return khVc_(p); },
   nv_db_ds: function (p) { sqNV_(p.pin); return dbDs_(p); },
   nv_db_cn: function (p) { var nv = sqNV_(p.pin); return dbCapNhat_(nv.ten, p); },
+  nv_db_bq: function (p) { var nv = sqNV_(p.pin); return dbBanDat_(nv.ten, p); },
   nv_db_tao: function (p) { var nv = sqNV_(p.pin); return dbTao_(nv.ten, p); },
   nv_db_menu: function (p) { dbQL_(p.pin); return { menu: dbMenu_(true), cai: dbCai_() }; },
   nv_db_mon: function (p) { dbQL_(p.pin); return dbMenuLuu_(p); },

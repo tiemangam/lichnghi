@@ -28,6 +28,9 @@ function dbCai_() {
   if (c.mo == null) c.mo = true;
   if (!Array.isArray(c.nhom)) c.nhom = [];   // thứ tự nhóm món anh xếp
   if (!c.gioMo) c.gioMo = '10:00'; if (!c.gioDong) c.gioDong = '21:30';
+  if (!(c.maxBan > 0)) c.maxBan = 10; if (!(c.maxKhach > 0)) c.maxKhach = 60;   // link khách: mỗi khung 1 tiếng nhận tối đa … bàn hoặc … khách
+  if (!(c.truoc > 0)) c.truoc = 60;   // khi bật Quán bận: khách phải đặt trước … phút
+  if (!c.sdtQL) c.sdtQL = '0914580781';
   if (c.bia == null) c.bia = 'ga-dot.jpg';   // ảnh bìa trang khách (tên file Sapo hoặc link https)
   if (c.loiNhan == null) c.loiNhan = 'Món chuẩn bị công phu: Cá Lóc Quay Me, Gà Đốt Ô Thum, Gà Hấp Mắm Nhĩ – mỗi món cần khoảng 20–30 phút. Nhờ bạn đặt trước giúp quán để quán chuẩn bị chu đáo hơn ạ.';
   return c;
@@ -49,9 +52,43 @@ function dbMenu_(tatCa) {
 function dbHoTro_(tam, c) { var h = 0; (c.ship || []).forEach(function (m) { if (tam >= so_(m[0]) && so_(m[1]) > h) h = so_(m[1]); }); return h; }
 
 /* ---------- khách (không cần mật khẩu) ---------- */
+/* ---------- GIỚI HẠN KHUNG GIỜ + CÔNG TẮC QUÁN BẬN (27/12/2026) ---------- */
+function dbPh_(g) { var a = String(g || '').split(':'); return (+a[0]) * 60 + (+a[1] || 0); }
+function dbSdtQL_(c) { return String(c.sdtQL).replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3'); }
+// các bàn đã nhận: { ngày: { giờ: { b: số bàn, k: số khách } } } – không tính Hủy / Không tới, bỏ qua đơn boId (khi khách sửa đơn của mình)
+function dbKhung_(tu, boId) {
+  var sh = dbTab_(), n = sh.getLastRow(), o = {}; if (n < 2) return o;
+  sh.getRange(2, 1, n - 1, 15).getValues().forEach(function (r) {
+    var tt = String(r[14] || ''); if (String(r[1]) !== 'Đặt bàn' || tt === 'Hủy' || tt === 'Không tới' || (boId && String(r[0]) === boId)) return;
+    var ng = chuanNgay_(r[2]), g = dbGio_(r[3]); if (!ng || ng < tu || !g) return;
+    var h = Math.floor(dbPh_(g) / 60), d = o[ng] || (o[ng] = {}), k = d[h] || (d[h] = { b: 0, k: 0 }); k.b++; k.k += so_(r[4]);
+  });
+  return o;
+}
+function dbKiemKhung_(c, ngay, gio, soNguoi, boId, chiKhach) {
+  var h = Math.floor(dbPh_(gio) / 60), k = (dbKhung_(ngay, boId)[ngay] || {})[h] || { b: 0, k: 0 };
+  if ((!chiKhach && k.b >= c.maxBan) || k.k + so_(soNguoi) > c.maxKhach) throw new Error('Khung ' + h + ':00 – ' + (h + 1) + ':00 không còn đủ chỗ đặt trước. Bạn chọn khung giờ khác hoặc gọi quản lý ' + dbSdtQL_(c) + ' giúp quán nhé.');
+}
+function dbBan_() {
+  var b = sqJ_(PropertiesService.getScriptProperties().getProperty('DB_BAN') || '', null), con = b ? b.den - Date.now() : 0;
+  return con > 0 ? { con: con, phut: b.phut, ai: b.ai, luc: b.luc } : { con: 0 };
+}
+function dbBanDat_(nguoi, p) {
+  var ph = Math.round(so_(p.phut)), P = PropertiesService.getScriptProperties(); if ([0, 15, 30, 60].indexOf(ph) < 0) throw new Error('Chọn 15 phút, 30 phút hoặc 1 tiếng.');
+  if (ph) P.setProperty('DB_BAN', JSON.stringify({ den: Date.now() + ph * 60000, phut: ph, ai: chu_(nguoi, 40), luc: Utilities.formatDate(new Date(), TZ, 'HH:mm') })); else P.deleteProperty('DB_BAN');
+  return { ban: dbBan_() };
+}
+function dbKiemBan_(c, ngay, gio) {
+  if (!dbBan_().con) return;
+  var t = new Date(ngay + 'T' + ('0' + gio).slice(-5) + ':00+07:00').getTime();
+  if (t - Date.now() < (c.truoc - 2) * 60000) throw new Error('Hiện tại quán đang đông, đặt qua link cần trước ít nhất ' + c.truoc + ' phút. Bạn vui lòng gọi quản lý ' + dbSdtQL_(c) + ' trước khi tới giúp quán nhé.');
+}
+// đơn khách cần nhân viên gọi lại xác nhận: mang về, có món trước, có ghi chú / yêu cầu, từ 15 người
+function dbCanGoi_(x) { return x.loai !== 'Đặt bàn' || !!(x.mon && x.mon.length) || !!x.dip || !!x.ghiChu || so_(x.soNguoi) >= 15; }
 function khMenu_() {
-  var c = dbCai_();
-  return { menu: dbMenu_(false).map(function (x) { return { nhom: x.nhom, ten: x.ten, bt: x.bt, mo: x.mo, anh: x.anh, kem: x.kem }; }), cai: { luuY: c.luuY, ship: c.ship, hinh: c.hinh, mo: c.mo, gioMo: c.gioMo, gioDong: c.gioDong, bia: c.bia, loiNhan: c.loiNhan }, homNay: homNay_() };
+  var c = dbCai_(), kg = {}, da = dbKhung_(homNay_(), '');
+  Object.keys(da).forEach(function (ng) { kg[ng] = {}; Object.keys(da[ng]).forEach(function (h) { var k = da[ng][h]; kg[ng][h] = k.b >= c.maxBan ? 0 : Math.max(0, c.maxKhach - k.k); }); });   // số khách còn nhận được
+  return { menu: dbMenu_(false).map(function (x) { return { nhom: x.nhom, ten: x.ten, bt: x.bt, mo: x.mo, anh: x.anh, kem: x.kem }; }), cai: { luuY: c.luuY, ship: c.ship, hinh: c.hinh, mo: c.mo, gioMo: c.gioMo, gioDong: c.gioDong, bia: c.bia, loiNhan: c.loiNhan, sdtQL: c.sdtQL, truoc: c.truoc, maxKhach: c.maxKhach }, khung: kg, banCon: dbBan_().con, homNay: homNay_() };
 }
 // món khách/nhân viên gửi lên → tính giá theo menu quán (không tin giá gửi lên). Mỗi món: {ten, bt, sl, kem:[tên], ln}
 function dbMonGia_(ds) {
@@ -88,15 +125,17 @@ function khDat_(p) {
   var tam = mon.reduce(function (s, m) { return s + m.sl * m.gia; }, 0), hoTro = loai === 'Mang về' ? dbHoTro_(tam, c) : 0;
   var khoaKH = Utilities.getUuid().replace(/-/g, '').slice(0, 20), maKH = String(1000 + Math.floor(Math.random() * 9000));
   var id = 'DB' + Utilities.formatDate(new Date(), TZ, 'ddMM') + Math.random().toString(36).slice(2, 6).toUpperCase();
-  var vc = null;
+  var vc = null, canGoi = dbCanGoi_({ loai: loai, mon: mon, dip: chu_(p.dip, 60), ghiChu: chu_(p.ghiChu, 300), soNguoi: soNguoi });
   khoa_(function () {
+    if (loai === 'Đặt bàn') { dbKiemBan_(c, ngay, gio); dbKiemKhung_(c, ngay, gio, soNguoi, ''); }
     if (vcMaChuan_(p.vc)) vc = vcDung_(p.vc, tam, { id: id, ten: ten, loai: loai });
     var shD = dbTab_(); shD.getRange('D:D').setNumberFormat('@'); shD.getRange('G:G').setNumberFormat('@'); shD.getRange('AC:AC').setNumberFormat('@');
-    shD.appendRow([id, loai, ngay, gio, soNguoi, ten, sdt, diaChi, chu_(p.dip, 60), JSON.stringify(mon), tam, hoTro, '', chu_(p.ghiChu, 300), 'Mới', '', '', bayGio_(), '', lien ? 'x' : '', khoaKH, maKH, '', 'Link khách', '', '', '', '', vc ? JSON.stringify(vc) : '']);
+    shD.appendRow([id, loai, ngay, gio, soNguoi, ten, sdt, diaChi, chu_(p.dip, 60), JSON.stringify(mon), tam, hoTro, '', chu_(p.ghiChu, 300), canGoi ? 'Mới' : 'Đã xác nhận', '', '', bayGio_(), '', lien ? 'x' : '', khoaKH, maKH, '', 'Link khách', '', '', '', '', vc ? JSON.stringify(vc) : '']);
+    SpreadsheetApp.flush();   // ghi xong mới mở khóa để đơn sau đếm đúng số bàn
   });
   cache.put(k1, String(n1 + 1), 1800); cache.put(k2, String(n2 + 1), 3600);
   try { dbBao_({ id: id, loai: loai, ngay: ngay, gio: gio, lien: lien, soNguoi: soNguoi, ten: ten, dip: chu_(p.dip, 60), soMon: mon.length, tam: tam, diaChi: diaChi, vc: vc ? vc.ma : '' }); } catch (e) { }
-  return { id: id, tam: tam, hoTro: hoTro, khoa: khoaKH, ma: maKH, vc: vc };
+  return { id: id, tam: tam, hoTro: hoTro, khoa: khoaKH, ma: maKH, vc: vc, canGoi: canGoi };
 }
 // nhân viên / anh Đạt tạo đơn (khách gọi điện, nhắn Zalo, tới quán)
 function dbTao_(nguoi, p) {
@@ -136,7 +175,8 @@ function dbDs_(p) {
   var sh = dbTab_(), n = sh.getLastRow(), ds = [];
   if (n > 1) sh.getRange(2, 1, n - 1, H_SQ_DB.length).getValues().forEach(function (r, i) { var x = dbDong_(r, i + 2); if (x.id && x.ngay >= tu && x.ngay <= den) ds.push(x); });
   ds.sort(function (a, b) { return (a.ngay + (a.lien ? '00:00' : a.gio)) < (b.ngay + (b.lien ? '00:00' : b.gio)) ? -1 : 1; });
-  return { tu: tu, den: den, homNay: hn, ds: ds, moi: ds.filter(function (x) { return x.tt === 'Mới'; }).length };
+  var c = dbCai_();
+  return { ban: dbBan_(), gh: { ban: c.maxBan, khach: c.maxKhach, truoc: c.truoc }, tu: tu, den: den, homNay: hn, ds: ds, moi: ds.filter(function (x) { return x.tt === 'Mới'; }).length };
 }
 function dbCapNhat_(nguoi, p) {
   var id = String(p.id || ''); if (!/^DB\w{4,12}$/.test(id)) throw new Error('Mã đơn sai.');
@@ -225,6 +265,10 @@ function dbCaiLuu_(p) {
   if (p.mo !== undefined) c.mo = !!p.mo;
   if (Array.isArray(p.nhom)) c.nhom = p.nhom.slice(0, 40).map(function (n) { return chu_(n, 40); }).filter(String);
   if (/^\d{1,2}:\d{2}$/.test(String(p.gioMo || ''))) c.gioMo = p.gioMo; if (/^\d{1,2}:\d{2}$/.test(String(p.gioDong || ''))) c.gioDong = p.gioDong;
+  if (p.maxBan !== undefined) c.maxBan = Math.max(1, Math.min(100, Math.round(so_(p.maxBan)) || 10));
+  if (p.maxKhach !== undefined) c.maxKhach = Math.max(1, Math.min(1000, Math.round(so_(p.maxKhach)) || 60));
+  if (p.truoc !== undefined) c.truoc = Math.max(20, Math.min(600, Math.round(so_(p.truoc)) || 60));
+  if (p.sdtQL !== undefined && /^0\d{9}$/.test(String(p.sdtQL).replace(/\D/g, ''))) c.sdtQL = String(p.sdtQL).replace(/\D/g, '');
   if (p.bia !== undefined) c.bia = String(p.bia || '').slice(0, 300);
   if (p.loiNhan !== undefined) c.loiNhan = chu_(p.loiNhan, 400);
   PropertiesService.getScriptProperties().setProperty('DB_CAI', JSON.stringify(c));
@@ -306,13 +350,19 @@ function khSua_(p) {
       if (!o.doi) throw new Error('Đã tới giờ đặt bàn, vui lòng gọi quán 0853 09 2015.');
       var sn = Math.round(so_(p.soNguoi)); if (!(sn >= 1 && sn <= 200)) throw new Error('Số người chưa đúng.');
       if (sn === +x.soNguoi) throw new Error('Số người vẫn như cũ.');
-      sh.getRange(row, 5).setValue(sn); nd = 'đổi số người ' + x.soNguoi + ' → ' + sn;
+      if (sn > +x.soNguoi) dbKiemKhung_(dbCai_(), x.ngay, x.gio, sn, x.id, true);
+      sh.getRange(row, 5).setValue(sn); if (sn >= 15 && +x.soNguoi < 15 && x.tt === 'Đã xác nhận') sh.getRange(row, 15).setValue('Mới');   // thành nhóm đông → nhân viên gọi lại
+      nd = 'đổi số người ' + x.soNguoi + ' → ' + sn;
     } else if (kieu === 'gio') {
       if (!o.doi) throw new Error('Đã tới giờ đặt bàn, vui lòng gọi quán 0853 09 2015.');
       var hn = homNay_(), ng = /^\d{4}-\d{2}-\d{2}$/.test(String(p.ngay || '')) ? String(p.ngay) : x.ngay, g = String(p.gio || '');
       if (ng < hn || ng > congNgay_(hn, 60)) throw new Error('Ngày chưa đúng.');
       if (!/^\d{1,2}:\d{2}$/.test(g)) throw new Error('Chọn giờ mới.');
       if (ng === x.ngay && g === x.gio) throw new Error('Giờ vẫn như cũ.');
+      if (x.loai === 'Đặt bàn') {
+        var cG = dbCai_(); if (ng + ('0' + g).slice(-5) < x.ngay + ('0' + x.gio).slice(-5)) dbKiemBan_(cG, ng, g);
+        if (ng !== x.ngay || Math.floor(dbPh_(g) / 60) !== Math.floor(dbPh_(x.gio) / 60)) dbKiemKhung_(cG, ng, g, x.soNguoi, x.id);
+      }
       sh.getRange(row, 4).setNumberFormat('@'); sh.getRange(row, 3, 1, 2).setValues([[ng, g]]);
       nd = 'đổi giờ ' + x.gio + (ng !== x.ngay ? ' ' + dmy(x.ngay) : '') + ' → ' + g + (ng !== x.ngay ? ' ' + dmy(ng) : '');
     } else if (kieu === 'huy') {
