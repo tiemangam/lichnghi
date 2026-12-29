@@ -1051,3 +1051,87 @@ KM_API.nv_nuoc_muc = function (p) {
   var m = p.muc || {}; khoa_(function () { var c = kmProp_('KM_NUOC', {}); NC_DS.forEach(function (a) { if (m[a[0]] == null) return; var v = Number(m[a[0]]); if (!(v >= 0 && v <= 999) || v % 1) throw new Error('Số quy định không đúng.'); c[a[0]] = v; }); kmPropGhi_('KM_NUOC', c); });
   return ncXem_();
 };
+
+/* ======================= TỦ NƯỚC CHAI (30/12/2026, anh Đạt duyệt mẫu) =======================
+ * 4 loại chai 1,5 lít nấu tại quán. Tab SQ_TuNuoc, mỗi lần bấm một dòng, không xóa; bấm sai thì đánh dấu BỎ ở cột Ghi chú.
+ *  nhap = nấu xong nhập vô tủ bếp · lay = lấy lên rã đông (tủ bếp trừ, tủ phục vụ cộng) · dem = đếm tủ phục vụ cuối ngày · bep = đếm tủ bếp · dau = số tủ phục vụ lúc bắt đầu dùng.
+ *  Đã dùng = tủ phục vụ đầu ngày + lấy lên − đếm được. Quên đếm thì để dồn qua lần đếm sau, không tự đoán. Không dính sổ kho chung.
+ *  Đếm trước 10:30 sáng mà hôm đó chưa lấy lên thì tính cho ngày hôm qua.
+ */
+var CH_TAB = 'SQ_TuNuoc', H_CH = ['ID', 'Ngày', 'Giờ', 'Loại', 'Sâm', 'Trà tắc', 'Sả chanh', 'Thốt nốt', 'Người', 'Vai', 'Ghi chú', 'Tạo lúc'], CH_LY = 6;
+var CH_LOAI = [{ id: 'sam', ten: 'Sâm', re: /^sam 24 vi/ }, { id: 'tac', ten: 'Trà tắc', re: /^tra tac/ }, { id: 'sa', ten: 'Sả chanh', re: /^sa chanh/ }, { id: 'not', ten: 'Thốt nốt', re: /^nuoc thot not/ }];
+function chMoi_(f) { var o = {}; CH_LOAI.forEach(function (l, i) { o[l.id] = f ? f(l.id, i) : 0; }); return o; }
+function chR_(v) { return Math.round(v * 10) / 10; }
+function chDoc_() {
+  return kmDoc_(CH_TAB, H_CH).map(function (r, i) { return { row: i + 2, id: String(r[0]), ngay: chuanNgay_(r[1]), gio: String(r[2]), loai: String(r[3]), so: chMoi_(function (id, j) { return kmSo1_(r[4 + j]) || 0; }), ai: String(r[8]), ghi: String(r[10] || '') }; })
+    .filter(function (x) { return x.id; }).map(function (x) { x.bo = /^BỎ/.test(x.ghi); return x; }).sort(function (a, b) { return a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : a.row - b.row; });
+}
+function chTinh_(rows) {   // {bep, pv: số bây giờ · ngay: {ngày: …} · dau: ngày bắt đầu dùng · nua: bắt đầu giữa ngày}
+  var bep = chMoi_(), pv = chMoi_(), don = chMoi_(), ngay = {}, tu = '', dau = '', nua = false, chep = function (o) { return chMoi_(function (id) { return o[id]; }); }, moi = function (a, f) { CH_LOAI.forEach(function (l) { a[l.id] = chR_(f(l.id)); }); };
+  rows = rows.filter(function (x) { return !x.bo; });
+  rows.forEach(function (x, i) {
+    if (!dau) { dau = tu = x.ngay; nua = x.gio >= '10:30'; }
+    var n = ngay[x.ngay] || (ngay[x.ngay] = { dbep: chep(bep), dpv: chep(pv), nhap: chMoi_(), lay: chMoi_(), sua: chMoi_(), dem: false, dung: null, tu: x.ngay }), s = x.so;
+    if (x.loai === 'nhap') { moi(bep, function (l) { return bep[l] + s[l]; }); moi(n.nhap, function (l) { return n.nhap[l] + s[l]; }); }
+    else if (x.loai === 'lay') { moi(bep, function (l) { return bep[l] - s[l]; }); moi(pv, function (l) { return pv[l] + s[l]; }); moi(n.lay, function (l) { return n.lay[l] + s[l]; }); n.dem = false; }
+    else if (x.loai === 'dem') { moi(don, function (l) { return don[l] + pv[l] - s[l]; }); pv = chep(s); n.dem = true; }
+    else if (x.loai === 'dau') { pv = chep(s); n.dpv = chep(s); }
+    else if (x.loai === 'bep') { if (x.ghi === 'lần đầu') n.dbep = chep(s); else moi(n.sua, function (l) { return n.sua[l] + s[l] - bep[l]; }); bep = chep(s); }
+    if (!rows[i + 1] || rows[i + 1].ngay !== x.ngay) { n.bep = chep(bep); n.pv = chep(pv); n.tu = tu; if (n.dem) { n.dung = don; don = chMoi_(); tu = congNgay_(x.ngay, 1); } }
+  });
+  return { bep: bep, pv: pv, ngay: ngay, dau: dau, nua: nua, tu: tu };
+}
+function chDemNgay_(rows, t) {
+  var hn = homNay_(); if (kmGio_() >= '10:30' || !t.dau || t.dau >= hn || rows.some(function (x) { return !x.bo && x.ngay === hn && (x.loai === 'lay' || x.loai === 'dem'); })) return hn; return congNgay_(hn, -1);
+}
+function chBan_(tu, den) {   // ly bán trên Sapo; chưa có báo cáo của ngày `den` thì trả null
+  if (tu < congNgay_(den, -14)) tu = congNgay_(den, -14);
+  var co = {}, ban = chMoi_(); sqSapoIdx_().forEach(function (x) { if (x.loai === 'mon' && x.ngay >= tu && x.ngay <= den) co[x.ngay] = x; }); if (!co[den]) return null;
+  Object.keys(co).forEach(function (d) { ((sqJ_(String(sqTabSapo_().getRange(co[d].row, 3).getValue() || ''), {}) || {}).mon || []).forEach(function (m) { var k = kmK_(m.ten); CH_LOAI.forEach(function (l) { if (l.re.test(k)) ban[l.id] = chR_(ban[l.id] + so_(m.sl)); }); }); });
+  return ban;
+}
+function chXem_(nv, p) {
+  var rows = chDoc_(), t = chTinh_(rows), hn = homNay_(), d = /^\d{4}-\d{2}-\d{2}$/.test(String(p.ngay || '')) && p.ngay < hn ? String(p.ngay) : hn, bc = null;
+  if (t.dau && d >= t.dau) {
+    var n = t.ngay[d]; if (!n) { var tr = Object.keys(t.ngay).filter(function (x) { return x < d; }).sort().pop(), c = t.ngay[tr]; n = { dbep: c.bep, dpv: c.pv, nhap: chMoi_(), lay: chMoi_(), sua: chMoi_(), bep: c.bep, pv: c.pv, dem: false, dung: null, tu: d }; }
+    bc = { d: d, dbep: n.dbep, dpv: n.dpv, nhap: n.nhap, lay: n.lay, sua: n.sua, bep: n.bep, pv: n.pv, dem: n.dem, dung: n.dung, tu: n.dem ? n.tu : d, ban: chBan_(n.dem ? n.tu : d, d), nua: t.nua && n.tu === t.dau,
+      so: rows.filter(function (x) { return x.ngay === d; }).map(function (x) { return { id: x.id, g: x.gio, k: x.loai, so: x.so, ai: x.ai, bo: x.bo ? x.ghi : '', sua: !x.bo && chBoDuoc_(nv, x) ? 1 : 0 }; }) };
+  }
+  return { ten: nv.ten, vai: cgVai_(nv), homNay: hn, ly: CH_LY, loai: CH_LOAI.map(function (l) { return { id: l.id, ten: l.ten }; }), co: !!t.dau, dau: t.dau, bep: t.bep, pv: t.pv, demNgay: chDemNgay_(rows, t), bc: bc };
+}
+function chBoDuoc_(nv, x) {
+  var v = cgVai_(nv), hn = homNay_(); if (v === 'bep' || x.loai === 'dau' || x.ghi === 'lần đầu' || (x.loai === 'bep' && v !== 'ql')) return false;
+  return v === 'ql' ? x.ngay >= congNgay_(hn, -30) : x.ngay === hn || (x.loai === 'dem' && x.ngay === congNgay_(hn, -1));
+}
+function chSo_(o, loai) {
+  var du = loai === 'dem' || loai === 'bep', tong = 0, r = chMoi_(function (id) { var s = kmSo1_((o || {})[id]), t = CH_LOAI.filter(function (l) { return l.id === id; })[0].ten;
+    if (s === '') { if (du) throw new Error('Chưa điền số ' + t + '.'); s = 0; } if (!(s >= 0 && s <= 200) || (!du && s % 1)) throw new Error('Số chai ' + t + ' không đúng.'); tong += s; return chR_(s); });
+  if (!du && !tong) throw new Error('Chưa điền số chai.'); return r;
+}
+function chThem_(ds) { var sh = kmTab_(CH_TAB, H_CH), luc = bayGio_(); sh.getRange(sh.getLastRow() + 1, 1, ds.length, H_CH.length).setValues(ds.map(function (x) { return [x.id, x.ngay, x.gio, x.loai].concat(CH_LOAI.map(function (l) { return String(x.so[l.id]); }), [x.ai, x.vai, x.ghi || '', luc]); })); }
+function chViec_(nv, p, loai) {
+  var id = sqKiemId_(p.id), v = cgVai_(nv); if (v === 'bep') throw new Error('Phần này để phục vụ bấm.');
+  khoa_(function () {
+    var rows = chDoc_(); if (rows.some(function (x) { return x.id === id; })) return;   // gửi lại do mạng: không ghi hai lần
+    var t = chTinh_(rows), x = { id: id, ngay: homNay_(), gio: kmGio_(), loai: loai, ai: nv.ten, vai: v };
+    if (loai === 'dau') {
+      if (t.dau) throw new Error('Đã có người đếm lần đầu rồi.'); if (id.length > 38) throw new Error('Mã phiếu không hợp lệ.'); var b = chSo_(p.bep, 'bep'), c = chSo_(p.pv, 'dem');
+      return chThem_([{ id: id, ngay: x.ngay, gio: x.gio, loai: 'bep', so: b, ai: x.ai, vai: v, ghi: 'lần đầu' }, { id: id + '-P', ngay: x.ngay, gio: x.gio, loai: 'dau', so: c, ai: x.ai, vai: v, ghi: 'lần đầu' }]);
+    }
+    if (!t.dau) throw new Error('Đếm số chai đang có trong 2 tủ trước đã.'); if (loai === 'bep' && v !== 'ql') throw new Error('Chỉ quản lý sửa được số tủ bếp.');
+    x.so = chSo_(p.so, loai); if (loai === 'dem') x.ngay = chDemNgay_(rows, t);
+    if (loai === 'lay') CH_LOAI.forEach(function (l) { if (x.so[l.id] > t.bep[l.id]) throw new Error('Tủ bếp chỉ còn ' + String(t.bep[l.id]).replace('.', ',') + ' chai ' + l.ten + '. Nấu thêm thì bấm Nhập trước.'); });
+    chThem_([x]);
+  });
+}
+function chBo_(nv, p) {
+  khoa_(function () {
+    var rows = chDoc_(), x = rows.filter(function (y) { return y.id === String(p.id); })[0]; if (!x) throw new Error('Không thấy lần bấm này.'); if (x.bo) return; if (!chBoDuoc_(nv, x)) throw new Error('Lần này đã qua ngày, nhờ quản lý bỏ giúp.');
+    x.bo = true; var b = chTinh_(rows).bep; CH_LOAI.forEach(function (l) { if (b[l.id] < 0) throw new Error('Bỏ lần này thì tủ bếp bị thiếu ' + l.ten + '. Bỏ lần Lấy lên trước.'); });
+    kmTab_(CH_TAB, H_CH).getRange(x.row, 11).setValue('BỎ · ' + nv.ten + ' · ' + bayGio_());
+  });
+}
+[['', function () { }], ['_nhap', function (nv, p) { chViec_(nv, p, 'nhap'); }], ['_lay', function (nv, p) { chViec_(nv, p, 'lay'); }], ['_dem', function (nv, p) { chViec_(nv, p, 'dem'); }], ['_bep', function (nv, p) { chViec_(nv, p, 'bep'); }], ['_dau', function (nv, p) { chViec_(nv, p, 'dau'); }], ['_bo', chBo_]].forEach(function (a) {
+  KM_API['nv_chai' + a[0]] = function (p) { var nv = sqNV_(p.pin); a[1](nv, p); return chXem_(nv, p); };
+  KM_API['chu_chai' + a[0]] = function (p) { sqChu_(p.pass); var nv = { ten: 'anh Đạt', vai: 'Chủ quán' }; a[1](nv, p); return chXem_(nv, p); };
+});
