@@ -14,6 +14,15 @@ function laAn(ip){ return /^(104\.28|146\.75|140\.248|172\.(22[4-9]|23\d))\./.te
 var CACH_AN = '<ol style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>Vào <b>Cài đặt</b> của iPhone → <b>Wi-Fi</b>.</li><li>Bấm chữ <b>ⓘ</b> cạnh tên wifi quán.</li><li>Tắt <b>Giới hạn theo dõi địa chỉ IP</b>.</li><li>Tắt hẳn app này rồi mở lại.</li></ol><div style="margin-top:8px">Máy có bật VPN hoặc app 1.1.1.1 thì tắt luôn. Chỉ cần làm một lần với wifi quán.</div>';
 // địa chỉ mạng đang dùng: không nhớ lại, vì vừa đổi 4G ↔ wifi là khác liền
 function layIP(){ return lay('https://api.ipify.org').catch(function(){ return lay('https://ipv4.icanhazip.com'); }).catch(function(){ return lay('https://checkip.amazonaws.com'); }).catch(function(){ return ''; }); }
+// vị trí điện thoại: chỉ hỏi lúc bấm. Chờ tối đa 12 giây lấy lần rõ nhất
+function layVT(){ return new Promise(function(ok, hu){
+  if (!navigator.geolocation) return hu(new Error('Máy này không có định vị.'));
+  var tot = null, id = null, xong = false, t = setTimeout(function(){ het(); }, 12000);
+  function het(e){ if (xong) return; xong = true; clearTimeout(t); if (id != null) navigator.geolocation.clearWatch(id); if (tot) ok(tot); else { var x = new Error(e && e.code === 1 ? 'Em chưa cho app xem vị trí.' : 'Chưa đọc được vị trí. Em bật Định vị của điện thoại rồi bấm lại.'); x.chan = !!(e && e.code === 1); hu(x); } }
+  id = navigator.geolocation.watchPosition(function(p){ var c = p.coords; if (!tot || c.accuracy < tot.acc) tot = { lat: c.latitude, lng: c.longitude, acc: Math.round(c.accuracy) }; if (tot.acc <= 40) het(); }, function(e){ if (e.code === 1) het(e); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+  if (xong) navigator.geolocation.clearWatch(id);
+}); }
+var CACH_VT = '<ul style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li><b>iPhone:</b> Cài đặt → Quyền riêng tư &amp; Bảo mật → Dịch vụ định vị → bật lên, chọn <b>Trang web Safari</b> → <b>Khi dùng ứng dụng</b>, bật <b>Vị trí chính xác</b>.</li><li><b>Android:</b> bật <b>Vị trí</b>, rồi Cài đặt → Ứng dụng → <b>Chrome</b> → Quyền → Vị trí → <b>Cho phép khi dùng</b>.</li><li>Tắt hẳn app này rồi mở lại, bấm chấm công, chọn <b>Cho phép</b>.</li></ul>';
 function goi(api, body){ body = Object.assign({ api: api }, body); return fetch(ls.get('gam_sq_exec') || EXEC0, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || 'Lỗi'); return j; }); }
 function gioVN(n){ return String(Math.round((n || 0) * 100) / 100).replace('.', ','); }
 function gioHien(g){ var m = /^(\d+):(\d\d)$/.exec(g || ''); if (!m) return g || ''; return +m[1] >= 24 ? ('0' + (+m[1] - 24)).slice(-2) + ':' + m[2] + ' (qua đêm)' : g; }
@@ -72,23 +81,27 @@ function canhNhac(moManCC){
 
 /* ---------- màn chấm công trong Sổ Quán ---------- */
 function Man(o){ // o: {api, toast, box}
-  var J = null, IP = '', lech = 0, dh = null, dang = false, loi = '', xemBC = false;
+  var J = null, IP = '', lech = 0, dh = null, dang = false, loi = '', xemBC = false, dvLoi = null, dangVT = false;
   var THU = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
   function dmy(s){ var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function bay(){ return new Date(Date.now() + lech + 7 * 3600e3).toISOString(); }
-  function nhan(j){ J = j; lech = j.ms - Date.now(); loi = ''; if (j.may.tt === 'ok') ls.set('gam_cc_dk', '1'); ve(); return j; }
+  function nhan(j){ J = j; if (j.wifi === 'ok') dvLoi = null; lech = j.ms - Date.now(); loi = ''; if (j.may.tt === 'ok') ls.set('gam_cc_dk', '1'); ve(); return j; }
   function tai(){ if (!mayId()) { loi = 'Trình duyệt này không lưu được dữ liệu (đang mở ẩn danh?). Em mở app Nhà Gặm từ màn hình chính nhé.'; ve(); return Promise.resolve(); }
     dang = true; ve(); return layIP().then(function(ip){ IP = ip; return o.api('nv_cc', { may: mayId(), ip: ip }, 30000); }).then(function(j){ dang = false; nhan(j); }).catch(function(e){ dang = false; loi = e.message; ve(); }); }
   function gui(api, body){ if (dang) return; dang = true; ve();
     return layIP().then(function(ip){ IP = ip; return o.api(api, Object.assign({ may: mayId(), ip: ip }, body), 45000); }).then(function(j){ dang = false; nhan(j); return j; }).catch(function(e){ dang = false; var m = e.message; o.toast(m, 6000); return tai().then(function(){ throw e; }); }); }
+  // mạng lạ: kèm vị trí điện thoại
+  function bamVT(m){ if (dang) return Promise.reject(new Error('')); dang = true; dangVT = true; dvLoi = null; ve();
+    return layVT().then(function(v){ dangVT = false; ve(); return layIP().then(function(ip){ IP = ip; return o.api('nv_cc_bam', { may: mayId(), ip: ip, muon: m, vt: v }, 45000); }); }).then(function(j){ dang = false; nhan(j); return j; }).catch(function(e){ dangVT = false; dang = false; dvLoi = e; o.toast(e.message, 6000); return tai().then(function(){ throw e; }); }); }
   function ve(){
     if (xemBC) return;
     var b = o.box, h = '';
     if (!J) { b.innerHTML = loi ? '<div class="note r">' + esc(loi) + '</div><button class="btn o" data-a="lai" style="margin-top:12px">Thử lại</button>' : '<p class="sub" style="padding:30px 0;text-align:center">Đang kiểm tra wifi và máy của em…</p>'; gan(); return; }
-    var j = J, khac = j.may.tt === 'khac', okMay = j.may.tt === 'ok', an = j.wifi === 'an', wifi = j.wifi === 'ok', ngay = bay().slice(0, 10);
+    var j = J, khac = j.may.tt === 'khac', okMay = j.may.tt === 'ok', an = j.wifi === 'an', wifi = j.wifi === 'ok', dv = !wifi && !!j.dv && okMay, ngay = bay().slice(0, 10);
     if (loi) h += '<div class="note r">' + esc(loi) + '</div>';
     if (khac) h += '<div class="note r"><b>Máy này đã đăng ký cho ' + esc(j.may.cua) + '</b></div>';
     else if (j.may.tt === 'cho') h += '<div class="note"><b>Đang chờ anh Đạt duyệt máy này</b></div>';
+    else if (dv) h += '<div class="note"><b>Chưa thấy wifi quán</b><br>Em đang ở quán thì cứ bấm chấm công, app xem vị trí điện thoại.</div>';
     else if (an) h += '<div class="note"><b>iPhone đang ẩn địa chỉ mạng</b><br>Em nối đúng wifi rồi app vẫn không nhận ra được.</div>';
     else if (j.wifi === 'chuacai') h += '<div class="note"><b>Quán chưa cài wifi chấm công.</b> Chờ anh Đạt cài xong là dùng được.</div>';
     else h += wifi ? '<div class="note g"><b>✓ Đang dùng wifi quán</b></div>' : '<div class="note r"><b>Chưa kết nối wifi quán</b></div>';
@@ -97,10 +110,15 @@ function Man(o){ // o: {api, toast, box}
     if (j.may.tt === 'chua') {
       h += '<button class="btn cc" data-a="dk"' + (dang ? ' disabled' : '') + '>Đăng ký máy này</button><div class="card">' + (j.may.coMay ? 'Em đã có một máy khác. Anh Đạt duyệt máy này thì máy cũ hết chấm công được.' : 'Đăng ký một lần, chờ anh Đạt duyệt là chấm công được. Mỗi máy chỉ chấm cho một người, em nhớ dùng điện thoại của mình.') + '</div>';
     } else if (j.may.tt !== 'cho') {
-      var ra = !!j.mo, coTruoc = j.hn.length && !ra, chu = khac ? 'Chấm công' : ra ? 'Chấm công ra' : j.muon === 'quenvao' ? 'Chấm công ra' : coTruoc ? 'Vào ca lại' : 'Chấm công vào', duoc = okMay && wifi;
+      var ra = !!j.mo, coTruoc = j.hn.length && !ra, chu = khac ? 'Chấm công' : ra ? 'Chấm công ra' : j.muon === 'quenvao' ? 'Chấm công ra' : coTruoc ? 'Vào ca lại' : 'Chấm công vào', duoc = okMay && (wifi || dv);
       if (okMay && j.muon === 'quenvao') h += '<div class="note">Hôm nay em chưa bấm vào ca. Bấm ra bây giờ thì app tính giờ vào = giờ vô ca + 30 phút. Muốn ghi đúng giờ thì bấm “Em quên bấm” bên dưới.</div>';
-      h += '<button class="btn cc' + (duoc ? (ra || j.muon === 'quenvao' ? ' ra' : '') : ' tat') + '" data-a="bam"' + (dang ? ' disabled' : '') + '>' + (dang ? 'Đang ghi…' : chu) + '</button>';
+      h += '<button class="btn cc' + (duoc ? (ra || j.muon === 'quenvao' ? ' ra' : '') : ' tat') + '" data-a="bam"' + (dang ? ' disabled' : '') + '>' + (dangVT ? 'Đang xem vị trí…' : dang ? 'Đang ghi…' : chu) + '</button>';
       if (khac) h += '<div class="card">Máy này không chấm công cho người khác được. Em dùng điện thoại đã đăng ký của em.</div>';
+      else if (dv) {
+        if (dvLoi) h += '<div class="card"><b>' + esc(dvLoi.message) + '</b>' + (dvLoi.chan ? CACH_VT : '') + (an ? '<div style="margin-top:10px"><b>Hoặc cho app nhận ra wifi quán</b>' + CACH_AN + '</div>' : '') + '</div>' + (j.coIp && !an ? '<button class="btn o" data-a="xin" style="margin-top:10px"' + (dang ? ' disabled' : '') + '>Em đang ở quán, gửi anh Đạt duyệt</button>' : '');
+        else h += '<div class="card">Điện thoại hỏi vị trí thì em bấm <b>Cho phép</b>. App chỉ xem lúc em bấm chấm công, và chỉ lưu em cách quán bao nhiêu mét.</div>';
+        h += '<button class="btn ph" data-a="lai" style="margin-top:8px"' + (dang ? ' disabled' : '') + '>Kiểm tra lại wifi</button>';
+      }
       else if (an) h += '<div class="card"><b>Cách mở, làm một lần</b>' + CACH_AN + '</div><button class="btn o" data-a="lai" style="margin-top:10px"' + (dang ? ' disabled' : '') + '>Kiểm tra lại</button>';
       else if (!wifi) h += '<div class="card">' + (j.wifi === 'chuacai' ? 'Em đang ở quán thì kết nối wifi quán rồi bấm nút dưới, anh Đạt duyệt từ xa là xong.' : 'Em bật wifi, chọn wifi của quán rồi bấm kiểm tra lại. Dùng 4G thì chưa chấm công được.') + '</div><button class="btn o" data-a="lai" style="margin-top:10px"' + (dang ? ' disabled' : '') + '>Kiểm tra lại</button>' + (okMay && j.coIp ? '<button class="btn ph" data-a="xin" style="margin-top:8px"' + (dang ? ' disabled' : '') + '>' + (j.wifi === 'chuacai' ? 'Em đang dùng wifi quán, gửi anh Đạt duyệt' : 'Em đang dùng wifi quán mà app không nhận') + '</button>' : '');
     } else h += '<button class="btn o" data-a="lai" style="margin-top:14px">Kiểm tra lại</button>';
@@ -141,13 +159,13 @@ function Man(o){ // o: {api, toast, box}
     if (a === 'lai') tai();
     else if (a === 'bc') baoCao();
     else if (a === 'dk') gui('nv_cc_may', { tenMay: tenMay() }).then(function(){ o.toast('Đã gửi, chờ anh Đạt duyệt'); }).catch(function(){});
-    else if (a === 'bam' || a === 'xin') { var m = J.muon; gui('nv_cc_bam', { muon: m, xin: a === 'xin' ? 1 : 0 }).then(function(j){ var c = j.hn[j.hn.length - 1] || {}; o.toast(a === 'xin' ? 'Đã ghi giờ, chờ anh Đạt duyệt' : m === 'vao' ? 'Đã vào ca lúc ' + c.vao + ' ✓' : 'Đã ra ca ✓ Em về cẩn thận nha', 4000); }).catch(function(){}); }
+    else if (a === 'bam' || a === 'xin') { var m = J.muon; (a === 'bam' && J.wifi !== 'ok' && J.dv && J.may.tt === 'ok' ? bamVT(m) : gui('nv_cc_bam', { muon: m, xin: a === 'xin' ? 1 : 0 })).then(function(j){ var c = j.hn[j.hn.length - 1] || {}; o.toast(a === 'xin' ? 'Đã ghi giờ, chờ anh Đạt duyệt' : m === 'vao' ? 'Đã vào ca lúc ' + c.vao + ' ✓' : 'Đã ra ca ✓ Em về cẩn thận nha', 4000); }).catch(function(){}); }
     else if (a === 'treo') form('ra', J.treo.id, 'Ngày ' + dmy(J.treo.ngay).slice(0, 5) + ' em ra lúc mấy giờ?', 'Em vào ca lúc ' + esc(J.treo.vao) + '.');
     else if (a === 'quen') J.mo ? form('ra', '', 'Em đã ra lúc mấy giờ?', 'Dùng khi em đi rồi mới nhớ là quên bấm ra.') : form('vao', '', 'Em vào ca lúc mấy giờ?', 'Dùng khi em đang làm mà quên bấm vào.');
   }; }); }
   setInterval(function(){ var g = document.getElementById('ccGio'); if (g && J) g.textContent = bay().slice(11, 16); }, 5000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && !dang && document.querySelector('#v-cc:not(.hide)')) tai(); });
-  return { mo: function(){ xemBC = false; J = null; loi = ''; ve(); tai(); } };
+  return { mo: function(){ xemBC = false; J = null; loi = ''; dvLoi = null; ve(); tai(); } };
 }
-window.GamCC = { layIP: layIP, laAn: laAn, CACH_AN: CACH_AN, mayId: mayId, maMoi: maMoi, nhip: nhip, canhNhac: canhNhac, Man: Man };
+window.GamCC = { layIP: layIP, layVT: layVT, laAn: laAn, CACH_AN: CACH_AN, mayId: mayId, maMoi: maMoi, nhip: nhip, canhNhac: canhNhac, Man: Man };
 })();
