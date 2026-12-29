@@ -128,5 +128,6 @@ body:has(#v-km:not(.hide)) #toast{background:#2A3701;color:#FFF8E8;bottom:calc(1
 .gm .g-ds td.lan button:has(i){flex-wrap:wrap}.gm .lan i{flex:0 0 100%;font:400 13px/1.4 var(--B);color:var(--muc2);padding-bottom:4px}
 .gm button.chon{width:100%;border:0;background:none;text-align:left;border-top:2px dashed var(--vien)}.gm button.chon strong{font:400 22px/1.25 var(--so);text-align:right;color:var(--xanh)}
 .gm .g-lys{display:flex;gap:8px;margin:0 0 12px}.gm .g-lys button{flex:1;min-height:44px;border:0;border-radius:99px;background:var(--the);color:var(--xanh);box-shadow:inset 0 0 0 2px var(--xanh);font:700 15px/1.2 var(--B)}.gm .g-lys .on{background:var(--vang);box-shadow:none}
-/* phiếu một lần nhập, lấy: thêm cột số thứ tự */
-.g-phieu .zd i{flex:none;width:24px;font-style:normal;font-weight:500;font-size:14px;color:var(--muc2)}.g-phieu .zd strong{width:110px;text-align:right}.g-phieu .zd span{width:76px}
+/* Nước: bảng quầy nước */
+.gm .g-ncb{background:#FBE6AE;color:var(--xanh);border-radius:16px;padding:11px 14px;margin-bottom:12px;font:500 15px/1.4 var(--B)}.gm .g-ncb.co{background:#E9EDD0}.gm .g-ncg{margin:12px 4px 14px;font:400 14px/1.45 var(--B);color:var(--muc2)}
+.kn.gm .nu td{height:50px}.kn.gm .nu th:first-child,.kn.gm .nu td:first-child{width:36%}.kn.gm .nu td:first-child{font:700 15px/1.25 var(--B)}.kn.gm .nu td small{font-size:12.5px;font-weight:500}.kn.gm .nu .ch{background:#FBE6AE;text-align:center;padding-right:4px}.kn.gm .nu .mo{color:#CDB97C}.kn.gm .nu .do{color:#C5281C}.kn.gm .nu .tg td{border-top:2px solid var(--xanh)}
