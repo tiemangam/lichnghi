@@ -465,7 +465,7 @@ var KM_API = {
   nv_km_xep: function (p) {   // thứ tự các ô ngoài màn kho, dùng chung cho cả bộ phận. ds rỗng = về thứ tự ban đầu
     var nv = sqNV_(p.pin), v = cgVai_(nv), bp = p.bp === 'pv' ? 'pv' : 'bep', che = p.che === 'nhap' ? 'nhap' : 'lay';
     if ((v === 'pv' || v === 'bep') && v !== bp) throw new Error('Phần này của bộ phận khác.');
-    var ds = (Array.isArray(p.ds) ? p.ds : []).map(String).filter(function (x) { return /^(ke|lk|nt):[A-Za-z0-9_-]{1,20}$/.test(x); }).slice(0, 40);
+    var ds = (Array.isArray(p.ds) ? p.ds : []).map(String).filter(function (x) { return /^(ke|lk|nt|nc):[A-Za-z0-9_-]{1,20}$/.test(x); }).slice(0, 40);
     return khoa_(function () { var c = kmProp_('KM_XEP', {}); if (ds.length) c[bp + ':' + che] = ds; else delete c[bp + ':' + che]; kmPropGhi_('KM_XEP', c); return { xep: c }; });
   },
   nv_km_lam: function (p) { return kmPhieuLuu_(sqNV_(p.pin), p, 'lam'); },
@@ -1020,3 +1020,31 @@ function kkCanDuyet_(nv, p) {
   KM_API['chu_kk' + a[0]] = function (p) { sqChu_(p.pass); var nv = { ten: 'anh Đạt', vai: 'Chủ quán', chucNang: [] }; a[1](nv, p); return kkXem_(nv); };
 });
 KM_API.nv_km_kiem_luu = function () { throw new Error('Kiểm kê đã có màn mới. Tắt app mở lại giúp nhé.'); };
+
+/* ======================= NƯỚC TRÊN QUẦY (29/12/2026) =======================
+ * Quầy nước ngọt để sẵn số quy định mỗi loại (quản lý sửa). Có báo cáo mặt hàng Sapo hôm nay thì phục vụ thấy bán bao nhiêu, quầy còn mấy, châm thêm mấy.
+ * Chỉ để coi, KHÔNG ghi sổ kho: nước đã tự trừ kho theo số bán.
+ */
+var NC_DS = [['sting', 14], ['pepsi', 14], ['7 up', 7], ['mirinda xa xi', 12], ['nuoc suoi', 24], ['sai gon special', 24], ['strongbow', 12], ['tiger bac', 0], ['tiger nau', 0]];
+function ncXem_() {
+  var hn = homNay_(), muc = kmProp_('KM_NUOC', {}), mon = null, kho = null, ban = {}, luc = '', it = {};
+  kmGoc_().items.forEach(function (x) { it[kmGoi_(x.k)] = x; });
+  sqSapoIdx_().forEach(function (x) { if (x.loai === 'mon' && x.ngay === hn) mon = x; });
+  if (mon) {
+    luc = mon.luc; var ds = (sqJ_(String(sqTabSapo_().getRange(mon.row, 3).getValue() || ''), {}) || {}).mon || [], b = kbTinh_(ds), co = {};
+    kbDs_().forEach(function (r) { co[kmGoi_(r.k)] = 1; });
+    Object.keys(b).forEach(function (k) { var y = kmGoi_(k); ban[y] = kmR_((ban[y] || 0) + b[k]); });
+    ds.forEach(function (x) { var y = kmGoi_(kmK_(x.ten)); if (!co[y]) ban[y] = kmR_((ban[y] || 0) + so_(x.sl)); });   // món chưa có trong bảng trừ kho thì đếm theo tên
+  } else {
+    sqKhoMeta_().forEach(function (x) { if (x.loai === 'kho' && x.ngay === hn) kho = x; });
+    if (kho) { luc = kho.luc; var L = kmLichSu_(); if (L) Object.keys(L.mon).forEach(function (k) { var o = L.mon[k].d[hn]; if (o && o.ban > 0) ban[kmGoi_(k)] = o.ban; }); }
+  }
+  return { ngay: hn, co: !!(mon || kho), gio: (/(\d{1,2}:\d{2})/.exec(luc) || ['', ''])[1], ai: luc.indexOf(' · ') > 0 ? luc.split(' · ').pop() : '',
+    ds: NC_DS.filter(function (a) { return it[a[0]]; }).map(function (a) { var x = it[a[0]]; return { k: a[0], t: String(x.t).replace(/\s*\(giá thường\)\s*$/i, ''), dv: String(x.dv || '').toLowerCase(), muc: muc[a[0]] == null ? a[1] : muc[a[0]], ban: ban[a[0]] || 0 }; }) };
+}
+KM_API.nv_nuoc = function (p) { sqNV_(p.pin); return ncXem_(); };
+KM_API.nv_nuoc_muc = function (p) {
+  if (cgVai_(sqNV_(p.pin)) !== 'ql') throw new Error('Số quy định chỉ quản lý sửa được.');
+  var m = p.muc || {}; khoa_(function () { var c = kmProp_('KM_NUOC', {}); NC_DS.forEach(function (a) { if (m[a[0]] == null) return; var v = Number(m[a[0]]); if (!(v >= 0 && v <= 999) || v % 1) throw new Error('Số quy định không đúng.'); c[a[0]] = v; }); kmPropGhi_('KM_NUOC', c); });
+  return ncXem_();
+};
