@@ -1151,3 +1151,81 @@ function chNau_(ten) {
 }
 KM_API.nv_chai_nau = function (p) { return chNau_(sqNV_(p.pin).ten); };
 KM_API.chu_chai_nau = function (p) { sqChu_(p.pass); return chNau_('anh Đạt'); };
+
+/* ======================= SỔ CÔNG THỨC (30/12/2026, anh Đạt duyệt mẫu) =======================
+ *  · Điều hành → 📖 Sổ công thức: gõ tên món ra định lượng, cách nấu, giá bán, giá vốn. Chỉ mật khẩu chủ mở được.
+ *  · Nguyên liệu tính tủ bếp vẫn nằm ở SQ_DinhLuong (sửa ở đây là sửa chung). Gia vị thêm, cách nấu, đồ nấu theo mẻ nằm ở SQ_CongThuc.
+ *  · Giá: giá mua gần nhất trên hóa đơn, phiếu đi chợ 60 ngày; hoặc giá anh gõ tay (SQ_CongThucGia).
+ *  · Công thức là BẢO MẬT: không có số nào trong mã nguồn. */
+var SOCT_TAB = 'SQ_CongThuc', H_SOCT = ['Khóa', 'Tên', 'Loại (mon, me, bo)', 'Nội dung (JSON)', 'Sửa lúc', 'Bản trước (JSON)'];
+var SOCT_GIA = 'SQ_CongThucGia', H_SOCT_GIA = ['Khóa', 'Nguyên liệu', 'Giá tay (đ)', 'Cho lượng', 'Đơn vị', '1 đơn vị mua = ? đơn vị nhỏ', 'Sửa lúc'];
+function ctDoc_() { var m = {}; kmDoc_(SOCT_TAB, H_SOCT).forEach(function (r, i) { if (r[0]) m[String(r[0])] = { row: i + 2, ten: String(r[1]), loai: String(r[2]), nd: String(r[3] || ''), luc: String(r[4] || '') }; }); return m; }
+function ctGiaDoc_() { var m = {}; kmDoc_(SOCT_GIA, H_SOCT_GIA).forEach(function (r, i) { if (r[0]) m[String(r[0])] = { row: i + 2, t: String(r[1]), gia: kmSo1_(r[2]), cho: kmSo1_(r[3]), dv: String(r[4] || ''), quy: kmSo1_(r[5]) }; }); return m; }
+function ctNvl_(kho) {
+  var mua = kmMua_(), gia = kmGia_(mua), them = kmMonThem_(), cd = sqKhoCD_(), tay = ctGiaDoc_(), m = {};
+  kho.forEach(function (x) {
+    var k = kmK_(x.t), s = cd[sqKhoK_(x.t)] || {}, h = them[k], g = h && h.gia > 0 ? { gia: h.gia, tu: 'giá anh nhập ở kho' } : gia[k] ? { gia: gia[k].gia, tu: gia[k].ngay + ' · ' + gia[k].moi } : {};
+    m[k] = { k: k, t: x.t, dv: x.dv, quy: s.quy > 0 ? s.quy : '', dvg: s.dvg || '', hao: s.hao > 0 ? s.hao : 0, gia: g.gia || '', tu: g.tu || '', kho: 1 };
+  });
+  mua.forEach(function (r) {   // đồ mua không vào kho (rau, đồ đi chợ…): lấy giá lần mua gần nhất theo tên trên hóa đơn
+    if (r.kho || !(r.gia > 0) || !kmK_(r.ten)) return;
+    var k = kmK_(r.ten), o = m[k]; if (o && o.kho) return;
+    var can = /^(kg|g|lit|l|ml)$/.test(kmDv_(r.dv)); if (o && ((o.can && !can) || (o.can === can && o.ngay > r.ngay))) return;
+    m[k] = { k: k, t: r.ten, dv: r.dv, quy: '', dvg: '', hao: 0, gia: Math.round(r.gia), tu: r.ngay + ' · ' + r.moi, ngay: r.ngay, can: can };
+  });
+  Object.keys(tay).forEach(function (k) {
+    var a = tay[k], o = m[k] || (m[k] = { k: k, t: a.t, dv: a.dv, quy: '', dvg: '', hao: 0, gia: '', tu: '' });
+    if (a.gia > 0 && a.cho > 0) o.tay = { gia: a.gia, cho: a.cho, dv: a.dv }; else if (a.quy > 0 && !(o.quy > 0)) { o.quy = a.quy; o.dvg = a.dv; }
+  });
+  return Object.keys(m).map(function (k) { delete m[k].ngay; delete m[k].can; return m[k]; });
+}
+// giá bán 1 phần: menu quán trước, không có thì giá bán nhiều nhất trong báo cáo Sapo 30 ngày
+function ctGiaBan_() {
+  var m = {}, d = {}, tu = congNgay_(homNay_(), -30);
+  sqSapoRows_().forEach(function (x) { if (x.loai !== 'mon' || x.ngay < tu) return; (x.d.mon || []).forEach(function (a) { var sl = so_(a.sl), g = sl > 0 ? Math.round(so_(a.tien) / sl / 1000) * 1000 : 0, k = khongDau_(a.ten); if (!(g > 0)) return; var o = d[k] = d[k] || {}; o[g] = (o[g] || 0) + sl; }); });
+  Object.keys(d).forEach(function (k) { m[k] = { gia: +Object.keys(d[k]).sort(function (a, b) { return d[k][b] - d[k][a]; })[0], tu: 'theo Sapo' }; });
+  dbMenu_(true).forEach(function (x) { x.bt.forEach(function (b) { if (!(b.gia > 0)) return; var g = { gia: b.gia, tu: 'theo menu' }; if (b.t) m[khongDau_(x.ten + ' (' + b.t + ')')] = g; if (!b.t || x.bt.length === 1) m[khongDau_(x.ten)] = g; }); });
+  return m;
+}
+function ctXem_() {
+  var c = kmCtDs_(), ct = ctDoc_(), gb = ctGiaBan_(), co = {}, ds = [];
+  var nd = function (k) { var x = ct[k]; return x && x.loai !== 'bo' ? sqJ_(x.nd, null) : null; };
+  c.mon.forEach(function (m) { var k = khongDau_(m.ten); co[k] = 1; if ((m.bo || m.san) && !nd(k)) return; ds.push({ k: k, ten: m.ten, loai: 'mon', sapo: 1, ban: m.ban, gia: gb[k] || null, dl: m.ds, ct: nd(k) }); });
+  Object.keys(ct).forEach(function (k) { var x = ct[k]; if (co[k] || x.loai === 'bo') return; ds.push({ k: k, ten: x.ten, loai: x.loai, ban: 0, gia: gb[k] || null, dl: [], ct: nd(k) }); });
+  return { ds: ds, nvl: ctNvl_(c.kho) };
+}
+function ctLuu_(p) {
+  var ten = chu_(p.ten, 80), k = khongDau_(ten), loai = p.loai === 'me' ? 'me' : 'mon'; if (!k) throw new Error('Thiếu tên món.');
+  var dong = function (d) { return { nvl: chu_(d.nvl, 80), sl: kmSo1_(d.sl), dv: chu_(d.dv, 12), me: d.me ? 1 : 0 }; }, arr = function (a, n) { return (Array.isArray(a) ? a : []).slice(0, n); };
+  var kiem = function (d) { if (!(d.sl > 0)) throw new Error('"' + d.nvl + '" chưa có số lượng.'); };
+  var ds = arr(p.ds, 60).map(dong).filter(function (d) { return d.nvl; }), dl = arr(p.dl, 60).map(dong), bo = {}; ds.forEach(kiem); dl.forEach(kiem);
+  arr(p.dlBo, 60).forEach(function (t) { bo[sqKhoK_(t)] = 1; });
+  var nd = { ds: ds, buoc: arr(p.buoc, 40).map(function (b) { return chu_(b, 500); }).filter(Boolean), meo: String(p.meo || '').split('\n').slice(0, 20).map(function (b) { return chu_(b, 300); }).filter(Boolean).join('\n'), phut: kmSo1_(p.phut), gia: kmSo1_(p.gia) };
+  if (loai === 'me') { nd.ra = kmSo1_(p.ra); nd.raDv = chu_(p.raDv, 12); }
+  var luc = bayGio_(), json = JSON.stringify(nd); if (json.length > 45000) throw new Error('Công thức dài quá, bớt chữ giúp nhé.');
+  return khoa_(function () {
+    var sh = kmTab_(SOCT_TAB, H_SOCT), cu = ctDoc_()[k];
+    if (p.moi && cu && cu.loai !== 'bo') throw new Error('Đã có công thức tên này rồi.');
+    sh.getRange(cu ? cu.row : sh.getLastRow() + 1, 1, 1, H_SOCT.length).setValues([[k, ten, loai, json, luc, cu ? cu.nd : '']]);
+    if (dl.length || Object.keys(bo).length) {   // định lượng dùng chung với tủ bếp: chỉ đổi đúng dòng anh sửa
+      var sua = {}; dl.forEach(function (d) { sua[sqKhoK_(d.nvl)] = d.sl; });
+      sqDLGhi_(sqDLRows_().filter(function (x) { return !(x.bat && khongDau_(x.mon) === k && bo[sqKhoK_(x.nvl)]); }).map(function (x) { var s = sua[sqKhoK_(x.nvl)]; if (x.bat && khongDau_(x.mon) === k && s) { x.sl = s; x.src = 'anh'; x.luc = luc; } return x; }));
+      sqBepCPXoa_(''); try { CacheService.getScriptCache().remove('km_goc'); } catch (e) { }
+    }
+    return { k: k, luc: luc };
+  });
+}
+function ctXoa_(p) { return khoa_(function () { var x = ctDoc_()[String(p.k)]; if (!x) throw new Error('Không thấy công thức này.'); kmTab_(SOCT_TAB, H_SOCT).getRange(x.row, 3).setValue('bo'); return {}; }); }   // chỉ ẩn, nội dung vẫn còn trong sheet
+function ctGiaLuu_(p) {
+  var t = chu_(p.t, 80), k = kmK_(t), gia = kmSo1_(p.gia), cho = kmSo1_(p.cho), quy = kmSo1_(p.quy), dv = chu_(p.dv, 12); if (!k) throw new Error('Thiếu tên nguyên liệu.');
+  if (!p.bo && !(quy > 0) && !(gia > 0 && cho > 0)) throw new Error('Điền đủ giá và số lượng.'); if (!p.bo && !dv) throw new Error('Thiếu đơn vị.');
+  return khoa_(function () {
+    var sh = kmTab_(SOCT_GIA, H_SOCT_GIA), cu = ctGiaDoc_()[k];
+    var r = p.bo ? ['', '', '', '', '', '', bayGio_()] : [k, t, gia > 0 ? String(gia) : '', cho > 0 ? String(cho) : '', dv, quy > 0 ? String(quy) : '', bayGio_()];
+    if (p.bo && !cu) return {}; sh.getRange(cu ? cu.row : sh.getLastRow() + 1, 1, 1, r.length).setValues([r]); return {};
+  });
+}
+KM_API.chu_ct_xem = function (p) { sqChu_(p.pass); return ctXem_(); };
+KM_API.chu_ct_luu = function (p) { sqChu_(p.pass); return ctLuu_(p); };
+KM_API.chu_ct_xoa = function (p) { sqChu_(p.pass); return ctXoa_(p); };
+KM_API.chu_ct_gia = function (p) { sqChu_(p.pass); return ctGiaLuu_(p); };
