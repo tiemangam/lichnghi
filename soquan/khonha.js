@@ -391,7 +391,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
   function tabG(){ var c0 = box.querySelector('#gHoi'); if (c0) c0.textContent = 'Hôm nay bạn '+(cheG() === 'lay' ? 'lấy' : 'nhập')+' gì?'; [].forEach.call(box.querySelectorAll('.g-tab [data-che]'), function(b){ var c = b.getAttribute('data-che'); b.className = c === cheG() ? 'on' : ''; }); }
   function veG(){
     var T = { so:'Lịch sử', cuoi:'Cuối ngày', dat:'Đặt hàng', kiem:'Kiểm kê' }, day = '<div class="g-day" id="gDay"></div>', a = V.man.split(':'), g, h, ds, el;
-    if (V.tab !== 'kho') { box.innerHTML = dauG(T[V.tab], thuG()+', '+dm(hn()))+'<div class="g-b" id="knB"></div>'+day; dayG(navG()); on('[data-t]', function(b){ chon(b.getAttribute('data-t')); }); on('#gLui', function(){ chon('kho'); }); ({ cuoi:veKe, dat:veDat, kiem:veKiem, so:veSo })[V.tab](); return; }
+    if (V.tab !== 'kho') { box.innerHTML = dauG(T[V.tab], thuG()+', '+dm(hn()))+'<div class="g-b" id="knB"></div>'+day; dayG(navG()); on('[data-t]', function(b){ chon(b.getAttribute('data-t')); }); on('#gLui', lui); ({ cuoi:veKe, dat:veDat, kiem:veKiem, so:veSo })[V.tab](); return; }
     if (!D.nt) { box.innerHTML = '<div class="kn-ld">Đang tải số kho…</div>'; return; }
     var khungG = function(t, p, b, d){ box.innerHTML = dauG(t, p)+'<div class="g-b" id="knB">'+b+'</div>'+day; dayG(d); };
     if (V.man === 'cg' && CG) { var v = vaiG(); khungG('Tủ chân gà', v === 'bep' ? 'Đếm sai thì qua Tem dán, bấm vào tem để sửa' : v === 'pv' ? 'Bấm một loại để lấy lên' : 'Bấm một loại để nhập, lấy', '<div id="hCg"></div>', ''); CG.mo(box.querySelector('#hCg'), V.cgVao ? '' : 'tu'); V.cgVao = 1; }
@@ -412,7 +412,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
     on('#gLui', lui); on('.g-nav [data-t]', function(b){ chon(b.getAttribute('data-t')); }); ganK(); nutLG();
   }
   // nút quay lại trong màn, và nút quay lại của điện thoại: còn lớp nào đóng lớp đó, hết lớp thì trả về false
-  function lui(){ var d = document.querySelector('.kn-dim'); if (d) { d.remove(); return true; } if (CG && CG.dangMo()) { CG.dong(); return true; } if (!box || !box.isConnected) return false; if (V.tab !== 'kho') { chon('kho'); return true; } if (V.man === 'xep') { luuXep(); return true; } if (V.man === 'ch' && CH && CH.lui()) return true; if (V.man === 'ncs') { vao('nc:quay'); return true; } if (V.man || V.q) { V.man = ''; V.q = ''; V.lkDau = ''; V.cgVao = 0; ve(); window.scrollTo(0,0); napCg(); return true; } return false; }
+  function lui(){ var d = document.querySelector('.kn-dim'); if (d) { d.remove(); return true; } if (CG && CG.dangMo()) { CG.dong(); return true; } if (!box || !box.isConnected) return false; if (V.tab === 'kiem' && KK && KK.lui()) return true; if (V.tab !== 'kho') { chon('kho'); return true; } if (V.man === 'xep') { luuXep(); return true; } if (V.man === 'ch' && CH && CH.lui()) return true; if (V.man === 'ncs') { vao('nc:quay'); return true; } if (V.man || V.q) { V.man = ''; V.q = ''; V.lkDau = ''; V.cgVao = 0; ve(); window.scrollTo(0,0); napCg(); return true; } return false; }
   function vao(m){ if (m === 'ch' && CH) CH.vao(); V.man = m; V.q = ''; ve(); window.scrollTo(0,0); if (m === 'nc:quay') taiNc(); if (m === 'ch') napCh(); }
   function ganK(){
     on('[data-man]', function(b){ vao(b.getAttribute('data-man')); }); on('#hThem', function(){ V.them.hn = 1; kqTim(); }); on('#hLk', function(){ V.them.lk = 1; veKho(); });
