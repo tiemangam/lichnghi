@@ -36,7 +36,8 @@ window.SoCongThuc = function(o){   // o = { api, toast }
   window.addEventListener('beforeunload', function(e){ if (ban()) { e.preventDefault(); e.returnValue = ''; } });
 
   function nhan(j){ D = j; M = {}; C = {}; j.nvl.forEach(function(x){ M[kd(x.t)] = x; }); j.ds.forEach(function(x){ C[x.k] = x; }); }
-  function tai(im){ return o.api('chu_ct_xem').then(function(j){ nhan(j); if (im) return; if (cur && C[cur]) nap(cur); veHet(); }).catch(function(e){ if (!D) box.innerHTML = '<div class="empty">Chưa tải được: ' + esc(e.message) + '</div>'; else o.toast('Chưa cập nhật được: ' + e.message); }); }
+  function tai(im){ return o.api('chu_ct_xem').then(function(j){ if (!im && D && E && (ban() || U.length || bc || vua)) return;   /* đang sửa dở thì không vẽ lại, kẻo mất bản nháp */
+    nhan(j); if (im) return; if (cur && C[cur]) nap(cur); veHet(); }).catch(function(e){ if (!D) box.innerHTML = '<div class="empty">Chưa tải được: ' + esc(e.message) + '</div>'; else o.toast('Chưa cập nhật được: ' + e.message); }); }
   function mo(el){ box = el; box.className = 'sct'; if (!box._sct) { box._sct = 1; box.addEventListener('input', function(e){ var t = e.target; oDang = t.id || 'sl' + t.getAttribute('data-sl'); }, true); box.addEventListener('click', function(){ oDang = ''; }, true); box.addEventListener('focusout', function(){ oDang = o0 = ''; }, true); } if (D) { veHet(); if (!ban()) tai(); } else { box.innerHTML = '<div class="loading">Đang mở sổ công thức…</div>'; tai(); } }
 
   /* ---- giá 1 đơn vị nhỏ của nguyên liệu: { dv, g, tu, hien, hdv } hoặc { loi } ---- */
