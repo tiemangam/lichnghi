@@ -928,6 +928,7 @@ function kkMon_(nv, b) {   // [{id, n: nhóm, t, dv, may, sai: lệch dưới m�
   var p1 = function (kg, l) { return Math.round(kg * hs[l] * 10) / 10; };
   if (b === 'bep') CG_LOAI.forEach(function (l) { var lo = tu[l.id].lo, ng = Object.keys(lo); if (ng.indexOf(hn) < 0) ng.push(hn); ng.sort().forEach(function (d) { ds.push({ id: 'cg:' + l.id + ':' + d, n: 'Chân gà', t: l.ten + ', tủ bếp, túi ' + qlNgay_(d), dv: 'phần', may: p1(lo[d] || 0, l.id), sai: 0.05 }); }); });
   else if (cgVai_(nv) === 'ql') CG_LOAI.forEach(function (l) { ds.push({ id: 'cg:' + l.id + ':pv', n: 'Chân gà', t: l.ten + ', tủ phục vụ', dv: 'phần', may: p1(tu[l.id].pv, l.id), sai: 0.05, dau: tu[l.id].can ? 0 : 1 }); });
+  if (b === 'pv') { var ch = chTinh_(chDoc_()); if (ch.dau) ['pv', 'bep'].forEach(function (n) { CH_LOAI.forEach(function (l) { var m = { id: 'ch:' + n + ':' + l.id, n: 'Nước chai', t: l.ten + ', tủ ' + (n === 'pv' ? 'phục vụ' : 'bếp'), dv: 'chai', may: ch[n][l.id], sai: 0.05 }; if (n === 'pv') { m.tu = 1; m.du = 'ch'; } ds.push(m); }); }); }   // tủ phục vụ: phần thiếu là đã dùng, khỏi lý do, phải đếm đủ 4 loại
   g.nhomDs.forEach(function (x, i) { tenN[x.id] = x.ten; thu[x.id] = i; });
   return ds.concat(g.items.filter(function (x) { return !cgK_(x.k) && ben[x.k] === b; }).sort(function (x, y) { return (thu[x.nhom] || 0) - (thu[y.nhom] || 0) || (x.t < y.t ? -1 : 1); }).map(function (x) { return { id: 'kho:' + x.k, n: tenN[x.nhom] || 'Khác', t: x.t, dv: x.dv, may: ton[x.k].ton, sai: 0.005 }; }));
 }
@@ -950,10 +951,13 @@ function kkLuu_(nv, p) {
       var m = by[String(d.id)], v = kmSo1_(d.dem); if (!m) throw new Error('Có món không còn trong danh sách, tải lại giúp nhé.'); if (co[m.id]) throw new Error(m.t + ' bị ghi hai lần.'); co[m.id] = 1;
       if (v === '' || v < 0 || v > 100000) throw new Error(m.t + ': số đếm chưa đúng.'); v = kmR_(v);
       var lech = kmR_(v - m.may), khop = Math.abs(lech) < m.sai, ly = (b === 'dc' ? KK_LY.dc : KK_LY.kho).indexOf(d.ly) >= 0 ? d.ly : '';
+      if (!khop && !ly && m.tu) ly = lech < 0 ? 'Đã dùng' : 'Dư so với app';
       if (!khop && !ly && !m.dau) throw new Error(m.t + ': kho đang ghi ' + String(m.may).replace('.', ',') + ', chọn giúp lý do lệch.');
       return { id: m.id, t: m.t, dv: m.dv, dem: v, app: m.may, ly: khop ? '' : ly, dau: m.dau ? 1 : 0, lech: khop ? 0 : lech };
     });
     if (!ds.length) throw new Error('Chưa đếm món nào.');
+    var chai = {}; ds.forEach(function (d) { var a = d.id.split(':'); if (a[0] !== 'ch') return; if (d.dem > 200) throw new Error(d.t + ': số đếm chưa đúng.'); d.dem = chR_(d.dem); (chai[a[1]] = chai[a[1]] || {})[a[2]] = d.dem; });
+    if (chai.pv && Object.keys(chai.pv).length < CH_LOAI.length) throw new Error('Nước chai ở tủ phục vụ phải đếm đủ ' + CH_LOAI.length + ' loại.');
     var nut = function (k) { return ds.filter(function (d) { return d.id.indexOf(k + ':') === 0; }); }, kho = nut('kho'), cg = {}, dc = nut('dc').filter(function (d) { return d.lech; });
     if (kho.length) { var sh = kmTab_(KM_SO, H_KM_SO); sh.getRange(sh.getLastRow() + 1, 1, kho.length, H_KM_SO.length).setValues(kho.map(function (d) { return ['K-' + id, hn, gio, 'kiem', '', d.t, String(d.dem), d.dv, nv.ten, id, 'app ' + String(d.app).replace('.', ',') + (d.ly ? ' · ' + d.ly : ''), luc, '']; })); kkSach_(); }
     nut('cg').forEach(function (d) { var a = d.id.split(':'); (cg[a[1]] = cg[a[1]] || []).push({ n: a[2], d: d }); });
@@ -963,6 +967,7 @@ function kkLuu_(nv, p) {
       x.kg = cgR_(lech); x.ct.ly = cg[l].map(function (c) { return c.d.ly; }).filter(Boolean).join(', '); cgThem_(x);
       if (pv !== null) cgKho_(x.id, hn, 'kiem', l, cgR_(pv + nay.bep), nv.ten, 'cân tủ chân gà'); else if (x.kg) cgKho_(x.id, hn, x.kg > 0 ? 'lam' : 'xuat', l, Math.abs(x.kg), nv.ten, 'cân tủ chân gà');
     });
+    ['bep', 'pv'].forEach(function (n) { if (chai[n]) { var rc = chDoc_(), tc = chTinh_(rc); chThem_([{ id: id + '-CH' + n, ngay: n === 'pv' ? chDemNgay_(rc, tc) : hn, gio: gio, loai: n === 'pv' ? 'dem' : 'bep', so: chMoi_(function (l) { return l in chai[n] ? chai[n][l] : tc[n][l]; }), ai: nv.ten, vai: cgVai_(nv), ghi: 'kiểm kê' }]); } });
     if (dc.length) { var nk = sqDcNKTab_(); nk.getRange(nk.getLastRow() + 1, 1, dc.length, H_SQ_DCNK.length).setValues(dc.map(function (d, i) { return [id + '-' + (i + 1), hn, d.id.slice(3), d.t, 'kiem', d.lech, '', nv.ten, d.ly, '', nv.ten, luc, '', '']; })); try { sqDcDongBo_(); } catch (e) { } }
     var n = ds.filter(function (d) { return d.lech; }).length;
     kkGhiLs_(id, hn, gio, nv.ten, ds.map(function (d) { return { id: d.id, t: d.t, dv: d.dv, dem: d.dem, app: d.app, ly: d.ly, dau: d.dau }; }), 'KK|' + b + (b !== 'dc' && gio >= '10:30' && g.ngay && g.ngay < hn ? '|cb' : '')); kkSach_();
