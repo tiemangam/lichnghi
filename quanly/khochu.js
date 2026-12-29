@@ -22,9 +22,11 @@ window.KhoChu = function(o){  // o = { api, toast }
   function tai(k, api, body, ve){ if (S[k]) ve(); else box.innerHTML = '<div class="kn-ld">Đang tải…</div>'; var t = tab; o.api(api, body||{}).then(function(j){ S[k] = j; if (tab === t && !dangGo()) ve(); }).catch(function(e){ if (tab === t && !S[k]) box.innerHTML = '<div class="kn-nt r">Chưa tải được: '+esc(e.message)+'</div>'; else o.toast('Chưa cập nhật được: '+e.message); }); }
   function dangGo(){ var a = document.activeElement; return a && box.contains(a) && /INPUT|SELECT/.test(a.tagName); }
   function timLai(id, ve){ var i = box.querySelector(id); i.oninput = function(){ S.q = i.value; ve(); var n = box.querySelector(id); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }; }
-  function mo(el, t){ box = el; tab = t; S.q = ''; box.className = 'kn kc2'; ({ soat:soat, so:sokho, kiem:kiem, ct:congthuc, ghep:ghep, ke:ke, ls:lichsu, cg:tuCg }[t])(); }
+  function mo(el, t){ box = el; tab = t; S.q = ''; box.className = 'kn kc2'; ({ soat:soat, so:sokho, kiem:kiem, ct:congthuc, ghep:ghep, ke:ke, ls:lichsu, cg:tuCg, ch:tuChai }[t])(); }
 
   function tuCg(){ if (!window.TuCG) { box.innerHTML = '<div class="kn-nt r">Chưa tải được phần này, bấm tải lại trang.</div>'; return; } box.innerHTML = '<div></div>'; S.cg = S.cg || TuCG.tao({ api:o.api, toast:o.toast, chu:1 }); S.cg.mo(box.firstChild); }
+
+  function tuChai(){ if (!window.TuChai) { box.innerHTML = '<div class="kn-nt r">Chưa tải được phần này, bấm tải lại trang.</div>'; return; } box.innerHTML = '<div></div>'; S.ch = S.ch || TuChai.tao({ api:o.api, toast:o.toast, chu:1 }); S.ch.mo(box.firstChild, 'bc'); }
 
   /* ---- Soát đơn đặt ---- */
   function soat(){ tai('soat', 'chu_km_soat', {}, veSoat); }
