@@ -50,13 +50,13 @@ window.SoCongThuc = function(o){   // o = { api, toast }
     var c = C[k], t = k === cur && E ? E : c && c.ct; if (!t) return { loi:'chưa ghi 1 mẻ ra bao nhiêu' };
     if ((day || []).indexOf(k) >= 0) return { loi:'công thức gọi vòng chính nó' };
     var ds = k === cur && E ? E.ds : dsCua(c), v = von(ds, (day || []).concat(k)), a = qd(t.raDv), ra = t.ra, tam = !(ra > 0);
-    if (tam) { ra = ds.reduce(function(s, d){ var u = ndv(d.dv); return s + (NHO[u] ? d.sl * NHO[u][1] : UOC[u] ? d.sl * UOC[u] : 0); }, 0); a = ['g', 1]; if (!(ra > 0)) return { loi:'chưa ghi 1 mẻ ra bao nhiêu' }; }   // chưa cân mẻ: tạm lấy tổng lượng nguyên liệu if (v.thieu) return { loi:'công thức này còn thiếu giá', dv:a[0] };
-    return { dv:a[0], g:v.t / (ra * a[1]), tu:tam ? 'tạm tính, chưa cân mẻ' : 'tính từ công thức nấu sẵn', tam:tam ? ra : 0 };
+    if (tam) { ra = ds.reduce(function(s, d){ var u = ndv(d.dv); return s + (NHO[u] ? d.sl * NHO[u][1] : UOC[u] ? d.sl * UOC[u] : 0); }, 0); a = ['g', 1]; if (!(ra > 0)) return { loi:'chưa ghi 1 mẻ ra bao nhiêu' }; }   // chưa cân mẻ: tạm lấy tổng lượng nguyên liệu
+    return { dv:a[0], g:v.t / (ra * a[1]), tu:v.thieu ? 'chưa đủ, mẻ này còn thiếu giá ' + v.thieu + ' thứ' : tam ? 'tạm tính, chưa cân mẻ' : 'tính từ công thức nấu sẵn', tam:tam ? ra : 0, thieu:v.thieu };
   }
   function gia(d, day){ if (ndv(d.dv) === 'd') return { dv:'d', g:1, tu:'số tiền ước', tien:1 }; if (!d.me && laNuoc(d.nvl)) return { dv:'ml', g:0, tu:'không tính tiền' }; if (d.me) return giaMe(kd(d.nvl), day); var x = M[kd(d.nvl)]; return x ? giaNvl(x) : { loi:'chưa có giá' }; }
   function doi(sl, dv, g){ var a = qd(dv); if (a[0] === g.dv) return sl * a[1]; if (g.mua && ndv(dv) === g.mua[0]) return sl * g.mua[1]; if (/^(g|ml)$/.test(g.dv)) { if (/^(g|ml)$/.test(a[0])) return sl * a[1]; if (UOC[a[0]]) return sl * UOC[a[0]]; } return null; }   // g và ml tính ngang nhau
   function tienD(d, day){ var g = gia(d, day), s; if (g.loi) return { loi:g.loi }; s = doi(d.sl, d.dv, g); return s == null ? { loi:'giá đang tính theo ' + hdv(g.dv) } : { t:s * g.g, g:g }; }
-  function von(ds, day){ var r = { t:0, thieu:0 }; ds.forEach(function(d){ var x = tienD(d, day); if (x.loi) r.thieu++; else r.t += x.t; }); return r; }
+  function von(ds, day){ var r = { t:0, thieu:0 }; ds.forEach(function(d){ var x = tienD(d, day); if (x.loi) r.thieu++; else { r.t += x.t; if (x.g.thieu) r.thieu++; } }); return r; }
   function dsCua(c){ return c.dl.map(function(d){ return { nvl:d.nvl, sl:d.sl, dv:d.dv, dl:1 }; }).concat(((c.ct || {}).ds || []).map(function(d){ var y = { nvl:d.nvl, sl:d.sl, dv:d.dv }; if (d.me) y.me = 1; return y; })); }
 
   function nap(k){ var c = C[k], t = c.ct || {}; cur = k; E = { ds:dsCua(c), buoc:(t.buoc || []).slice(), meo:t.meo || '', phut:t.phut || '', gia:t.gia || '', ra:t.ra || '', raDv:t.raDv || (c.loai === 'me' ? 'g' : '') }; goc = JSON.stringify(E); sb = sg = false; pan = null; go = ''; }
@@ -111,7 +111,7 @@ window.SoCongThuc = function(o){   // o = { api, toast }
   function veKpi(){
     var c = C[cur], v = von(E.ds, c.loai === 'me' ? [cur] : []), nut = '', b = E.gia > 0 ? E.gia : c.gia ? c.gia.gia : 0, tu = E.gia > 0 ? 'giá anh nhập' : c.gia ? c.gia.tu : 'chưa có giá', thieu = v.thieu ? 'chưa đủ, thiếu giá ' + v.thieu + ' thứ' : '';
     function o1(l, s, x, cl){ return '<div class="kpi ' + (cl || '') + '"><small>' + l + '</small><b>' + s + '</b><span>' + (x || '') + '</span></div>'; }
-    if (c.loai === 'me') { var g = giaMe(cur); $('#sctK').innerHTML = o1('Tiền nguyên liệu 1 mẻ', tien(v.t), thieu) + o1('1 mẻ nấu ra', E.ra > 0 ? so(E.ra) + ' ' + esc(hdv(E.raDv)) : g.tam ? '≈ ' + so(g.tam) + ' g' : '–', E.ra > 0 ? '' : 'tạm cộng nguyên liệu, cân rồi điền ở dưới') + o1('Giá vốn', g.loi ? '–' : tien(g.g * (/^(g|ml)$/.test(g.dv) ? 100 : 1)), g.loi ? esc(g.loi) : 'cho ' + (/^(g|ml)$/.test(g.dv) ? '100 ' : '1 ') + esc(hdv(g.dv))); }
+    if (c.loai === 'me') { var g = giaMe(cur); $('#sctK').innerHTML = o1('Tiền nguyên liệu 1 mẻ', tien(v.t), thieu) + o1('1 mẻ nấu ra', E.ra > 0 ? so(E.ra) + ' ' + esc(hdv(E.raDv)) : g.tam ? '≈ ' + so(g.tam) + ' g' : '–', E.ra > 0 ? '' : 'tạm cộng nguyên liệu, cân rồi điền ở dưới') + o1('Giá vốn', g.loi || g.thieu ? '–' : tien(g.g * (/^(g|ml)$/.test(g.dv) ? 100 : 1)), g.loi ? esc(g.loi) : g.thieu ? 'điền đủ giá mới tính được' : 'cho ' + (/^(g|ml)$/.test(g.dv) ? '100 ' : '1 ') + esc(hdv(g.dv))); }
     else { var du = !v.thieu && E.ds.length && b; $('#sctK').innerHTML = o1('Giá bán 1 phần', b ? tien(b) : '–', esc(tu) + ' · <button class="sct-l" id="sctGb" style="padding:0">sửa</button>') + o1('Giá vốn 1 phần', E.ds.length ? tien(v.t) : '–', thieu) + o1('Còn lại 1 phần', du ? tien(b - v.t) : '–', 'mới trừ tiền nguyên liệu', du ? b > v.t ? 'g' : 'r' : '') + o1('Giá vốn chiếm', du ? so(Math.round(v.t / b * 1000) / 10) + '%' : '–', 'so với giá bán'); }
     if ($('#sctGb')) $('#sctGb').onclick = function(){ sg = !sg; veCt(); };
     E.ds.forEach(function(d, i){ var r = tienD(d, []), el = $('#sctT' + i); if (el) el.innerHTML = r.loi ? '<span class="sct-x">–</span>' : tien(r.t * n); }); if ($('#sctTg')) $('#sctTg').textContent = tien(v.t * n);
