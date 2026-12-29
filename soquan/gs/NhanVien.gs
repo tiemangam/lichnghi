@@ -3,7 +3,7 @@
  * Mỗi nhân viên: tên, mã PIN 4 số (không trùng), vai trò, các chức năng được dùng trong Sổ Quán, nghỉ làm.
  * Mật khẩu của anh Đạt: tạo lần đầu bằng mã quản lý (QL_KEY), sau đó đổi trong app.
  */
-var SQ_CHUC_NANG = { hd: 'Chụp hóa đơn', dicho: 'Đi chợ', td: 'Hóa đơn quen', tn: 'Thu ngân cuối ca', sapo: 'Gửi số Sapo', huy: 'Hủy hàng', kho: 'Xem kho (cần đặt, tủ bếp, kiểm tủ)', kiemke: 'Kiểm kê kho (đếm, chờ anh duyệt)', kiemchi: 'Kiểm chi phí ngày (dò hóa đơn, đi chợ, chi tại quầy)', dodung: 'Xuất đồ dùng (cấp / thu áo, tạp dề…)' };
+var SQ_CHUC_NANG = { hd: 'Chụp hóa đơn', dicho: 'Đi chợ', td: 'Hóa đơn quen', tn: 'Thu ngân cuối ca', sapo: 'Gửi số Sapo', huy: 'Hủy hàng', kho: 'Xem kho (cần đặt, tủ bếp, kiểm tủ)', kiemke: 'Kiểm kê bếp', kiempv: 'Kiểm kê phục vụ', kiemdc: 'Kiểm kê dụng cụ', kiemchi: 'Kiểm chi phí ngày (dò hóa đơn, đi chợ, chi tại quầy)', dodung: 'Xuất đồ dùng (cấp / thu áo, tạp dề…)' };
 var SQ_VAI_MAC_DINH = {
   'ke toan': ['hd', 'dicho', 'td', 'huy', 'kiemchi'], 'di cho': ['dicho', 'hd', 'td', 'huy'], 'thu ngan': ['tn', 'sapo', 'hd', 'td', 'huy'],
   'quan ly': ['tn', 'sapo', 'kho', 'hd', 'dicho', 'td', 'huy', 'dodung'], 'bep': ['huy', 'hd', 'td', 'dicho'], 'phuc vu': ['huy']
@@ -164,9 +164,9 @@ function sqDcMon_() {
 function sqDcNK_() {
   var sh = sqDcNKTab_(), n = sh.getLastRow(); if (n < 2) return [];
   return sh.getRange(2, 1, n - 1, H_SQ_DCNK.length).getValues().map(function (r, i) {
-    return { row: i + 2, id: String(r[0] || ''), ngay: chuanNgay_(r[1]), mon: String(r[2] || ''), tenMon: String(r[3] || ''), loai: String(r[4] || ''), sl: so_(r[5]), ai: String(r[6] || ''), nguoi: String(r[7] || ''), ly: String(r[8] || ''),
+    return { row: i + 2, id: String(r[0] || ''), ngay: chuanNgay_(r[1]), mon: String(r[2] || ''), tenMon: String(r[3] || ''), loai: String(r[4] || ''), sl: String(r[4]) === 'kiem' ? Number(r[5]) || 0 : so_(r[5]), ai: String(r[6] || ''), nguoi: String(r[7] || ''), ly: String(r[8] || ''),
       anh: String(r[9] || '').split(',').filter(String), ghi: String(r[10] || ''), tao: String(r[11] || ''), sheet: String(r[12] || ''), vao: String(r[13] || '') };
-  }).filter(function (x) { return x.id && DC_LOAI[x.loai]; });
+  }).filter(function (x) { return x.id && (DC_LOAI[x.loai] || x.loai === 'kiem'); });   // kiem = kiểm kê, SL là phần chênh (âm hoặc dương)
 }
 function sqDcTinh_(mon, nk) {
   var ton = {}, dung = {};
@@ -174,7 +174,7 @@ function sqDcTinh_(mon, nk) {
   nk.forEach(function (e) {
     if (!(e.mon in ton)) ton[e.mon] = 0;
     var k = e.nguoi + '|' + e.mon;
-    if (e.loai === 'nhap') ton[e.mon] += e.sl;
+    if (e.loai === 'nhap' || e.loai === 'kiem') ton[e.mon] += e.sl;
     else if (e.loai === 'be') ton[e.mon] -= e.sl;
     else if (e.loai === 'cap') { ton[e.mon] -= e.sl; dung[k] = (dung[k] || 0) + e.sl; }
     else if (e.loai === 'thu') { dung[k] = (dung[k] || 0) - e.sl; var v = e.vao || e.mon; ton[v] = (ton[v] || 0) + e.sl; }
@@ -284,6 +284,7 @@ function sqDcDongBo_() {
     var m = byId[e.mon] || { ten: e.tenMon, dv: 'cái' }, p = e.ngay.split('-'), d = p[2] + '/' + p[1] + '/' + p[0];
     sqDcTongDong_(ss, m.ten, m.dv, 0);
     if (e.loai === 'nhap') out.push([d, m.ten, e.sl, '', '', '', '', e.ly || 'Nhập thêm']);
+    else if (e.loai === 'kiem') out.push([d, m.ten, e.sl, '', '', '', e.nguoi, 'Kiểm kê' + (e.ly ? ': ' + e.ly : '')]);
     else if (e.loai === 'cap') out.push([d, m.ten, '', e.sl, '', 'Nhân viên', e.nguoi, e.ly || 'Cấp cho ' + e.nguoi]);
     else if (e.loai === 'be') out.push([d, m.ten, '', '', e.sl, e.ai || 'Nhân viên', e.nguoi, e.ly]);
     else if (e.loai === 'thu') { var v = byId[e.vao] || m; sqDcTongDong_(ss, v.ten, v.dv, 0); out.push([d, v.ten, e.sl, '', '', 'Nhân viên', e.nguoi, 'Thu lại của ' + e.nguoi + (e.ly ? ': ' + e.ly : '')]); }

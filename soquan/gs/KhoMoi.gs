@@ -168,7 +168,7 @@ function kmKy_(x, them) { var s = them[x.k]; if (s && s.ky > 0) return s.ky; ret
 function kmQuyenKiem_(nv) { return (nv.chucNang || []).indexOf('kiemke') >= 0 || khongDau_(nv.vai) === 'quan ly'; }
 function kmDau_(nv) {
   var g = kmGoc_(), ton = kmTon_(g), them = kmMonThem_(), gh = kmGhep_();
-  return { ngayGoc: g.ngay || '', homNay: homNay_(), ten: nv.ten, vai: nv.vai, kiem: kmQuyenKiem_(nv), nhomDs: g.nhomDs, lyDo: KM_LYDO,
+  return { ngayGoc: g.ngay || '', homNay: homNay_(), ten: nv.ten, vai: nv.vai, kiem: kkCan_(nv) || kkQuyen_(nv).length > 0, kkCho: cgVai_(nv) === 'ql' ? kkSoCho_() : 0, nhomDs: g.nhomDs, lyDo: KM_LYDO,
     items: g.items.map(function (x) { var o = ton[x.k]; return { k: x.k, t: x.t, dv: x.dv, nhom: x.nhom, ton: o.ton, tu: o.tu, tt: o.ton <= 0 ? 'het' : o.ton <= x.min ? 'sap' : '', ky: kmKy_(x, them), nG: x.nG, nB: x.nB, nT: x.nT }; }),
     ghep: Object.keys(gh).map(function (k) { var x = gh[k]; return x.bo ? [k] : x.bep || kmTay_(kmK_(x.kho)) ? [k, x.kho, x.hs, 1] : [k, x.kho, x.hs]; }), nt: KM_NT, tay: Object.keys(kmTayDs_()), cgXin: cgSoXin_(), xep: kmProp_('KM_XEP', {}) };
 }
@@ -796,7 +796,7 @@ function cgK_(k) { return CG_LOAI.filter(function (l) { return l.k === kmGoi_(k)
 var CG_TAB = 'SQ_TuCG', H_CG = ['ID', 'Ngày', 'Giờ', 'Loại', 'Món', 'Bịch ngày', 'Kg', 'Người', 'Vai', 'Chi tiết (JSON)', 'Tạo lúc'];
 function cgR_(v) { return Math.round(v * 1000) / 1000; }   // tới từng gram
 function cgVai_(nv) { var v = kmK_(nv.vai); return /quan ly|\bchu\b/.test(v) ? 'ql' : /thu ngan|ke toan/.test(v) ? 'tn' : /phuc vu/.test(v) && !/bep/.test(v) ? 'pv' : 'bep'; }
-function cgDoc_() { return kmDoc_(CG_TAB, H_CG).map(function (r, i) { return { row: i + 2, id: String(r[0]), ngay: chuanNgay_(r[1]), gio: String(r[2]), loai: String(r[3]), l: String(r[4]), lo: r[5] ? chuanNgay_(r[5]) : '', kg: kmSo1_(r[6]) || 0, ai: String(r[7]), vai: String(r[8]), ct: sqJ_(String(r[9] || ''), {}) || {} }; }).filter(function (x) { return x.id; }); }
+function cgDoc_(ca) { return kmDoc_(CG_TAB, H_CG).map(function (r, i) { return { row: i + 2, id: String(r[0]), ngay: chuanNgay_(r[1]), gio: String(r[2]), loai: String(r[3]), l: String(r[4]), lo: r[5] ? chuanNgay_(r[5]) : '', kg: kmSo1_(r[6]) || 0, ai: String(r[7]), vai: String(r[8]), ct: sqJ_(String(r[9] || ''), {}) || {} }; }).filter(function (x) { return x.id && (ca || x.loai !== 'can'); }); }   // 'can' = phục vụ gửi số cân, quản lý chưa duyệt
 function cgBam_(x) { return x.ct.bu || x.ngay; }   // ngày bấm máy
 function cgGhi_(x) { return (x.ct.bu ? 'bù túi ngày ' + x.ngay.slice(8) + '/' + x.ngay.slice(5, 7) + ', ' : '') + cgChu_(x.kg); }
 function cgSoXin_() { return cgDoc_().filter(function (x) { return x.ct.xin && x.ct.xin.tt === 'cho'; }).length; }
@@ -903,3 +903,120 @@ function cgDuyet_(nv, p) {
   KM_API['nv_cg' + a[0]] = function (p) { var nv = sqNV_(p.pin); a[1](nv, p); return cgXem_(nv, p); };
   KM_API['chu_cg' + a[0]] = function (p) { sqChu_(p.pass); var nv = { ten: 'anh Đạt', vai: 'Chủ quán' }; a[1](nv, p); return cgXem_(nv, p); };
 });
+
+/* ======================= KIỂM KÊ CHUNG · CÂN CHÂN GÀ BUỔI TỐI (29/12/2026, anh Đạt duyệt mẫu) =======================
+ *  · 3 phần: bếp (chức năng kiemke), phục vụ (kiempv), dụng cụ (kiemdc). Quản lý và anh Đạt kiểm được hết. Bấm lưu là số đổi liền, món lệch phải có lý do.
+ *  · Mỗi lần lưu một dòng trong SQ_KhoKiem, cột Ghi chú bắt đầu bằng "KK|", không xóa. Kiểm lại = lưu lần mới.
+ *  · Cân chân gà buổi tối: phục vụ gửi số cân tủ phục vụ (dòng loại "can" trong SQ_TuCG, chưa tính vào tủ). Quản lý duyệt thì chính dòng đó thành "kiem",
+ *    giữ đúng ngày giờ lúc cân, nên các lần lấy lên sau đó vẫn được cộng tiếp. Ngày đó chưa có số bán thì chưa so được, chưa cho duyệt. */
+var KK_TEN = { bep: 'bếp', pv: 'phục vụ', dc: 'dụng cụ' }, KK_CN = { bep: 'kiemke', pv: 'kiempv', dc: 'kiemdc' };
+var KK_LY = { kho: ['Quên nhập', 'Quên lấy ra', 'Hư chưa ghi', 'Kiểm nhầm lần trước', 'Không rõ'], dc: ['Bể chưa báo', 'Mất', 'Mua thêm chưa nhập', 'Kiểm nhầm lần trước', 'Không rõ'], cg: ['Múc dư tay', 'Múc thiếu tay', 'Bán chưa bấm máy', 'Quên ghi lấy lên', 'Mất', 'Cân nhầm', 'Không rõ'] };
+function kkQuyen_(nv) { var ql = cgVai_(nv) === 'ql'; return ['bep', 'pv', 'dc'].filter(function (b) { return ql || (nv.chucNang || []).indexOf(KK_CN[b]) >= 0; }); }
+function kkCan_(nv) { var v = cgVai_(nv); return v === 'ql' || v === 'pv'; }
+function kkSach_() { _KM_SO = null; _KM_SO2 = null; _KM_BU = null; _KM_LS = null; try { CacheService.getScriptCache().remove('km_goc'); } catch (e) { } }
+// món kho thuộc bên nào: theo nhóm hàng; món chỉ nằm trên kệ một bên thì theo kệ đó
+function kkBen_(g) {
+  var ke = {}, o = {}; try { var c = keCai_(); c.ds.forEach(function (m) { var k = !m.an && m.kho && keKhu_(c, m.khu); if (k) (ke[kmK_(m.kho)] = ke[kmK_(m.kho)] || {})[k.bp === 'pv' ? 'pv' : 'bep'] = 1; }); } catch (e) { }
+  g.items.forEach(function (x) { var e = ke[x.k] || {}; o[x.k] = e.bep && !e.pv ? 'bep' : e.pv && !e.bep ? 'pv' : KM_NHOM_PV.indexOf(x.nhom) >= 0 ? 'pv' : 'bep'; }); return o;
+}
+function kkMon_(nv, b) {   // [{id, n: nhóm, t, dv, may, sai: lệch dưới mức này coi như khớp}]
+  if (b === 'dc') { var mon = sqDcMon_(), t = sqDcTinh_(mon, sqDcNK_()).ton; return mon.filter(function (m) { return !m.an; }).sort(function (x, y) { return x.thuTu - y.thuTu; }).map(function (m) { return { id: 'dc:' + m.id, n: m.nhom, t: m.ten, dv: m.dv, may: kmR_(t[m.id] || 0), sai: 0.005 }; }); }
+  var g = kmGoc_(), ton = kmTon_(g), ben = kkBen_(g), hn = homNay_(), hs = cgHs_(), tu = cgTinh_(cgDoc_(), cgBan_(), hs, hn), ds = [], tenN = {}, thu = {};
+  var p1 = function (kg, l) { return Math.round(kg * hs[l] * 10) / 10; };
+  if (b === 'bep') CG_LOAI.forEach(function (l) { var lo = tu[l.id].lo, ng = Object.keys(lo); if (ng.indexOf(hn) < 0) ng.push(hn); ng.sort().forEach(function (d) { ds.push({ id: 'cg:' + l.id + ':' + d, n: 'Chân gà', t: l.ten + ', tủ bếp, túi ' + qlNgay_(d), dv: 'phần', may: p1(lo[d] || 0, l.id), sai: 0.05 }); }); });
+  else if (cgVai_(nv) === 'ql') CG_LOAI.forEach(function (l) { ds.push({ id: 'cg:' + l.id + ':pv', n: 'Chân gà', t: l.ten + ', tủ phục vụ', dv: 'phần', may: p1(tu[l.id].pv, l.id), sai: 0.05, dau: tu[l.id].can ? 0 : 1 }); });
+  g.nhomDs.forEach(function (x, i) { tenN[x.id] = x.ten; thu[x.id] = i; });
+  return ds.concat(g.items.filter(function (x) { return !cgK_(x.k) && ben[x.k] === b; }).sort(function (x, y) { return (thu[x.nhom] || 0) - (thu[y.nhom] || 0) || (x.t < y.t ? -1 : 1); }).map(function (x) { return { id: 'kho:' + x.k, n: tenN[x.nhom] || 'Khác', t: x.t, dv: x.dv, may: ton[x.k].ton, sai: 0.005 }; }));
+}
+function kkLs_(nv) {
+  var q = kkQuyen_(nv), can = kkCan_(nv);
+  return kmKiemDs_(congNgay_(homNay_(), -60)).filter(function (x) { return x.ghi.indexOf('KK|') === 0; }).map(function (x) { var a = x.ghi.split('|'); return { id: x.id, ngay: x.ngay, gio: x.gio, ai: x.nguoi, b: a[1], duyet: a[1] === 'cg' ? a[2] || '' : '', cb: a[1] !== 'cg' && a[2] === 'cb' ? 1 : 0, ds: x.ds }; })
+    .filter(function (x) { return x.b === 'cg' ? can : q.indexOf(x.b) >= 0; }).reverse().slice(0, 80);
+}
+function kkGhiLs_(id, ngay, gio, ai, ds, ghi) { var sh = kmTab_(KM_KIEM, H_KM_KIEM); sh.getRange(sh.getLastRow() + 1, 1, 1, H_KM_KIEM.length).setValues([[id, ngay, gio, ai, JSON.stringify(ds), 'xong', bayGio_(), ghi]]); }
+function kkXem_(nv) {
+  var q = kkQuyen_(nv), mon = {}, g = kmGoc_(); q.forEach(function (b) { mon[b] = kkMon_(nv, b); });
+  return { ten: nv.ten, vai: cgVai_(nv), homNay: homNay_(), ngayGoc: g.ngay || '', quyen: q, can: kkCan_(nv), mon: mon, ls: kkLs_(nv), ly: KK_LY, phieu: kkCan_(nv) ? kkPhieu_(nv) : [], loai: CG_LOAI.map(function (l) { return { id: l.id, ten: l.ten, tui: Math.round(4000 / cgHs_()[l.id]) }; }) };
+}
+function kkLuu_(nv, p) {
+  var id = sqKiemId_(p.id), b = String(p.b); if (kkQuyen_(nv).indexOf(b) < 0) throw new Error('Em chưa được giao kiểm kê ' + (KK_TEN[b] || '') + '. Nhờ anh Đạt bật trong Điều hành → Nhân viên.');
+  khoa_(function () {
+    if (kmKiemDs_('2000').some(function (x) { return x.id === id; })) return;   // gửi lại do mạng: không ghi hai lần
+    kkSach_(); var by = {}, co = {}, hn = homNay_(), gio = kmGio_(), luc = bayGio_(), g = kmGoc_(); kkMon_(nv, b).forEach(function (m) { by[m.id] = m; });
+    var ds = (Array.isArray(p.ds) ? p.ds : []).slice(0, 400).map(function (d) {
+      var m = by[String(d.id)], v = kmSo1_(d.dem); if (!m) throw new Error('Có món không còn trong danh sách, tải lại giúp nhé.'); if (co[m.id]) throw new Error(m.t + ' bị ghi hai lần.'); co[m.id] = 1;
+      if (v === '' || v < 0 || v > 100000) throw new Error(m.t + ': số đếm chưa đúng.'); v = kmR_(v);
+      var lech = kmR_(v - m.may), khop = Math.abs(lech) < m.sai, ly = (b === 'dc' ? KK_LY.dc : KK_LY.kho).indexOf(d.ly) >= 0 ? d.ly : '';
+      if (!khop && !ly && !m.dau) throw new Error(m.t + ': kho đang ghi ' + String(m.may).replace('.', ',') + ', chọn giúp lý do lệch.');
+      return { id: m.id, t: m.t, dv: m.dv, dem: v, app: m.may, ly: khop ? '' : ly, dau: m.dau ? 1 : 0, lech: khop ? 0 : lech };
+    });
+    if (!ds.length) throw new Error('Chưa đếm món nào.');
+    var nut = function (k) { return ds.filter(function (d) { return d.id.indexOf(k + ':') === 0; }); }, kho = nut('kho'), cg = {}, dc = nut('dc').filter(function (d) { return d.lech; });
+    if (kho.length) { var sh = kmTab_(KM_SO, H_KM_SO); sh.getRange(sh.getLastRow() + 1, 1, kho.length, H_KM_SO.length).setValues(kho.map(function (d) { return ['K-' + id, hn, gio, 'kiem', '', d.t, String(d.dem), d.dv, nv.ten, id, 'app ' + String(d.app).replace('.', ',') + (d.ly ? ' · ' + d.ly : ''), luc, '']; })); kkSach_(); }
+    nut('cg').forEach(function (d) { var a = d.id.split(':'); (cg[a[1]] = cg[a[1]] || []).push({ n: a[2], d: d }); });
+    Object.keys(cg).forEach(function (l) {
+      var rows = cgDoc_(), ban = cgBan_(), hs = cgHs_(), nay = cgTinh_(rows, ban, hs, hn)[l], lech = 0, pv = null, x = { id: id + '-' + l, ngay: hn, gio: gio, loai: 'kiem', l: l, ai: nv.ten, vai: cgVai_(nv), kg: 0, lo: '', ct: {} };
+      x.ct.ds = cg[l].map(function (c) { var may = c.n === 'pv' ? nay.pv : nay.lo[c.n] || 0, con = c.d.lech ? cgR_(c.d.dem / hs[l]) : may; lech += con - may; if (c.n === 'pv') pv = con; return { n: c.n, may: may, con: con }; });
+      x.kg = cgR_(lech); x.ct.ly = cg[l].map(function (c) { return c.d.ly; }).filter(Boolean).join(', '); cgThem_(x);
+      if (pv !== null) cgKho_(x.id, hn, 'kiem', l, cgR_(pv + nay.bep), nv.ten, 'cân tủ chân gà'); else if (x.kg) cgKho_(x.id, hn, x.kg > 0 ? 'lam' : 'xuat', l, Math.abs(x.kg), nv.ten, 'cân tủ chân gà');
+    });
+    if (dc.length) { var nk = sqDcNKTab_(); nk.getRange(nk.getLastRow() + 1, 1, dc.length, H_SQ_DCNK.length).setValues(dc.map(function (d, i) { return [id + '-' + (i + 1), hn, d.id.slice(3), d.t, 'kiem', d.lech, '', nv.ten, d.ly, '', nv.ten, luc, '', '']; })); try { sqDcDongBo_(); } catch (e) { } }
+    var n = ds.filter(function (d) { return d.lech; }).length;
+    kkGhiLs_(id, hn, gio, nv.ten, ds.map(function (d) { return { id: d.id, t: d.t, dv: d.dv, dem: d.dem, app: d.app, ly: d.ly, dau: d.dau }; }), 'KK|' + b + (b !== 'dc' && gio >= '10:30' && g.ngay && g.ngay < hn ? '|cb' : '')); kkSach_();
+    if (nv.vai !== 'Chủ quán') qlBao_({ muc: 'kiem', id: id, title: '📋 ' + qlTen_(nv.ten) + ' đã kiểm kê ' + KK_TEN[b], body: ds.length + ' món, ' + (n ? 'lệch ' + n + ' món' : 'khớp hết') });
+  });
+}
+
+/* ---- cân chân gà buổi tối ---- */
+function kkCanLuu_(nv, p) {
+  if (!kkCan_(nv)) throw new Error('Phần này để phục vụ cân.'); var dot = sqKiemId_(p.id), hs = cgHs_(), co = {};
+  var ds = (Array.isArray(p.ds) ? p.ds : []).slice(0, 4).map(function (d) { var l = cgLoai_(d.l), tui = Number(d.tui) || 0, le = kmSo1_(d.le) || 0; if (co[l.id]) throw new Error(l.ten + ' bị ghi hai lần.'); co[l.id] = 1; if (tui < 0 || tui > 50 || tui % 1 || le < 0 || le > 20000) throw new Error(l.ten + ': số cân chưa đúng.'); return { l: l, tui: tui, le: Math.round(le), kg: cgR_(tui * 4 / hs[l.id] + le / 1000) }; });
+  if (!ds.length) throw new Error('Chưa cân loại nào.');
+  khoa_(function () {
+    var rows = cgDoc_(1), hn = homNay_(), gio = kmGio_(); if (rows.some(function (x) { return x.ct.dot === dot; })) return;
+    rows.forEach(function (x) { if (x.loai === 'can' && co[x.l] && (x.ct.tt === 'cho' || x.ct.tt === 'lai')) { x.ct.tt = 'thay'; cgLuuCt_(x); } });   // cân lại thì phiếu cũ của loại đó hết hiệu lực
+    ds.forEach(function (d) { cgThem_({ id: dot + '-' + d.l.id, ngay: hn, gio: gio, loai: 'can', l: d.l.id, ai: nv.ten, vai: cgVai_(nv), kg: d.kg, lo: '', ct: { dot: dot, tui: d.tui, le: d.le, tt: 'cho' } }); });
+    if (cgVai_(nv) !== 'ql') qlBao_({ muc: 'kiem', id: 'can-' + dot, title: '🍗 ' + qlTen_(nv.ten) + ' gửi số cân chân gà tối', body: ds.map(function (d) { return d.l.ten + ' ' + cgTuiChu_(d.l.id, d.kg); }).join(', ') + '\nVào Kho, Kiểm kê để so và duyệt' });
+  });
+}
+// số máy của tủ phục vụ đúng lúc cân. rows = mọi dòng kể cả "can"; cân trước 10:30 thì chưa trừ hàng bán ngày đó
+function kkSoMay_(rows, x) {
+  var i = rows.map(function (y) { return y.id; }).indexOf(x.id), tr = rows.slice(0, i).filter(function (y) { return y.loai !== 'can' && y.l === x.l; }), som = x.gio < '10:30', ban = {}, b0 = cgBan_()[x.l] || {}, dau = 0, lay = 0, moc = null;
+  ban[x.l] = {}; Object.keys(b0).forEach(function (d) { if (d < x.ngay || (d === x.ngay && !som)) ban[x.l][d] = b0[d]; });
+  tr.forEach(function (y) { if (y.loai === 'lay') lay += y.kg; if (y.loai === 'kiem') (y.ct.ds || []).forEach(function (c) { if (c.n === 'pv') { dau = c.con; lay = 0; moc = y.ngay; } }); });
+  var t = cgTinh_(tr, ban, cgHs_(), x.ngay)[x.l], can = som ? congNgay_(x.ngay, -1) : x.ngay, g = kmGoc_();
+  return { pv: t.pv, bep: t.bep, dau: dau, lay: cgR_(lay), ban: cgR_(dau + lay - t.pv), moc: moc, coBan: !!g.ngay && g.ngay >= can, canNgay: can };
+}
+function kkPhieu_(nv) {
+  var rows = cgDoc_(1), hs = cgHs_(), ql = cgVai_(nv) === 'ql', hq = congNgay_(homNay_(), -2), by = {}, out = [];
+  rows.forEach(function (x) {
+    if (x.loai !== 'can' || !(x.ct.tt === 'cho' || (x.ct.tt === 'lai' && x.ngay >= hq))) return; var l = cgLoai_(x.l), h = hs[x.l], o = by[x.ct.dot]; if (!o) { o = by[x.ct.dot] = { dot: x.ct.dot, ngay: x.ngay, gio: x.gio, ai: x.ai, tt: x.ct.tt, boi: x.ct.boi || '', coBan: true, ds: [] }; out.push(o); }
+    var d = { l: x.l, ten: l.ten, tui: x.ct.tui, le: x.ct.le, can: Math.round(x.kg * h * 10) / 10 };
+    if (ql && x.ct.tt === 'cho') { var s = kkSoMay_(rows, x), f = function (v) { return Math.round(v * h * 10) / 10; }; d.may = f(s.pv); d.dau = f(s.dau); d.lay = f(s.lay); d.ban = f(s.ban); d.moc = s.moc; if (!s.coBan) { o.coBan = false; o.canNgay = s.canNgay; } }
+    o.ds.push(d);
+  });
+  return out.reverse();
+}
+function kkSoCho_() { var o = {}; cgDoc_(1).forEach(function (x) { if (x.loai === 'can' && x.ct.tt === 'cho') o[x.ct.dot] = 1; }); return Object.keys(o).length; }
+function kkCanDuyet_(nv, p) {
+  if (cgVai_(nv) !== 'ql') throw new Error('Chỉ quản lý được duyệt.'); var ly = {}; (Array.isArray(p.ds) ? p.ds : []).forEach(function (d) { if (KK_LY.cg.indexOf(d.ly) >= 0) ly[d.l] = d.ly; });
+  khoa_(function () {
+    kkSach_(); var rows = cgDoc_(1), hs = cgHs_(), g = kmGoc_(), luc = bayGio_(), ds = rows.filter(function (x) { return x.loai === 'can' && x.ct.dot === String(p.dot) && x.ct.tt === 'cho'; }); if (!ds.length) throw new Error('Phiếu này xử lý rồi, tải lại giúp nhé.');
+    if (!p.ok) { ds.forEach(function (x) { x.ct.tt = 'lai'; x.ct.boi = nv.ten; cgLuuCt_(x); }); return; }
+    var kq = ds.map(function (x) {
+      var s = kkSoMay_(rows, x), l = cgLoai_(x.l), h = hs[x.l], lech = Math.round((x.kg - s.pv) * h * 10) / 10, it = g.items.filter(function (y) { return kmGoi_(y.k) === l.k; })[0];
+      if (!s.coBan) throw new Error('Chưa có số bán ngày ' + qlNgay_(s.canNgay) + '. Gửi báo cáo Sapo xong rồi duyệt nhé.'); if (!it) throw new Error('Kho chưa có món ' + l.ten + '.');
+      if (s.moc && Math.abs(lech) >= 0.5 && !ly[x.l]) throw new Error(l.ten + ' lệch ' + String(lech).replace('.', ',') + ' phần, chọn giúp lý do.');
+      return { x: x, s: s, l: l, it: it, can: Math.round(x.kg * h * 10) / 10, may: Math.round(s.pv * h * 10) / 10, tong: kmR_((x.kg + s.bep) * h) };
+    });
+    var sh = kmTab_(KM_SO, H_KM_SO), cg = kmTab_(CG_TAB, H_CG);
+    kq.forEach(function (k) { var x = k.x; x.ct.ds = [{ n: 'pv', may: k.s.pv, con: x.kg }]; x.kg = cgR_(x.kg - k.s.pv); x.ct.ly = ly[x.l] || ''; x.ct.tt = 'xong'; x.ct.boi = nv.ten; x.ct.duyetLuc = luc; cg.getRange(x.row, 4).setValue('kiem'); cgLuuCt_(x); });
+    sh.getRange(sh.getLastRow() + 1, 1, kq.length, H_KM_SO.length).setValues(kq.map(function (k) { return ['CG-' + k.x.id, k.x.ngay, k.x.gio, 'kiem', 'bep', k.it.t, String(k.tong), k.it.dv, k.x.ai, '', 'cân tủ chân gà', luc, '']; }));
+    kkGhiLs_('L' + ds[0].ct.dot.slice(0, 39), ds[0].ngay, ds[0].gio, ds[0].ai, kq.map(function (k) { return { id: 'cg:' + k.x.l + ':pv', t: k.l.ten + ', tủ phục vụ', dv: 'phần', dem: k.can, app: k.may, ly: ly[k.x.l] || '', dau: k.s.moc ? 0 : 1 }; }), 'KK|cg|' + nv.ten); kkSach_();
+  });
+}
+[['', function () { }], ['_luu', kkLuu_], ['_can', kkCanLuu_], ['_duyet', kkCanDuyet_]].forEach(function (a) {
+  KM_API['nv_kk' + a[0]] = function (p) { var nv = sqNV_(p.pin); a[1](nv, p); return kkXem_(nv); };
+  KM_API['chu_kk' + a[0]] = function (p) { sqChu_(p.pass); var nv = { ten: 'anh Đạt', vai: 'Chủ quán', chucNang: [] }; a[1](nv, p); return kkXem_(nv); };
+});
+KM_API.nv_km_kiem_luu = function () { throw new Error('Kiểm kê đã có màn mới. Tắt app mở lại giúp nhé.'); };
