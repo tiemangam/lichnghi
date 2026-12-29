@@ -1097,7 +1097,7 @@ function chXem_(nv, p) {
     bc = { d: d, dbep: n.dbep, dpv: n.dpv, nhap: n.nhap, lay: n.lay, sua: n.sua, bep: n.bep, pv: n.pv, dem: n.dem, dung: n.dung, tu: n.dem ? n.tu : d, ban: chBan_(n.dem ? n.tu : d, d), nua: t.nua && n.tu === t.dau,
       so: rows.filter(function (x) { return x.ngay === d; }).map(function (x) { return { id: x.id, g: x.gio, k: x.loai, so: x.so, ai: x.ai, bo: x.bo ? x.ghi : '', sua: !x.bo && chBoDuoc_(nv, x) ? 1 : 0 }; }) };
   }
-  return { ten: nv.ten, vai: cgVai_(nv), homNay: hn, ly: CH_LY, loai: CH_LOAI.map(function (l) { return { id: l.id, ten: l.ten }; }), co: !!t.dau, dau: t.dau, bep: t.bep, pv: t.pv, demNgay: chDemNgay_(rows, t), bc: bc };
+  return { ten: nv.ten, vai: cgVai_(nv), homNay: hn, ly: CH_LY, loai: CH_LOAI.map(function (l) { return { id: l.id, ten: l.ten }; }), co: !!t.dau, dau: t.dau, bep: t.bep, pv: t.pv, muc: CH_MUC, kg: CH_KG, demNgay: chDemNgay_(rows, t), bc: bc };
 }
 function chBoDuoc_(nv, x) {
   var v = cgVai_(nv), hn = homNay_(); if (v === 'bep' || x.loai === 'dau' || x.ghi === 'lần đầu' || (x.loai === 'bep' && v !== 'ql')) return false;
@@ -1135,3 +1135,14 @@ function chBo_(nv, p) {
   KM_API['nv_chai' + a[0]] = function (p) { var nv = sqNV_(p.pin); a[1](nv, p); return chXem_(nv, p); };
   KM_API['chu_chai' + a[0]] = function (p) { sqChu_(p.pass); var nv = { ten: 'anh Đạt', vai: 'Chủ quán' }; a[1](nv, p); return chXem_(nv, p); };
 });
+
+/* Xuất cho chị Hạnh nấu (30/12/2026, anh Đạt duyệt mẫu): còn từ mức này trở xuống thì báo cần nấu. Nước tính tổng 2 tủ, tráng miệng lấy số còn trong kho. Chỉ ra hình, không ghi sổ. */
+var CH_MUC = { sam: 5, tac: 5, sa: 3, not: 5 };
+var CH_KG = {};   // số ký mỗi mẻ: chỉ ghi trong Apps Script, không đưa lên GitHub
+var CH_TM = [{ id: 'flan', k: 'banh flan', ten: 'Bánh flan', dv: 'phần', muc: 5 }, { id: 'kem', k: 'kem chuoi tuoi tho', ten: 'Kem chuối', dv: 'cây', muc: 50 }];
+function chNau_(ten) {
+  var ton = kmTon_(), co = {}; Object.keys(ton).forEach(function (k) { co[kmGoi_(k)] = ton[k].ton; });
+  return { ten: ten, mon: CH_TM.map(function (m) { var c = co[m.k]; return { id: m.id, ten: m.ten, dv: m.dv, muc: m.muc, con: typeof c === 'number' && isFinite(c) ? c : null }; }) };
+}
+KM_API.nv_chai_nau = function (p) { return chNau_(sqNV_(p.pin).ten); };
+KM_API.chu_chai_nau = function (p) { sqChu_(p.pass); return chNau_('anh Đạt'); };
