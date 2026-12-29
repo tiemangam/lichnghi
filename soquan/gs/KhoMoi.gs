@@ -1206,13 +1206,39 @@ function ctLuu_(p) {
   return khoa_(function () {
     var sh = kmTab_(SOCT_TAB, H_SOCT), cu = ctDoc_()[k];
     if (p.moi && cu && cu.loai !== 'bo') throw new Error('Đã có công thức tên này rồi.');
+    var dlCu = ctDl_(k), coDl = {}; dlCu.forEach(function (d) { coDl[sqKhoK_(d.nvl)] = 1; });
+    if (cu || dlCu.length) ctBanGhi_(k, ten, 'cu', cu ? cu.nd : '{}', dlCu, cu ? cu.luc : '');   // giữ bản đang dùng trước khi ghi đè
     sh.getRange(cu ? cu.row : sh.getLastRow() + 1, 1, 1, H_SOCT.length).setValues([[k, ten, loai, json, luc, cu ? cu.nd : '']]);
     if (dl.length || Object.keys(bo).length) {   // định lượng dùng chung với tủ bếp: chỉ đổi đúng dòng anh sửa
       var sua = {}; dl.forEach(function (d) { sua[sqKhoK_(d.nvl)] = d.sl; });
-      sqDLGhi_(sqDLRows_().filter(function (x) { return !(x.bat && khongDau_(x.mon) === k && bo[sqKhoK_(x.nvl)]); }).map(function (x) { var s = sua[sqKhoK_(x.nvl)]; if (x.bat && khongDau_(x.mon) === k && s) { x.sl = s; x.src = 'anh'; x.luc = luc; } return x; }));
+      var rows = sqDLRows_().map(function (x) { var kn = sqKhoK_(x.nvl), s = sua[kn]; if (khongDau_(x.mon) !== k) return x; if (s && (x.bat || !coDl[kn])) { x.sl = s; x.bat = true; x.src = 'anh'; x.luc = luc; delete sua[kn]; } else if (x.bat && bo[kn]) { x.bat = false; x.src = 'anh'; x.luc = luc; } return x; });   // bỏ là tắt dòng, không xóa, để còn lấy lại
+      dl.forEach(function (d) { var kn = sqKhoK_(d.nvl); if (sua[kn] && !coDl[kn]) { rows.push({ nvl: d.nvl, mon: ten, sl: d.sl, dv: d.dv, bat: true, src: 'anh', luc: luc }); delete sua[kn]; } });
+      sqDLGhi_(rows);
       sqBepCPXoa_(''); try { CacheService.getScriptCache().remove('km_goc'); } catch (e) { }
     }
+    if (!ctBanDoc_(k).some(function (b) { return b.loai === 'goc'; }) && !cu && !dlCu.length) ctBanGhi_(k, ten, 'goc', json, ctDl_(k), luc);   // công thức mới: lần lưu đầu là bản mặc định
     return { k: k, luc: luc };
+  });
+}
+/* Bản mặc định và các bản cũ (30/12/2026, anh lỡ tay xóa mất đường trong Sốt me): chỉ ghi thêm dòng, không bao giờ xóa dòng nào. */
+var SOCT_BAN = 'SQ_CongThucBan', H_SOCT_BAN = ['Khóa', 'Tên', 'Loại (goc, cu)', 'Nội dung (JSON)', 'Bản lúc', 'Ghi lúc'];
+function ctDl_(k) { return sqDLRows_().filter(function (x) { return x.bat && khongDau_(x.mon) === k; }).map(function (x) { return { nvl: x.nvl, sl: x.sl, dv: x.dv }; }); }
+function ctBanGhi_(k, ten, loai, nd, dl, luc) { var o = sqJ_(nd, null) || {}; o.dl = dl; var sh = kmTab_(SOCT_BAN, H_SOCT_BAN); sh.getRange(sh.getLastRow() + 1, 1, 1, H_SOCT_BAN.length).setValues([[k, ten, loai, JSON.stringify(o), luc || '', bayGio_()]]); }
+function ctBanDoc_(k) { return kmDoc_(SOCT_BAN, H_SOCT_BAN).filter(function (r) { return !k || String(r[0]) === k; }).map(function (r) { return { k: String(r[0]), loai: String(r[2]), nd: sqJ_(String(r[3] || ''), null), luc: String(r[4] || r[5] || '') }; }).filter(function (b) { return b.nd; }); }
+function ctBan_(p) {
+  var k = khongDau_(p.k), ds = ctBanDoc_(k), goc = ds.filter(function (b) { return b.loai === 'goc'; }).pop() || null, cu = ds.filter(function (b) { return b.loai === 'cu'; }).reverse().slice(0, 15);
+  if (!cu.length) kmDoc_(SOCT_TAB, H_SOCT).forEach(function (r) { var nd = String(r[0]) === k && r[5] ? sqJ_(String(r[5]), null) : null; if (nd) { nd.dl = ctDl_(k); cu.push({ k: k, loai: 'cu', nd: nd, luc: '' }); } });
+  return { goc: goc, cu: cu };
+}
+// đặt bản đang lưu làm mặc định. p.k: một món; p.het: mọi món chưa có bản mặc định
+function ctGoc_(p) {
+  return khoa_(function () {
+    var ct = ctDoc_(), k = khongDau_(p.k || ''), lam = [], co = {};
+    if (!p.het) { if (!ct[k] && !ctDl_(k).length) throw new Error('Chưa có công thức này.'); ctBanGhi_(k, ct[k] ? ct[k].ten : chu_(p.ten, 80), 'goc', ct[k] ? ct[k].nd : '{}', ctDl_(k), bayGio_()); return { n: 1 }; }
+    ctBanDoc_('').forEach(function (b) { if (b.loai === 'goc') co[b.k] = 1; }); var luc = bayGio_(), dl = {}, tenDl = {};
+    sqDLRows_().forEach(function (x) { if (!x.bat) return; var kk = khongDau_(x.mon); (dl[kk] = dl[kk] || []).push({ nvl: x.nvl, sl: x.sl, dv: x.dv }); tenDl[kk] = x.mon; });
+    Object.keys(ct).concat(Object.keys(dl).filter(function (x) { return !ct[x]; })).forEach(function (x) { if (co[x] || (ct[x] && ct[x].loai === 'bo')) return; var o = (ct[x] && sqJ_(ct[x].nd, null)) || {}; o.dl = dl[x] || []; lam.push([x, ct[x] ? ct[x].ten : tenDl[x], 'goc', JSON.stringify(o), luc, luc]); });
+    if (lam.length) { var sh = kmTab_(SOCT_BAN, H_SOCT_BAN); sh.getRange(sh.getLastRow() + 1, 1, lam.length, H_SOCT_BAN.length).setValues(lam); } return { n: lam.length };
   });
 }
 function ctXoa_(p) { return khoa_(function () { var x = ctDoc_()[String(p.k)]; if (!x) throw new Error('Không thấy công thức này.'); kmTab_(SOCT_TAB, H_SOCT).getRange(x.row, 3).setValue('bo'); return {}; }); }   // chỉ ẩn, nội dung vẫn còn trong sheet
@@ -1229,3 +1255,5 @@ KM_API.chu_ct_xem = function (p) { sqChu_(p.pass); return ctXem_(); };
 KM_API.chu_ct_luu = function (p) { sqChu_(p.pass); return ctLuu_(p); };
 KM_API.chu_ct_xoa = function (p) { sqChu_(p.pass); return ctXoa_(p); };
 KM_API.chu_ct_gia = function (p) { sqChu_(p.pass); return ctGiaLuu_(p); };
+KM_API.chu_ct_ban = function (p) { sqChu_(p.pass); return ctBan_(p); };
+KM_API.chu_ct_goc = function (p) { sqChu_(p.pass); return ctGoc_(p); };
