@@ -328,13 +328,25 @@ function ccNgay_(p) {
 }
 function ccPushTen_() { try { var o = {}; fcmTokens_().forEach(function (x) { o[x.ten] = 1; }); return Object.keys(o); } catch (e) { return []; } }
 function ccNKDs_() { var sh = ccTab_(CC_NK, H_CC_NK), n = sh.getLastRow(); if (n < 2) return []; var tu = Math.max(2, n - 19); return sh.getRange(tu, 1, n - tu + 1, 4).getValues().reverse().map(function (r) { return { luc: ccFmt_(r[0], 'yyyy-MM-dd HH:mm:ss'), loai: String(r[1]), ten: String(r[2]), ct: String(r[3]) }; }); }
+// các mạng lạ của một lần chấm (vào và ra có thể khác mạng)
+function ccMangCua_(x) { var a = [], m, re = /MANG ([\d.]+)/g; while ((m = re.exec(x.ghi || ''))) if (a.indexOf(m[1]) < 0) a.push(m[1]); return a; }
+// nhận mạng rồi thì những lần chờ nào được duyệt theo: chỉ chờ vì mạng lạ. Giờ tự khai (Báo quên) vẫn phải duyệt riêng
+function ccTheoMang_(ds, cai, ips) {
+  return ds.filter(function (x) { var a = ccMangCua_(x); return x.tt === 'cho' && a.length && !/Báo quên/.test(x.dau) && a.some(function (i) { return ips.indexOf(i) >= 0; }) && a.every(function (i) { return !ccAn_(i) && (ips.indexOf(i) >= 0 || ccLaMang_(cai, i)); }); });
+}
+function ccGhiDuyet_(g) { return String(g || '').replace(/MANG /g, 'đã duyệt mạng '); } // duyệt rồi thì lần ra ca sau không hỏi lại mạng cũ
+function ccDuyetTheo_(ips) {
+  var L = ccLuc_(), ds = ccTheoMang_(ccRows_(), ccCai_(), ips);
+  ds.forEach(function (x) { x.tt = ''; x.sua = L.luc; x.ai = 'anh Đạt'; if (x.dau) x.dau += ' (anh duyệt)'; x.ghi = ccGhiDuyet_(x.ghi); ccGhi_(x); }); return ds.length;
+}
 function ccViec_(mays, cai) { // việc chờ anh duyệt: máy mới + giờ công khai lại
   mays = mays || ccMayRows_();
   var v = mays.filter(function (x) { return x.tt === 'cho'; }).map(function (x) {
     var cu = mays.filter(function (y) { return y.ten === x.ten && y.tt === 'ok'; })[0], cua = mays.filter(function (y) { return y.ma === x.ma && y.ten !== x.ten; }).map(function (y) { return y.ten; });
     return { loai: 'may', id: String(x._row), ma: x.ma.slice(0, 8), ten: x.ten, luc: x.xin, may: x.may, cu: cu ? cu.may || 'máy khác' : '', cua: cua[0] || '' };
   });
-  ccTru_(ccRows_(), ccLuc_()).filter(function (x) { return x.tt === 'cho'; }).forEach(function (x) { var m = /MANG ([\d.]+)/.exec(x.ghi), tru = [x.truV ? ccTruChu_(x.truV, x.lanV) : '', x.truR ? ccTruChu_(x.truR, x.lanR) : ''].filter(String).join('; '); v.push({ loai: 'doan', id: x.id, ten: x.ten, ngay: x.ngay, vao: x.vao, ra: x.ra, dau: x.dau + (tru ? ' · Anh duyệt thì app tự trừ: ' + tru : ''), ip: m ? m[1] : '', laMang: m ? ccLaMang_(cai || ccCai_(), m[1]) : false }); });
+  cai = cai || ccCai_(); var cho = ccTru_(ccRows_(), ccLuc_()).filter(function (x) { return x.tt === 'cho'; });
+  cho.forEach(function (x) { var m = ccMangCua_(x), la = m.filter(function (i) { return !ccLaMang_(cai, i); }), tru = [x.truV ? ccTruChu_(x.truV, x.lanV) : '', x.truR ? ccTruChu_(x.truR, x.lanR) : ''].filter(String).join('; '); v.push({ loai: 'doan', id: x.id, ten: x.ten, ngay: x.ngay, vao: x.vao, ra: x.ra, dau: x.dau + (tru ? ' · Anh duyệt thì app tự trừ: ' + tru : ''), ip: (la.length ? la : m).join(', '), laMang: m.length > 0 && !la.length, theo: la.length ? ccTheoMang_(cho, cai, la).filter(function (y) { return y.id !== x.id; }).map(function (y) { return y.ten + ' ' + y.ngay.slice(8) + '/' + y.ngay.slice(5, 7); }) : [] }); });
   return v;
 }
 function ccDuyet_(p) {
@@ -348,9 +360,10 @@ function ccDuyet_(p) {
       return {};
     }
     var d = ccRows_().filter(function (r) { return r.id === String(p.id) && r.tt === 'cho'; })[0]; if (!d) throw new Error('Yêu cầu này đã xử lý rồi.');
+    var cua = ccMangCua_(d); if (p.ok) d.ghi = ccGhiDuyet_(d.ghi);
     d.tt = p.ok ? '' : 'bo'; d.sua = L.luc; d.ai = 'anh Đạt'; if (p.ok && d.dau) d.dau += ' (anh duyệt)'; ccGhi_(d);
-    var m = /MANG ([\d.]+)/.exec(d.ghi); if (p.ok && p.mang && m && !ccAn_(m[1])) ccMangThem_(m[1], true);
-    return {};
+    var ips = cua.filter(function (i) { return !ccAn_(i); }); if (!p.ok || !p.mang || !ips.length) return {};
+    ips.forEach(function (i) { ccMangThem_(i, true); }); return { theo: ccDuyetTheo_(ips) };
   });
 }
 function ccMangThem_(ip, tay) {
@@ -360,7 +373,7 @@ function ccMangThem_(ip, tay) {
 }
 function ccMangLuu_(p) {
   var ip = ccIp_(p.ip); if (!ip) throw new Error('Chưa đọc được địa chỉ mạng.'); if (!p.xoa && ccAn_(ip)) throw new Error(CC_LOI_AN);
-  return khoa_(function () { if (p.xoa) { var c = ccCai_(); c.mang = c.mang.filter(function (m) { return m.ip !== ip; }); ccCaiGhi_(c); } else ccMangThem_(ip, true); return {}; });
+  return khoa_(function () { if (p.xoa) { var c = ccCai_(); c.mang = c.mang.filter(function (m) { return m.ip !== ip; }); ccCaiGhi_(c); return {}; } ccMangThem_(ip, true); return { theo: ccDuyetTheo_([ip]) }; });
 }
 function ccMQ_(p) { // đặt / bỏ "máy ở quán" (máy để cố định, tự báo khi mạng quán đổi địa chỉ)
   var ma = String(p.mq || '');
