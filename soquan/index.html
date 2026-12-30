@@ -817,7 +817,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="tucg.js?v=1226b"></script>
 <script src="tuchai.js?v=1229g"></script>
-<script src="khonha.js?v=1231a"></script>
+<script src="khonha.js?v=1231b"></script>
 <script src="kiemke.js?v=1229h"></script>
 <script src="khoakhung.js?v=1224a"></script>
 <script src="thabi.js?v=1224b"></script>
@@ -932,6 +932,7 @@ var CN_O = { hd:['hd','ds'], xemhd:['xhd'], td:['quen'], dicho:['dicho'], huy:['
 var THEO_VAI = { 'ke toan':['kiemchi','hd','dicho','td','huy'], 'di cho':['dicho','hd','td','huy'], 'thu ngan':['tn','sapo','hd','td','huy'], 'quan ly':['tn','sapo','kho','hd','dicho','td','huy'], 'bep':['huy','hd','td','dicho'], 'phuc vu':['huy'] };
 function vaoHome(){
   show('home');
+  setTimeout(function(){ if (KM && KM.san && S.pin && S.view === 'home') KM.san(); }, 1200);
   $('doiNguoi').textContent = S.ten + (S.vai ? ' · ' + S.vai : '') + ' ▾';
   $('homeNgay').textContent = dmy(homNay());
   var cn = (S.cn && S.cn.length) ? S.cn : (THEO_VAI[kd(S.vai)] || ['hd','dicho','td','huy']), ds = [];

@@ -44,15 +44,17 @@ function laPV(x){ return PV.indexOf(x.nhom) >= 0 || /tiger|sai gon|bia/.test(x.k
 function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(), gm, ra() }   gm = giao diện mới (khogam.css), chỉ Sổ Quán; ra = nút thoát khỏi màn kho
   var D = null, dang = null, lsk = 'gam_km_dau';
   /* Gom lệnh đọc (31/12/2026): mở kho cần 6 bảng số, gọi chung một lần cho máy chủ khỏi nghẽn lúc đầu ca và màn hình chỉ vẽ một lần. */
-  var GOM = { nv_km_dau:1, nv_ke:1, nv_ke_goi:1, nv_nuoc:1, nv_chai:1, nv_cg:1 }, GM = null, gomTat = !!o.chu, apiG = o.api;
+  var GOM = { nv_km_dau:1, nv_ke:1, nv_ke_goi:1, nv_nuoc:1, nv_chai:1, nv_cg:1 }, GM = null, gomTat = !!o.chu, apiG = o.api, SAN = null, luotNg = 0;
   function apiGom(n, b){
+    if (!GOM[n]) SAN = null;   // vừa ghi gì đó thì số tải sẵn không còn đúng, phải hỏi lại máy chủ
     if (gomTat || !GOM[n] || Object.keys(b || {}).some(function(k){ return b[k]; })) return apiG(n, b);
+    if (SAN && SAN.p[n] && Date.now()-SAN.luc < 20000) { var p = SAN.p[n]; delete SAN.p[n]; return p; }   // mở kho lúc đang tải sẵn: dùng luôn, khỏi gọi lần nữa
     if (!GM) { GM = { ds:[], p:{}, x:{} }; setTimeout(function(){ var g = GM; GM = null; guiGom(g); }, 0); }
     var g = GM; if (!g.p[n]) { g.ds.push(n); g.p[n] = new Promise(function(ok, no){ g.x[n] = [ok, no]; }); } return g.p[n];
   }
   function guiGom(g){
-    var le = function(){ g.ds.forEach(function(n){ apiG(n, {}).then(g.x[n][0], g.x[n][1]); }); }; if (g.ds.length < 2) return le();
-    apiG('nv_km_mo', { ds:g.ds }).then(function(j){ g.ds.forEach(function(n){ var r = j.k && j.k[n]; if (r && !r.loi) g.x[n][0](r); else g.x[n][1](new Error(r && r.loi || 'Chưa tải được')); }); },
+    var ng = luotNg, le = function(){ g.ds.forEach(function(n){ apiG(n, {}).then(g.x[n][0], g.x[n][1]); }); }; if (g.ds.length < 2) return le();
+    apiG('nv_km_mo', { ds:g.ds }).then(function(j){ if (ng !== luotNg) j = { k:{} }; g.ds.forEach(function(n){ var r = j.k && j.k[n]; if (r && !r.loi) g.x[n][0](r); else g.x[n][1](new Error(r && r.loi || 'Chưa tải được')); }); },
       function(e){ if (/Không có lệnh/.test(e && e.message)) { gomTat = true; return le(); } g.ds.forEach(function(n){ g.x[n][1](e); }); });
   }
   o = Object.assign({}, o, { api:apiGom });
@@ -462,6 +464,10 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
       .catch(function(e){ V.dang = 0; [].forEach.call(box.querySelectorAll('[data-so]'), function(i){ i.disabled = false; }); nutL(); o.toast('Chưa lưu được: '+e.message+'. Số vẫn còn, bấm lại nhé', 7000); });
   }
   // số mới tải ngầm về: đang ở trong nhóm hoặc đang tìm thì chỉ thay chữ "Kho còn"
+  /* Tải sẵn (31/12/2026): vừa mở Nhà Gặm là lấy số kho ngầm, tới lúc bấm vào kho đã có số. 10 phút mới lấy lại một lần. */
+  var sanLuc = 0;
+  function san(){ if (o.chu || !o.gm || !o.vai() || gomTat || Date.now()-sanLuc < 600000 || (box && box.isConnected && box.offsetParent)) return; sanLuc = Date.now();
+    D = D || apQ(nho()); var g = null, im = function(){}; tai(true).then(veNen, function(){ sanLuc = 0; SAN = null; }); taiKe(); taiGoi(); taiNc(); napCh(); napCg(); g = GM; if (g) SAN = { luc:Date.now(), p:Object.assign({}, g.p) }; if (g) g.ds.forEach(function(n){ g.p[n].catch(im); }); }
   function veNen(){
     if (!box || !box.isConnected) return; if (V.tab !== 'kho') { if (!V.dem && V.tab !== 'kiem') ve(); return; }
     if (!box.querySelector('#hTim') && !box.querySelector('#hLui') && !box.querySelector('#gLui')) { if (NGON) { veCho = veNen; return; } return ve(); } if (V.man === 'cg' || V.man === 'ch') return;
@@ -615,7 +621,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
   function chup(el, tenF, nut){ nut.disabled = true; veAnh(el, tenF).then(function(f){ nut.disabled = false; guiAnh(f); }, function(e){ nut.disabled = false; o.toast(e.message); }); }
   // lần trước nhập xong tắt app liền, phiếu còn nằm trong máy: mở app lên là gửi tiếp, khỏi chờ vào màn kho
   if (!o.chu && (Q.length || CHO.length)) setTimeout(function(){ if (o.vai()) { guiQ(true); guiCho(true); } }, 1500);
-  return { mo:mo, khung:khung, tai:tai, lui:lui, xoaNho:function(){ OC = {}; try { localStorage.removeItem(lo1); } catch(e){} if (CH) CH.xoaNho(); NC = null; ncL = ''; V.kl = {}; V.che = ''; V.cgVao = 0; D = null; KE = null; V.goi = null; V.dem = null; V.ls = 'tat'; V.ngay = ''; try { localStorage.removeItem(lke); } catch(e){} try { localStorage.removeItem(lsk); } catch(e){} V.x = {}; V.l = {}; V.le = {}; V.man = ''; V.nha = ''; V.hn = null; if (CG) CG.xoaNho(); if (KK) KK.xoaNho(); V.bp = ''; V.dbp = ''; V.dat = null; V.so = null; V.lb = ''; V.lm = ''; V.lai = ''; } };
+  return { mo:mo, san:san, khung:khung, tai:tai, lui:lui, xoaNho:function(){ luotNg++; SAN = null; sanLuc = 0; dang = null; OC = {}; try { localStorage.removeItem(lo1); } catch(e){} if (CH) CH.xoaNho(); NC = null; ncL = ''; V.kl = {}; V.che = ''; V.cgVao = 0; D = null; KE = null; V.goi = null; V.dem = null; V.ls = 'tat'; V.ngay = ''; try { localStorage.removeItem(lke); } catch(e){} try { localStorage.removeItem(lsk); } catch(e){} V.x = {}; V.l = {}; V.le = {}; V.man = ''; V.nha = ''; V.hn = null; if (CG) CG.xoaNho(); if (KK) KK.xoaNho(); V.bp = ''; V.dbp = ''; V.dat = null; V.so = null; V.lb = ''; V.lm = ''; V.lai = ''; } };
 }
 window.KhoNha = { tao:taoKho, kd:kd, so:so, num:num, dv:dv, ten:ten, dm:dm, esc:esc, dvk:dvk };
 })();
