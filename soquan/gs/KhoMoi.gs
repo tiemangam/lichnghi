@@ -698,6 +698,11 @@ KM_API.nv_ke_ls = function (p) { var nv = sqNV_(p.pin), r = keLs_(p); if (cgVai_
 KM_API.nv_ke_sua = function (p) { return keSua_(sqNV_(p.pin), p); };
 KM_API.nv_ke_xin = function (p) { return keXin_(sqNV_(p.pin), p); };
 KM_API.nv_ke_goi = function (p) { sqNV_(p.pin); return keGoi_(); };
+// mở màn kho: gom các lệnh chỉ đọc vào một lần gọi, một bảng lỗi thì các bảng khác vẫn có số
+KM_API.nv_km_mo = function (p) {
+  sqNV_(p.pin); var k = {}; (Array.isArray(p.ds) ? p.ds : []).slice(0, 8).forEach(function (n) { if (['nv_km_dau', 'nv_ke', 'nv_ke_goi', 'nv_nuoc', 'nv_chai', 'nv_cg'].indexOf(n) < 0) return; try { k[n] = KM_API[n]({ pin: p.pin }); } catch (e) { k[n] = { loi: String(e && e.message || e) }; } });
+  return { k: k };
+};
 KM_API.chu_ke = function (p) { sqChu_(p.pass); return keChu_(); };
 KM_API.chu_ke_luu = function (p) { sqChu_(p.pass); keChuLuu_(p); return keChu_(); };
 KM_API.chu_ke_ls = function (p) { sqChu_(p.pass); var r = keLs_(p); r.xin = keXinCho_(); return r; };
