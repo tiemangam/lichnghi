@@ -644,7 +644,11 @@ function sqKhoBep_(p) {
 /* ---------- SỔ QUÁN: quản lý xem kho (chức năng "kho", anh Đạt bật trong Điều hành → Nhân viên) ---------- */
 function sqKhoQuyen_(nv) { if ((nv.chucNang || []).indexOf('kho') < 0) throw new Error('Em chưa được mở chức năng Xem kho. Nhờ anh Đạt bật trong Điều hành → Nhân viên.'); }
 function sqKhoNV_(nv, p) { sqKhoQuyen_(nv); var j = sqKhoTinh_(p || {}); if (khongDau_(nv.vai) !== 'quan ly') delete j.doiChieu; return j; } // quản lý xem được Đối chiếu nhập – xuất
-function sqKhoBepNV_(nv, p) { sqKhoQuyen_(nv); return sqKhoBep_({ ngay: p && p.ngay }); }
+function sqKhoBepNV_(nv, p) {   // định lượng từng món là bí mật, chỉ anh Đạt xem (31/12/2026): nhân viên, quản lý chỉ nhận số tổng
+  sqKhoQuyen_(nv); var j = sqKhoBep_({ ngay: p && p.ngay });
+  (j.items || []).forEach(function (x) { x.links = (x.links || []).map(function (l) { return { bat: l.bat, mon: '', sl: 0 }; }); (x.days || []).forEach(function (d) { d.ds = []; }); });
+  delete j.monList; return j;
+}
 function sqKhoTuanNV_(nv, p) {
   sqKhoQuyen_(nv);
   var j = sqKhoTuan_(p || {}), I = j.tuanInfo;

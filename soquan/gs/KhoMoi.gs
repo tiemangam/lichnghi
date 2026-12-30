@@ -1193,24 +1193,28 @@ KM_API.chu_km_tien = function (p) { sqChu_(p.pass); return tkXem_(); };
 var SOCT_TAB = 'SQ_CongThuc', H_SOCT = ['Khóa', 'Tên', 'Loại (mon, me, bo)', 'Nội dung (JSON)', 'Sửa lúc', 'Bản trước (JSON)'];
 var SOCT_GIA = 'SQ_CongThucGia', H_SOCT_GIA = ['Khóa', 'Nguyên liệu', 'Giá tay (đ)', 'Cho lượng', 'Đơn vị', '1 đơn vị mua = ? đơn vị nhỏ', 'Sửa lúc'];
 function ctDoc_() { var m = {}; kmDoc_(SOCT_TAB, H_SOCT).forEach(function (r, i) { if (r[0]) m[String(r[0])] = { row: i + 2, ten: String(r[1]), loai: String(r[2]), nd: String(r[3] || ''), luc: String(r[4] || '') }; }); return m; }
-function ctGiaDoc_() { var m = {}; kmDoc_(SOCT_GIA, H_SOCT_GIA).forEach(function (r, i) { if (r[0]) m[String(r[0])] = { row: i + 2, t: String(r[1]), gia: kmSo1_(r[2]), cho: kmSo1_(r[3]), dv: String(r[4] || ''), quy: kmSo1_(r[5]) }; }); return m; }
+function ctGiaDoc_() { var m = {}; kmDoc_(SOCT_GIA, H_SOCT_GIA).forEach(function (r, i) { if (r[0]) m[String(r[0])] = { row: i + 2, t: String(r[1]), gia: kmSo1_(r[2]), cho: kmSo1_(r[3]), dv: String(r[4] || ''), quy: kmSo1_(r[5]), ngay: ctNgay_(r[6]) }; }); return m; }
+function ctNgay_(s) { s = String(s || ''); var a = s.match(/^(\d{4})-(\d\d)-(\d\d)/), b = s.match(/^(\d\d?)\/(\d\d?)\/(\d{4})/); return a ? a[0] : b ? b[3] + '-' + ('0' + b[2]).slice(-2) + '-' + ('0' + b[1]).slice(-2) : ''; }
 function ctNvl_(kho) {
-  var mua = kmMua_(), gia = kmGia_(mua), them = kmMonThem_(), cd = sqKhoCD_(), tay = ctGiaDoc_(), m = {};
+  var mua = kmMua_(), gia = kmGia_(mua), them = kmMonThem_(), cd = sqKhoCD_(), tay = ctGiaDoc_(), m = {}, ton = {}; try { ton = kmTon_(); } catch (e) { }
   kho.forEach(function (x) {
     var k = kmK_(x.t), s = cd[sqKhoK_(x.t)] || {}, h = them[k], g = h && h.gia > 0 ? { gia: h.gia, tu: 'giá anh nhập ở kho' } : gia[k] ? { gia: gia[k].gia, tu: gia[k].ngay + ' · ' + gia[k].moi } : {};
-    m[k] = { k: k, t: x.t, dv: x.dv, quy: s.quy > 0 ? s.quy : '', dvg: s.dvg || '', hao: s.hao > 0 ? s.hao : 0, gia: g.gia || '', tu: g.tu || '', kho: 1 };
+    m[k] = { k: k, t: x.t, dv: x.dv, quy: s.quy > 0 ? s.quy : '', dvg: s.dvg || '', hao: s.hao > 0 ? s.hao : 0, gia: g.gia || '', tu: g.tu || '', kho: 1, ton: ton[k] ? ton[k].ton : '' };
+    if (gia[k] && !(h && h.gia > 0)) { m[k].ngay = gia[k].ngay; m[k].moi = gia[k].moi; }
   });
+  var truoc = function (o, r, g) { if (o && o.ngay && r.ngay < o.ngay && !(o.ngayCu > r.ngay)) { o.giaCu = Math.round(g); o.ngayCu = r.ngay; } };   // giá lần mua liền trước, để báo tăng giảm
   mua.forEach(function (r) {   // đồ mua không vào kho (rau, đồ đi chợ…): lấy giá lần mua gần nhất theo tên trên hóa đơn
     if (r.kho || !(r.gia > 0) || !kmK_(r.ten)) return;
     var k = kmK_(r.ten), o = m[k]; if (o && o.kho) return;
     var can = /^(kg|g|lit|l|ml)$/.test(kmDv_(r.dv)); if (o && ((o.can && !can) || (o.can === can && o.ngay > r.ngay))) return;
-    m[k] = { k: k, t: r.ten, dv: r.dv, quy: '', dvg: '', hao: 0, gia: Math.round(r.gia), tu: r.ngay + ' · ' + r.moi, ngay: r.ngay, can: can };
+    m[k] = { k: k, t: r.ten, dv: r.dv, quy: '', dvg: '', hao: 0, gia: Math.round(r.gia), tu: r.ngay + ' · ' + r.moi, ngay: r.ngay, moi: r.moi, can: can };
   });
+  mua.forEach(function (r) { if (!(r.gia > 0)) return; if (r.kho) { truoc(m[kmK_(r.kho)], r, r.gia / r.hs); return; } var o = m[kmK_(r.ten)]; if (o && !o.kho && kmDv_(o.dv) === kmDv_(r.dv)) truoc(o, r, r.gia); });
   Object.keys(tay).forEach(function (k) {
     var a = tay[k], o = m[k] || (m[k] = { k: k, t: a.t, dv: a.dv, quy: '', dvg: '', hao: 0, gia: '', tu: '' });
-    if (a.gia > 0 && a.cho > 0) o.tay = { gia: a.gia, cho: a.cho, dv: a.dv }; else if (a.quy > 0 && !(o.quy > 0)) { o.quy = a.quy; o.dvg = a.dv; }
+    if (a.gia > 0 && a.cho > 0) o.tay = { gia: a.gia, cho: a.cho, dv: a.dv, ngay: a.ngay }; else if (a.quy > 0 && !(o.quy > 0)) { o.quy = a.quy; o.dvg = a.dv; }
   });
-  return Object.keys(m).map(function (k) { delete m[k].ngay; delete m[k].can; return m[k]; });
+  return Object.keys(m).map(function (k) { delete m[k].can; return m[k]; });
 }
 // giá bán 1 phần: menu quán trước, không có thì giá bán nhiều nhất trong báo cáo Sapo 30 ngày
 function ctGiaBan_() {
@@ -1226,7 +1230,7 @@ function ctXem_() {
   c.mon.forEach(function (m) { var k = khongDau_(m.ten); co[k] = 1; if ((m.bo || m.san) && !nd(k)) return; ds.push({ k: k, ten: m.ten, loai: 'mon', sapo: 1, ban: m.ban, gia: gb[k] || null, dl: m.ds, ct: nd(k), luc: nd(k) ? ct[k].luc : '' }); });
   Object.keys(ct).forEach(function (k) { var x = ct[k]; if (co[k] || x.loai === 'bo') return; ds.push({ k: k, ten: x.ten, loai: x.loai, ban: 0, gia: gb[k] || null, dl: [], ct: nd(k), luc: x.luc }); });
   var an = {}; kmProp_('CT_AN', []).forEach(function (k) { an[k] = 1; });   // món anh bỏ khỏi sổ: chỉ ẩn, công thức và kho giữ nguyên
-  return { ds: ds.filter(function (x) { return !an[x.k]; }), an: ds.filter(function (x) { return an[x.k]; }), nvl: ctNvl_(c.kho) };
+  return { ds: ds.filter(function (x) { return !an[x.k]; }), an: ds.filter(function (x) { return an[x.k]; }), nvl: ctNvl_(c.kho), homNay: homNay_() };
 }
 function ctAn_(p) {
   var ks = (Array.isArray(p.ks) ? p.ks : []).slice(0, 300).map(function (k) { return khongDau_(k); }).filter(Boolean), co = {}; if (!ks.length) throw new Error('Chưa chọn món nào.');
@@ -1290,10 +1294,42 @@ function ctGiaLuu_(p) {
     if (p.bo && !cu) return {}; sh.getRange(cu ? cu.row : sh.getLastRow() + 1, 1, 1, r.length).setValues([r]); return {};
   });
 }
-KM_API.chu_ct_xem = function (p) { sqChu_(p.pass); return ctXem_(); };
-KM_API.chu_ct_luu = function (p) { sqChu_(p.pass); return ctLuu_(p); };
-KM_API.chu_ct_xoa = function (p) { sqChu_(p.pass); return ctXoa_(p); };
-KM_API.chu_ct_an = function (p) { sqChu_(p.pass); return ctAn_(p); };
-KM_API.chu_ct_gia = function (p) { sqChu_(p.pass); return ctGiaLuu_(p); };
-KM_API.chu_ct_ban = function (p) { sqChu_(p.pass); return ctBan_(p); };
-KM_API.chu_ct_goc = function (p) { sqChu_(p.pass); return ctGoc_(p); };
+/* Mã riêng của sổ (31/12/2026, anh Đạt dặn: công thức chỉ mình anh xem). Chỉ lưu bản băm, không lưu mã. Sai 5 lần thì khóa 15 phút. Mở xong nhận vé 6 tiếng, có vé mới đọc, ghi được công thức. */
+function ctBam_(ma, muoi) { var s = ma; for (var i = 0; i < 300; i++) s = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, muoi + '|' + s, Utilities.Charset.UTF_8)); return s; }
+function ctVe_(p) { sqChu_(p.pass); var m = kmProp_('CT_MA', null), v = String(p.ve || ''); if (!m || !/^[\w-]{30,}$/.test(v) || CacheService.getScriptCache().get('ct_ve_' + v) !== m.muoi) throw new Error('Sổ đang khóa, nhập mã để mở.'); }
+function ctVeMoi_(m) { var v = Utilities.getUuid(); CacheService.getScriptCache().put('ct_ve_' + v, m.muoi, 21600); return v; }
+function ctThu_(ma) {   // thử mã, đếm số lần sai. Đúng thì trả số lần sai từ lần mở trước
+  var m = kmProp_('CT_MA', null), s = kmProp_('CT_SAI', {}), nay = Date.now(); if (!m) throw new Error('Chưa tạo mã cho sổ.');
+  if (s.den > nay) throw new Error('Sai nhiều lần quá. Chờ ' + Math.ceil((s.den - nay) / 60000) + ' phút rồi thử lại.');
+  if (ctBam_(String(ma || ''), m.muoi) === m.bam) { kmPropGhi_('CT_SAI', {}); return s.tong || 0; }
+  s = { n: (s.n || 0) + 1, tong: (s.tong || 0) + 1 }; if (s.n >= 5) { s.n = 0; s.den = nay + 900000; } kmPropGhi_('CT_SAI', s);
+  throw new Error(s.den ? 'Sai 5 lần, sổ khóa 15 phút.' : 'Mã chưa đúng, còn ' + (5 - s.n) + ' lần.');
+}
+function ctCat_(p) {   // bản cất phòng hờ: file riêng trong Drive của quán, mỗi tuần một bộ, giữ 12 bộ
+  var c = kmProp_('CT_CAT', {}), hn = homNay_(); if (!p.ngay && c.ngay && c.ngay > congNgay_(hn, -7)) return { ngay: c.ngay };
+  return khoa_(function () {
+    var f = c.id ? SpreadsheetApp.openById(c.id) : SpreadsheetApp.create('Gặm - Bản cất Sổ công thức (riêng tư)');   // mở không được thì báo lỗi, không tự tạo file khác
+    if (!c.id) kmPropGhi_('CT_CAT', { id: f.getId(), ngay: '' });
+    [[kmTab_(SOCT_TAB, H_SOCT), 'Công thức'], [kmTab_(SOCT_GIA, H_SOCT_GIA), 'Giá'], [sqTabDL_(), 'Định lượng']].forEach(function (a) {
+      var v = a[0].getDataRange().getValues().map(function (r) { return r.map(String); }), ten = hn + ' ' + a[1], sh = f.getSheetByName(ten) || f.insertSheet(ten); sh.clearContents(); sh.getRange(1, 1, v.length, v[0].length).setNumberFormat('@').setValues(v);
+    });
+    var ngays = {}; f.getSheets().forEach(function (s) { var d = s.getName().match(/^(\d{4}-\d\d-\d\d) (Công thức|Giá|Định lượng)$/); if (d) (ngays[d[1]] = ngays[d[1]] || []).push(s); });
+    Object.keys(ngays).sort().reverse().slice(12).forEach(function (d) { ngays[d].forEach(function (s) { f.deleteSheet(s); }); });
+    kmPropGhi_('CT_CAT', { id: f.getId(), ngay: hn }); return { ngay: hn };
+  });
+}
+KM_API.chu_ct_khoa = function (p) { sqChu_(p.pass); return { co: !!kmProp_('CT_MA', null) }; };
+KM_API.chu_ct_mo = function (p) { sqChu_(p.pass); return khoa_(function () { var sai = ctThu_(p.ma); return { ve: ctVeMoi_(kmProp_('CT_MA', null)), sai: sai, cat: kmProp_('CT_CAT', {}).ngay || '' }; }); };
+KM_API.chu_ct_ma = function (p) {   // tạo mã lần đầu, hoặc đổi mã (phải đúng mã cũ)
+  sqChu_(p.pass); var moi = String(p.moi || ''); if (moi.length < 6 || moi.length > 60) throw new Error('Mã cần từ 6 ký tự trở lên.'); if (moi === String(p.pass)) throw new Error('Đặt mã khác mật khẩu Điều hành nhé.');
+  return khoa_(function () { if (kmProp_('CT_MA', null)) ctThu_(p.cu); var m = { muoi: Utilities.getUuid() }; m.bam = ctBam_(moi, m.muoi); kmPropGhi_('CT_MA', m); return { ve: ctVeMoi_(m), sai: 0, cat: kmProp_('CT_CAT', {}).ngay || '' }; });
+};
+KM_API.chu_ct_dong = function (p) { sqChu_(p.pass); if (/^[\w-]{30,}$/.test(String(p.ve || ''))) CacheService.getScriptCache().remove('ct_ve_' + p.ve); return {}; };
+KM_API.chu_ct_cat = function (p) { ctVe_(p); return ctCat_(p); };
+KM_API.chu_ct_xem = function (p) { ctVe_(p); return ctXem_(); };
+KM_API.chu_ct_luu = function (p) { ctVe_(p); return ctLuu_(p); };
+KM_API.chu_ct_xoa = function (p) { ctVe_(p); return ctXoa_(p); };
+KM_API.chu_ct_an = function (p) { ctVe_(p); return ctAn_(p); };
+KM_API.chu_ct_gia = function (p) { ctVe_(p); return ctGiaLuu_(p); };
+KM_API.chu_ct_ban = function (p) { ctVe_(p); return ctBan_(p); };
+KM_API.chu_ct_goc = function (p) { ctVe_(p); return ctGoc_(p); };
