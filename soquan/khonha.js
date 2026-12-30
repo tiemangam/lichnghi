@@ -411,7 +411,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
     else { k._h = null; t = timG(lay); k.innerHTML = t[0] || (timG(!lay)[0] ? '<p class="g-trong">Món này nằm bên '+(lay ? 'Nhập vào' : 'Lấy ra')+'.</p><button class="g-nut'+(lay ? '' : ' r')+'" data-che="'+(lay ? 'nhap' : 'lay')+'">Qua '+(lay ? 'Nhập vào' : 'Lấy ra')+'</button>' : '<p class="g-trong">Không có món này.</p>'); dayG(t[1] ? (lay ? nutLay() : nutLuu()) : navG()); }
     on('[data-xepmo]', function(){ V.xep = null; V.xepK = ''; vao('xep'); }); ganK(); nutLG(); on('[data-t]', function(b){ chon(b.getAttribute('data-t')); }); on('[data-che]', function(b){ V.che = b.getAttribute('data-che'); tabG(); kqTim(); });
   }
-  function chaoG(){ var t = String((D && D.ten) || '').trim(), v = { bep:'hậu bếp', pv:'phục vụ', ql:'quản lý', tn:kd(o.vai()).indexOf('ke toan') >= 0 ? 'kế toán' : 'thu ngân' }[vaiG()]; return 'Chào '+(t ? t.charAt(0).toUpperCase()+t.slice(1)+' ' : '')+v+', ngày mới vui nha!'; }
+  function chaoG(){ var t = String((D && D.ten) || '').trim().replace(/\s+(bếp|phục vụ)$/i, ''); return 'Chào '+(t ? t.charAt(0).toUpperCase()+t.slice(1) : 'bạn')+', ngày mới vui nha!'; }
   function tabG(){ var c0 = box.querySelector('#gHoi'); if (c0) c0.textContent = 'Hôm nay bạn '+(cheG() === 'lay' ? 'lấy' : 'nhập')+' gì?'; [].forEach.call(box.querySelectorAll('.g-tab [data-che]'), function(b){ var c = b.getAttribute('data-che'); b.className = c === cheG() ? 'on' : ''; }); }
   function veG(){
     var T = { so:'Lịch sử', cuoi:'Cuối ngày', dat:'Đặt hàng', kiem:'Kiểm kê' }, day = '<div class="g-day" id="gDay"></div>', a = V.man.split(':'), g, h, ds, el;
