@@ -16,7 +16,7 @@
  */
 
 var SQ_NV = 'SQ_NhanVien', SQ_META = 'SQ_Phieu', SQ_ALIAS = 'SQ_TenGoiKhac';
-var H_SQ_NV = ['Tên', 'Mã PIN', 'Vai trò', 'Nghỉ làm (gõ x)', 'Chức năng', 'Sửa lúc', 'Số điện thoại', 'Ngày sinh'];
+var H_SQ_NV = ['Tên', 'Mã PIN', 'Vai trò', 'Nghỉ làm (gõ x)', 'Chức năng', 'Sửa lúc', 'Số điện thoại', 'Ngày sinh', 'Bộ phận', 'Mã'];
 var H_SQ_META = ['ID phiếu', 'Loại', 'Ngày', 'Người nhập', 'Mối', 'Ảnh (file ID)', 'AI đọc (JSON)', 'Các dòng (JSON)',
   'Tổng trên ảnh', 'Cộng các dòng', 'Ghi chú NV', 'Trạng thái', 'Câu hỏi của anh', 'Trả lời NV', 'Duyệt lúc', 'Tạo lúc', 'Thông tin thêm (JSON)', 'Tổng'];
 var M = { ID: 0, LOAI: 1, NGAY: 2, NGUOI: 3, MOI: 4, ANH: 5, AI: 6, DONG: 7, TONGANH: 8, CONG: 9, GHICHU: 10, TT: 11, HOI: 12, TRALOI: 13, DUYETLUC: 14, TAOLUC: 15, THEM: 16, TONG: 17 };
@@ -145,7 +145,7 @@ var SQ_API = {
   chu_vc_ds: function (p) { sqChu_(p.pass); return vcDs_(); },
   chu_vc_huy: function (p) { sqChu_(p.pass); return vcHuy_(p); },
   /* ---- nhân viên ---- */
-  nv_vao: function (p) { var nv = sqNV_(p.pin); return { ten: nv.ten, vai: nv.vai, chucNang: nv.chucNang, homNay: homNay_() }; },
+  nv_vao: function (p) { var nv = sqNV_(p.pin); return { ten: nv.ten, vai: nv.vai, chucNang: nv.chucNang, bp: nv.bp || '', the: nvThe_(nv.ma), homNay: homNay_() }; },
   nv_dulieu: function (p) { var nv = sqNV_(p.pin); return sqDuLieuNV_(nv); },
   nv_doc: function (p) { sqNV_(p.pin); return sqDocAnh_(p); },
   nv_luu_hd: function (p) { var nv = sqNV_(p.pin); return sqLuuHD_(nv, p); },
@@ -177,7 +177,8 @@ var SQ_API = {
   chu_trang_thai: function () { return { coMatKhau: !!PropertiesService.getScriptProperties().getProperty('CHU_PASS') }; },
   chu_tao_pass: function (p) { return sqTaoPass_(p); },
   chu_doi_pass: function (p) { sqChu_(p.pass); return sqDoiPass_(p); },
-  chu_nv_ds: function (p) { sqChu_(p.pass); return sqNVDs_(); },
+  chu_nv_ds: function (p) { sqChu_(p.pass); return nvDsChu_(); },
+  chu_nv_day: function (p) { sqChu_(p.pass); return nvDay_(p.cu); },
   chu_nv_luu: function (p) { sqChu_(p.pass); return sqNVLuu_(p); },
   chu_luong_ds: function (p) { sqChu_(p.pass); return sqLuongDs_(); },
   chu_luong_luu: function (p) { sqChu_(p.pass); return sqLuongLuu_(p); },
@@ -273,7 +274,7 @@ function sqNV_(pin) {
   var rows = sqCacheGet_('sq_nv');
   if (!rows) { rows = layFile_().getSheetByName(SQ_NV).getDataRange().getValues().map(function (r) { return r.map(String); }); sqCachePut_('sq_nv', rows, 300); }
   for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][1]).trim() === pin && !/x/i.test(String(rows[i][3]))) return { ten: String(rows[i][0]).trim(), vai: String(rows[i][2]).trim(), chucNang: sqTachCN_(rows[i][4], rows[i][2]) };
+    if (String(rows[i][1]).trim() === pin && !/x/i.test(String(rows[i][3]))) return { ten: String(rows[i][0]).trim(), vai: String(rows[i][2]).trim(), chucNang: sqTachCN_(rows[i][4], rows[i][2]), bp: sqBP_(rows[i][8], rows[i][2]), ma: String(rows[i][9] || '').trim() };
   }
   if (ql && pin === ql) return qlNV();
   throw new Error('Sai mã PIN.');

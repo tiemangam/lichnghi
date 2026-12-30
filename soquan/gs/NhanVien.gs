@@ -3,10 +3,12 @@
  * Mỗi nhân viên: tên, mã PIN 4 số (không trùng), vai trò, các chức năng được dùng trong Sổ Quán, nghỉ làm.
  * Mật khẩu của anh Đạt: tạo lần đầu bằng mã quản lý (QL_KEY), sau đó đổi trong app.
  */
-var SQ_CHUC_NANG = { hd: 'Chụp hóa đơn', dicho: 'Đi chợ', td: 'Hóa đơn quen', tn: 'Thu ngân cuối ca', sapo: 'Gửi số Sapo', huy: 'Hủy hàng', kho: 'Xem kho (cần đặt, tủ bếp, kiểm tủ)', kiemke: 'Kiểm kê bếp', kiempv: 'Kiểm kê phục vụ', kiemdc: 'Kiểm kê dụng cụ', kiemchi: 'Kiểm chi phí ngày (dò hóa đơn, đi chợ, chi tại quầy)', dodung: 'Xuất đồ dùng (cấp / thu áo, tạp dề…)' };
+var SQ_CHUC_NANG = { hd: 'Chụp hóa đơn', dicho: 'Đi chợ', td: 'Hóa đơn quen', tn: 'Thu ngân cuối ca', sapo: 'Gửi số Sapo', huy: 'Hủy hàng', kho: 'Xem kho (cần đặt, tủ bếp, kiểm tủ)', kiemke: 'Kiểm kê bếp', kiempv: 'Kiểm kê phục vụ', kiemdc: 'Kiểm kê dụng cụ', kiemchi: 'Kiểm chi phí ngày (dò hóa đơn, đi chợ, chi tại quầy)', dodung: 'Xuất đồ dùng (cấp / thu áo, tạp dề…)', xemhd: 'Xem lại hóa đơn tháng (tổng theo mối, dò trùng)' };
+var NV_BP = { PV: 'Phục vụ', BEP: 'Bếp', KHAC: 'Khác' };   // bộ phận: quyết định dùng lịch nghỉ nào. Khác = không có lịch nghỉ trong app
+function sqBP_(v, vai) { v = String(v || '').trim().toUpperCase(); return NV_BP[v] ? v : /bep|di cho/.test(khongDau_(vai)) ? 'BEP' : khongDau_(vai) === 'bao ve' ? 'KHAC' : 'PV'; }
 var SQ_VAI_MAC_DINH = {
   'ke toan': ['hd', 'dicho', 'td', 'huy', 'kiemchi'], 'di cho': ['dicho', 'hd', 'td', 'huy'], 'thu ngan': ['tn', 'sapo', 'hd', 'td', 'huy'],
-  'quan ly': ['tn', 'sapo', 'kho', 'hd', 'dicho', 'td', 'huy', 'dodung'], 'bep': ['huy', 'hd', 'td', 'dicho'], 'phuc vu': ['huy']
+  'quan ly': ['tn', 'sapo', 'kho', 'hd', 'dicho', 'td', 'huy', 'dodung'], 'bep': ['huy', 'hd', 'td', 'dicho'], 'phuc vu': ['huy'], 'bao ve': []
 };
 function sqTachCN_(s, vai) {
   var ds = String(s || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return SQ_CHUC_NANG[x]; });
@@ -39,32 +41,91 @@ function sqNVDs_() {
   var v = layFile_().getSheetByName(SQ_NV).getDataRange().getValues().slice(1);
   return {
     chucNang: SQ_CHUC_NANG, vaiMacDinh: SQ_VAI_MAC_DINH,
-    ds: v.map(function (r, i) { return { row: i + 2, ten: String(r[0]).trim(), pin: String(r[1]).trim(), vai: String(r[2]).trim(), nghi: /x/i.test(String(r[3])), chucNang: sqTachCN_(r[4], r[2]), suaLuc: String(r[5] || ''), sdt: String(r[6] || '').trim(), sinh: sqNgaySinh_(r[7]) }; })
+    ds: v.map(function (r, i) { return { row: i + 2, ten: String(r[0]).trim(), pin: String(r[1]).trim(), vai: String(r[2]).trim(), nghi: /x/i.test(String(r[3])), chucNang: sqTachCN_(r[4], r[2]), suaLuc: String(r[5] || ''), sdt: String(r[6] || '').trim(), sinh: sqNgaySinh_(r[7]), bp: sqBP_(r[8], r[2]), ma: String(r[9] || '').trim() }; })
       .filter(function (x) { return x.ten; })
   };
 }
 function sqNVLuu_(p) {
-  var ten = chu_(p.ten, 40), pin = String(p.pin || '').trim(), vai = chu_(p.vai, 20);
+  var ten = chu_(p.ten, 40).replace(/[,|<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30), pin = String(p.pin || '').trim(), vai = chu_(p.vai, 20), cu = '', loiDay = '';
   if (!ten) throw new Error('Chưa ghi tên.');
   if (!/^\d{4}$/.test(pin)) throw new Error('Mã PIN phải đúng 4 số.');
   var cn = (p.chucNang || []).filter(function (x) { return SQ_CHUC_NANG[x]; });
-  if (!cn.length) throw new Error('Chọn ít nhất 1 chức năng cho ' + ten + '.');
+  if (!cn.length && khongDau_(vai) !== 'bao ve') throw new Error('Chọn ít nhất 1 chức năng cho ' + ten + '.');
   var sdt = String(p.sdt || '').replace(/[^\d+ .\-]/g, '').trim().slice(0, 16), sinh = String(p.sinh || '').trim();
   if (sinh && !/^\d{4}-\d{2}-\d{2}$/.test(sinh)) throw new Error('Ngày sinh chưa đúng (cần chọn đủ ngày/tháng/năm).');
-  return khoa_(function () {
-    var sh = layFile_().getSheetByName(SQ_NV), ds = sqNVDs_().ds, row = so_(p.row);
+  var kq = khoa_(function () {
+    var sh = layFile_().getSheetByName(SQ_NV), ds = sqNVDs_().ds, row = so_(p.row), x0 = ds.filter(function (x) { return x.row === row; })[0];
+    if (sh.getRange(1, 10).getValue() !== 'Mã') sh.getRange(1, 1, 1, H_SQ_NV.length).setValues([H_SQ_NV]);
+    if (x0 && x0.ten !== ten) cu = x0.ten;
     ds.forEach(function (x) {
       if (x.row === row) return;
       if (x.pin === pin && !x.nghi) throw new Error('Mã PIN ' + pin + ' đang là của ' + x.ten + ', chọn số khác.');
       if (khongDau_(x.ten) === khongDau_(ten) && !x.nghi) throw new Error('Đã có nhân viên tên ' + x.ten + '.');
     });
     if (sh.getRange(1, 7).getValue() !== 'Số điện thoại') { sh.getRange(1, 1, 1, H_SQ_NV.length).setValues([H_SQ_NV]); sh.getRange('G:H').setNumberFormat('@'); }
-    var vals = [[ten, pin, vai, p.nghi ? 'x' : '', cn.join(','), bayGio_(), sdt, sinh]];
+    var vals = [[ten, pin, vai, p.nghi ? 'x' : '', cn.join(','), bayGio_(), sdt, sinh, sqBP_(p.bp || (x0 && x0.bp), vai), (x0 && x0.ma) || nvMaMoi_()]];
     if (row >= 2 && ds.some(function (x) { return x.row === row; })) sh.getRange(row, 1, 1, H_SQ_NV.length).setValues(vals);
     else { row = sh.getLastRow() + 1; sh.getRange(row, 1, 1, H_SQ_NV.length).setValues(vals); }
     sqCacheXoa_('sq_nv');
     return { row: row };
   });
+  if (cu) nvDoiTen_(cu, ten);
+  if (Array.isArray(p.ca)) nvCaLuu_(ten, p.ca, sqBP_(p.bp, vai));
+  try { nvDay_(); } catch (e) { loiDay = String(e && e.message || e); PropertiesService.getScriptProperties().setProperty('NV_CHUA_DAY', loiDay.slice(0, 200)); }
+  kq.loiDay = loiDay ? 1 : 0; return kq;
+}
+
+/* ---------- MỘT DANH SÁCH NHÂN VIÊN (31/12/2026): Điều hành là gốc, Lịch nghỉ + chấm công lấy theo ----------
+ * Mỗi bạn có một Mã riêng không đổi. Lưu nhân viên xong thì đẩy danh sách sang app Lịch nghỉ; đẩy hỏng thì ccNhac (5 phút) đẩy lại. */
+function nvMaMoi_() { return 'NV' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
+function nvKhoa_() { var p = PropertiesService.getScriptProperties(), k = p.getProperty('NV_KHOA'); if (!k) { k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); p.setProperty('NV_KHOA', k); } return k; }
+// danh sách cho màn Nhân viên: kèm ca đang chọn và giờ từng ca của bạn đó
+function nvDsChu_() {
+  var j = sqNVDs_(), cai = ccCai_(), hs = ccHoSo_(); j.boPhan = NV_BP; j.caMau = CC_K;
+  j.ds.forEach(function (x) { var g = ccLich_(cai.gio[x.ten], hs[ccNoi_(x.ten, cai, hs)], x.vai); x.ca = g.ca; x.k = g.k; x.rieng = Object.keys(g.rieng).length > 0; x.mien = g.mien; });
+  return j;
+}
+function nvCaLuu_(ten, ca, bp) {
+  ca = ca.filter(function (c) { return c === 'K1' || c === 'K2' || c === 'FULL'; }); if (ca.indexOf('FULL') >= 0) ca = ['FULL'];
+  ccKhoa_(function () {
+    var c = ccCai_(), g = c.gio[ten] || {}, r = {}; ca.forEach(function (k) { if ((g.rieng || {})[k]) r[k] = g.rieng[k]; });
+    c.gio[ten] = { mien: ca.length ? false : !!g.mien, ca: ca, rieng: r, nghi: g.nghi || [], bp: bp }; ccCaiGhi_(c);
+  });
+}
+// đổi tên: giờ công, điện thoại, ca làm, nối bảng lương và các sổ có cột người làm đều đổi theo
+function nvDoiTen_(cu, moi) {
+  ccKhoa_(function () {
+    var c = ccCai_(), hs = ccHoSo_(), id = ccNoi_(cu, c, hs), ho = Object.prototype.hasOwnProperty;
+    if (id) c.noi[moi] = id; else if (ho.call(c.noi, cu)) c.noi[moi] = c.noi[cu]; delete c.noi[cu];
+    if (c.gio[cu]) { c.gio[moi] = c.gio[cu]; delete c.gio[cu]; } ccCaiGhi_(c);
+    layFile_().getSheets().forEach(function (sh) {
+      var t = sh.getName(), n = sh.getLastRow(), k = sh.getLastColumn(); if (t === SQ_NV || n < 2 || !k) return;
+      sh.getRange(1, 1, 1, k).getValues()[0].forEach(function (h, i) {
+        h = String(h).trim(); if (!(/^(Người( |$)|Tên người$|Nhân viên$)/.test(h) || ((t === CC_DOAN || t === CC_MAY) && h === 'Tên'))) return;
+        sh.getRange(2, i + 1, n - 1, 1).createTextFinder(cu).matchCase(true).matchEntireCell(true).replaceAllWith(moi);
+      });
+    });
+    SpreadsheetApp.flush(); ccQuenNho_('cc_may'); _CC_DOI[cu] = 1; _CC_DOI[moi] = 1;
+  });
+}
+// ai chưa có Mã thì cấp, rồi đẩy sang Lịch nghỉ. cu: { tên mới: [các tên cũ bên Lịch nghỉ] }
+function nvDay_(cu) {
+  var props = PropertiesService.getScriptProperties();
+  khoa_(function () {
+    var sh = layFile_().getSheetByName(SQ_NV), moi = 0;
+    sqNVDs_().ds.forEach(function (x) { if (!x.ma) { sh.getRange(x.row, 9, 1, 2).setValues([[x.bp, nvMaMoi_()]]); moi = 1; } });
+    if (moi) { sh.getRange(1, 1, 1, H_SQ_NV.length).setValues([H_SQ_NV]); SpreadsheetApp.flush(); sqCacheXoa_('sq_nv'); }
+  });
+  var cai = ccCai_(), ds = sqNVDs_().ds.filter(function (x) { return !x.nghi; }).map(function (x) { return { ma: x.ma, ten: x.ten, vai: x.vai, bp: x.bp, ca: ((cai.gio[x.ten] || {}).ca || []).join(', ') }; });
+  var r = UrlFetchApp.fetch(QL_NGHI_EXEC, { method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true, payload: JSON.stringify({ nv: 'ds', key: props.getProperty('QL_KEY'), khoa: nvKhoa_(), ds: ds, cu: cu || {} }) });
+  var j = sqJ_(r.getContentText(), {}) || {}; if (!j.ok) throw new Error(j.error || 'Lịch nghỉ chưa nhận (' + r.getResponseCode() + ')');
+  props.deleteProperty('NV_CHUA_DAY'); return { n: ds.length, doi: j.doi || [] };
+}
+function nvDayLai_() { try { if (PropertiesService.getScriptProperties().getProperty('NV_CHUA_DAY')) nvDay_(); } catch (e) { } }
+// thẻ mở Lịch nghỉ: mã nhân viên + hạn 30 ngày + chữ ký. Không có tên hay mã PIN trong thẻ
+function nvThe_(ma) {
+  if (!ma) return ''; var het = Date.now() + 30 * 86400e3;
+  return ma + '.' + het + '.' + Utilities.computeHmacSha256Signature('nghi|' + ma + '|' + het, nvKhoa_()).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('').slice(0, 40);
 }
 
 // sinh nhật nhân viên: báo ở Tổng quan từ 3 ngày trước đến đúng ngày

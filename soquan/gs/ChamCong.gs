@@ -123,7 +123,7 @@ function ccNoi_(ten, cai, hs) { // tên trong Sổ Quán → mã trong Bảng l�
 
 /* ---------- ca làm của 1 bạn: ca đã chọn + giờ chuẩn từng ca (giờ riêng đè lên giờ mặc định) ---------- */
 function ccLich_(g, h, vai) {
-  g = g || {}; var bep = h ? h.bep : /bếp/i.test(vai || ''), b = CC_K[bep ? 'BEP' : 'PV'], rieng = g.rieng || {}, k = {};
+  g = g || {}; var bep = g.bp ? g.bp === 'BEP' : h ? h.bep : /bếp/i.test(vai || ''), b = CC_K[bep ? 'BEP' : 'PV'], rieng = g.rieng || {}, k = {};
   Object.keys(b).forEach(function (c) { var t = rieng[c]; k[c] = Array.isArray(t) ? [t[0] || b[c][0], t[1] || b[c][1]] : [t || b[c][0], b[c][1]]; });
   var ca = g.mien ? [] : ['K1', 'K2', 'FULL'].filter(function (c) { return (g.ca || []).indexOf(c) >= 0; });
   var cs = ca.map(function (c) { return { c: c, vao: k[c][0], ra: k[c][1], a: ccPhut_(k[c][0]), e: ccPhut_(k[c][1]) }; }).sort(function (x, y) { return x.a - y.a; });
@@ -258,6 +258,15 @@ function ccKiemMay_(nv, ma) {
   if (m.tt !== 'ok') return 'Em đăng ký máy này trước nhé.';
   return '';
 }
+// điện thoại đầu tiên của mỗi bạn: bấm chấm công là nhớ luôn, anh khỏi duyệt. Từ máy thứ hai mới phải duyệt
+function ccMayDau_(nv, ma, p) {
+  if (ccMayTT_(ccMayNho_(), ma, nv.ten).tt === 'ok') return false;
+  var ds = ccMayRows_(), m = ccMayTT_(ds, ma, nv.ten); if (m.tt !== 'chua' || m.coMay) return false;
+  var sh = ccTab_(CC_MAY, H_CC_MAY), luc = ccLuc_().luc;
+  ds.filter(function (x) { return x.ten === nv.ten && x.tt === 'cho'; }).forEach(function (x) { sh.getRange(x._row, 4).setValue('bo'); });
+  sh.getRange(sh.getLastRow() + 1, 1, 1, 6).setValues([[ma, nv.ten, chu_(p.tenMay, 60), 'ok', luc, luc]]); SpreadsheetApp.flush(); ccQuenNho_('cc_may');
+  ccNK_('Máy đầu tiên', nv.ten, 'App tự nhớ: ' + (chu_(p.tenMay, 60) || 'máy mới')); return true;
+}
 function ccXinMay_(nv, p) {
   var ma = ccMayMa_(p.may), bao = 0;
   var loi = ccKhoa_(function () {
@@ -276,6 +285,7 @@ function ccXinMay_(nv, p) {
 function ccBam_(nv, p) {
   var ma = ccMayMa_(p.may), ip = ccIp_(p.ip), xin = !!p.xin, bao = null, mang = '';
   var loi = ccMotLan_(nv, p, function () {
+    ccMayDau_(nv, ma, p);
     var l = ccKiemMay_(nv, ma); if (l) return l;
     var cai = ccCai_(), dung = ccLaMang_(cai, ip);
     var vt = dung ? null : ccXemVT_(cai, p.vt), oQuan = !!(vt && vt.ok);
@@ -313,6 +323,7 @@ function ccQuen_(nv, p) {
   var ma = ccMayMa_(p.may), gio = String(p.gio || ''), g = ccPhut_(gio), bao = null;
   if (g == null || g > 1439) throw new Error('Em chọn giờ giúp nhé.');
   var loi = ccMotLan_(nv, p, function () {
+    ccMayDau_(nv, ma, p);
     var l = ccKiemMay_(nv, ma); if (l) return l;
     var L = ccLuc_(), rows = ccRows_(ccCong_(L.ngay, -3)).filter(function (x) { return x.ten === nv.ten; });
     if (p.loai === 'ra') {
@@ -436,7 +447,7 @@ function ccLichLuu_(p) { // giờ vô ca + ngày nghỉ trong tuần + nối b�
   if (ca.indexOf('FULL') >= 0) ca = ['FULL'];
   ca.forEach(function (c) { var t = (p.rieng || {})[c]; if (!t) return; if (!Array.isArray(t)) t = [t, CC_K.PV[c][1]]; var v = ccPhut_(t[0]), r = ccPhut_(t[1]), cn = c === 'FULL' ? 'Full ca' : c; if (v == null || r == null || v > 1439 || r > 1439) throw new Error('Giờ ' + cn + ' của ' + ten + ' chưa đúng.'); if (r <= v) throw new Error('Giờ ra ' + cn + ' phải sau giờ vô.'); rieng[c] = [ccGio_(v), ccGio_(r)]; });
   return ccKhoa_(function () {
-    var c = ccCai_(); c.gio[ten] = { mien: !!p.mien, ca: p.mien ? [] : ca, rieng: p.mien ? {} : rieng, nghi: (p.nghi || []).map(Number).filter(function (n) { return n >= 0 && n <= 6; }) };
+    var c = ccCai_(), bp0 = (c.gio[ten] || {}).bp; c.gio[ten] = { bp: bp0, mien: !!p.mien, ca: p.mien ? [] : ca, rieng: p.mien ? {} : rieng, nghi: (p.nghi || []).map(Number).filter(function (n) { return n >= 0 && n <= 6; }) };
     if (p.noi !== undefined) { if (p.noi) { Object.keys(c.noi).forEach(function (k) { if (k !== ten && c.noi[k] === p.noi) delete c.noi[k]; }); c.noi[ten] = String(p.noi); } else delete c.noi[ten]; }
     ccCaiGhi_(c); return {};
   });
@@ -467,6 +478,7 @@ function ccThang_(p) {
 function ccNhac() {
   var L = ccLuc_(), props = PropertiesService.getScriptProperties(), p = ccPhut_(L.gio);
   props.setProperty('CC_NHAC_LUC', L.luc);
+  nvDayLai_();   // danh sách nhân viên chưa sang được Lịch nghỉ thì đẩy lại
   qlNghi_();   // đơn nghỉ mới → báo app quản lý (Fcm.gs)
   if (p < 360 || !props.getProperty('FCM_SA')) return;
   var cai = ccCai_(), hs = ccHoSo_(), rows = ccRows_(L.ngay, L.ngay), da = sqJ_(props.getProperty('CC_DA_NHAC'), {}), tk = null, gui = 0;
