@@ -55,7 +55,7 @@ function kmBu_() {
   var so = kmSo_().filter(function (x) { return !x.bo && x.ngay >= KM_BATDAU; }); _KM_BU = {};
   if (!so.length) return _KM_BU;
   var A = {}, ngays = {}; so.forEach(function (x) { ngays[x.ngay] = 1; var d = A[x.k] || (A[x.k] = {}); (d[x.ngay] = d[x.ngay] || []).push(x); });
-  var S = {}, sh = sqTabKho_(); sqKhoMeta_().forEach(function (x) { if (x.loai !== 'kho' || x.ngay < KM_BATDAU) return; ngays[x.ngay] = 1; var m = S[x.ngay] = {}; sqKhoMon_(sqJ_(String(sh.getRange(x.row, 5).getValue() || ''), [])).forEach(function (a) { m[kmK_(a[0])] = a; }); });
+  var S = {}, mt = sqKhoMeta_().filter(function (x) { return x.loai === 'kho' && x.ngay >= KM_BATDAU; }), oo = sqKhoO_(mt); mt.forEach(function (x) { ngays[x.ngay] = 1; var m = S[x.ngay] = {}; sqKhoMon_(sqJ_(oo[x.row], [])).forEach(function (a) { m[kmK_(a[0])] = a; }); });
   var ds = Object.keys(ngays).sort();
   Object.keys(A).forEach(function (k) {
     var L = 0, R = null, gd = '';

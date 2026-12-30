@@ -46,13 +46,35 @@ function ccXemVT_(c, v) { // null = không gửi vị trí
 }
 function ccVTGhi_(ghi) { var a = /VITRI vao (\d+)m/.exec(ghi || ''), b = /VITRI ra (\d+)m/.exec(ghi || ''); return a || b ? { vao: a ? +a[1] : null, ra: b ? +b[1] : null } : null; }
 function ccVTLuu_(p) {
-  return khoa_(function () {
+  return ccKhoa_(function () {
     var c = ccCai_(), v = c.vt || {};
     if ('tat' in p) v.tat = p.tat ? 1 : 0;
     if (p.vt) { var d = ccDiem_(p.vt); if (!d) throw new Error('Chưa đọc được vị trí.'); if (d.acc > 60) throw new Error('Vị trí chưa đủ rõ (lệch tới ' + Math.round(d.acc) + ' m). Anh ra chỗ thoáng rồi bấm lại.'); v.lat = d.lat; v.lng = d.lng; v.luc = ccLuc_().luc; }
     if (p.goc) { delete v.lat; delete v.lng; delete v.luc; }
     c.vt = v; ccCaiGhi_(c); return {};
   });
+}
+/* ---------- khóa riêng + nhớ tạm (31/12/2026): chấm công không đứng chờ kho, hóa đơn; xem thì không phải đọc bảng mỗi lần ---------- */
+var _CC_DOI = {};   // tên bạn vừa đổi giờ công trong lượt này
+function ccKhoa_(fn) {
+  var k = LockService.getUserLock(); if (!k.tryLock(20000)) throw new Error('Máy chủ đang bận, em bấm lại nhé.');
+  try { return fn(); } finally {
+    try { SpreadsheetApp.flush(); Object.keys(_CC_DOI).forEach(function (t) { ccQuenNho_(ccKhoaTen_(t)); }); _CC_DOI = {}; } finally { k.releaseLock(); }
+  }
+}
+function ccKhoaTen_(ten) { return 'cc_r_' + encodeURIComponent(ten).slice(0, 150); }
+// nhớ theo phiên bản: ghi xong thì đổi phiên bản, bản đang đọc dở có lưu trễ cũng không ai dùng
+function ccNho_(khoa, giay, fn) {
+  var v = sqCacheGet_('v_' + khoa) || 0, k = khoa + '_' + v, c = sqCacheGet_(k); if (c) return c;
+  c = fn(); sqCachePut_(k, c, giay); return c;
+}
+function ccQuenNho_(khoa) { sqCachePut_('v_' + khoa, Date.now() + Math.random(), 21600); }
+function ccRowsCua_(ten, tu) { return ccNho_(ccKhoaTen_(ten) , 600, function () { return { tu: tu, ds: ccRows_(tu).filter(function (x) { return x.ten === ten; }) }; }); }
+function ccMayNho_() { return ccNho_('cc_may', 600, ccMayRows_); }
+// điện thoại tự gửi lại khi mạng yếu: cùng một lần bấm (rid) thì chỉ ghi một lần
+function ccMotLan_(nv, p, fn) {
+  var rid = /^[a-z0-9]{8,40}$/i.test(String(p.rid || '')) ? 'cc_b_' + encodeURIComponent(nv.ten).slice(0, 150) + '_' + p.rid : '';
+  return ccKhoa_(function () { if (rid && sqCacheGet_(rid)) return ''; var l = fn(); if (rid && !l) sqCachePut_(rid, 1, 3600); return l; });
 }
 function ccNK_(loai, ten, ct) { var sh = ccTab_(CC_NK, H_CC_NK); sh.getRange(sh.getLastRow() + 1, 1, 1, 4).setValues([[ccLuc_().luc, loai, ten, ct]]); }
 
@@ -66,7 +88,7 @@ function ccRows_(tu, den) {
 function ccGhi_(x) {
   var sh = ccTab_(CC_DOAN, H_CC_DOAN), row = x._row || sh.getLastRow() + 1;
   sh.getRange(row, 1, 1, H_CC_DOAN.length).setValues([[x.id, x.ngay, x.ten, x.vao || '', x.ra || '', x.tt || '', x.dau || '', x.ghi || '', x.ipVao || '', x.ipRa || '', x.tao || ccLuc_().luc, x.sua || '', x.ai || '']]);
-  x._row = row; return x;
+  x._row = row; _CC_DOI[x.ten] = 1; return x;
 }
 function ccMayRows_() {
   var sh = ccTab_(CC_MAY, H_CC_MAY), n = sh.getLastRow(); if (n < 2) return [];
@@ -89,7 +111,7 @@ function ccHoSo_() {
     var cas = {}; Object.keys(d.std || {}).forEach(function (x) { cas[x] = 1; }); (d.shifts || []).forEach(function (s) { cas[s.ca] = 1; });
     out[k.split('/')[1]] = { ten: d.name || '', sapo: d.sapo || '', rate: +d.rate || 0, base: +d.base || 0, fixed: !!d.fixed, round9: !!d.round9, bep: d.grp === 'BEP', full: cas['Full ca'] && !cas['Ca 1'] && !cas['Ca 2'] ? true : (!Object.keys(cas).length && d.grp === 'BEP') };
   });
-  sqCachePut_('cc_hs2', out, 300);
+  sqCachePut_('cc_hs2', out, 1800);   // sửa bảng lương thì sqDoi_ (SoQuan.gs) xóa
   return out;
 }
 function ccNoi_(ten, cai, hs) { // tên trong Sổ Quán → mã trong Bảng lương
@@ -187,14 +209,15 @@ function ccChan_(g, segs, L) {
 /* ---------- nhân viên ---------- */
 function ccNguoi_(pin) {
   var nv = sqNV_(pin);
-  if (!sqNVDs_().ds.some(function (x) { return x.ten === nv.ten && !x.nghi; })) throw new Error('Mã này không phải của một nhân viên nên không chấm công được.');
+  var c = sqCacheGet_('sq_nv');   // sqNV_ vừa nạp
+  if (!(c ? c.slice(1).some(function (r) { return String(r[0]).trim() === nv.ten && !/x/i.test(String(r[3])); }) : sqNVDs_().ds.some(function (x) { return x.ten === nv.ten && !x.nghi; }))) throw new Error('Mã này không phải của một nhân viên nên không chấm công được.');
   return nv;
 }
 function ccXem_(nv, p) {
   var L = ccLuc_(), cai = ccCai_(), hs = ccHoSo_(), h = hs[ccNoi_(nv.ten, cai, hs)], g = ccLich_(cai.gio[nv.ten], h, nv.vai), ip = ccIp_(p.ip);
-  var tu = L.ngay.slice(0, 8) + '01', hq = ccCong_(L.ngay, -1), rows = ccTru_(ccRows_(ccCong_(tu, -3)).filter(function (x) { return x.ten === nv.ten; }), L);
+  var tu = L.ngay.slice(0, 8) + '01', hq = ccCong_(L.ngay, -1), nho = ccRowsCua_(nv.ten, ccCong_(tu, -3)), rows = ccTru_(nho.tu === ccCong_(tu, -3) ? nho.ds : ccRows_(ccCong_(tu, -3)).filter(function (x) { return x.ten === nv.ten; }), L);
   var mo = ccMo_(rows, nv.ten, L), ngay = mo ? mo.ngay : L.ngay, hn = rows.filter(function (x) { return x.ngay === ngay; });
-  var may = ccMayTT_(ccMayRows_(), ccMayMa_(p.may), nv.ten), thang = 0;
+  var may = ccMayTT_(ccMayNho_(), ccMayMa_(p.may), nv.ten), thang = 0;
   rows.forEach(function (x) { if (x.ngay >= tu) thang += ccTinh_(x, h, L, g).h; });
   var treo = rows.filter(function (x) { return !x.ra && x.tt !== 'cho' && x !== mo && x.ngay >= ccCong_(L.ngay, -3); }).pop();
   return {
@@ -228,6 +251,7 @@ function ccBaoCao_(nv, p) {
     ngay: Object.keys(ngay).sort().reverse().map(function (k) { ngay[k].doan.sort(function (a, b) { return a.vao < b.vao ? -1 : 1; }); return ngay[k]; }) };
 }
 function ccKiemMay_(nv, ma) {
+  if (ccMayTT_(ccMayNho_(), ma, nv.ten).tt === 'ok') return '';
   var m = ccMayTT_(ccMayRows_(), ma, nv.ten);
   if (m.tt === 'khac') { ccNK_('Chấm giùm', nv.ten, 'Bấm chấm công cho ' + nv.ten + ' trên máy của ' + m.cua); return 'Máy này đã đăng ký cho ' + m.cua + ', không chấm công cho người khác được.'; }
   if (m.tt === 'cho') return 'Máy của em đang chờ anh Đạt duyệt.';
@@ -236,13 +260,13 @@ function ccKiemMay_(nv, ma) {
 }
 function ccXinMay_(nv, p) {
   var ma = ccMayMa_(p.may), bao = 0;
-  var loi = khoa_(function () {
+  var loi = ccKhoa_(function () {
     var ds = ccMayRows_(), m = ccMayTT_(ds, ma, nv.ten);
     if (m.tt === 'khac') { ccNK_('Chấm giùm', nv.ten, 'Xin đăng ký máy của ' + m.cua + ' cho ' + nv.ten); return 'Máy này đã đăng ký cho ' + m.cua + '.'; }
     if (m.tt !== 'chua') return '';
     var sh = ccTab_(CC_MAY, H_CC_MAY);
     ds.filter(function (x) { return x.ten === nv.ten && x.tt === 'cho'; }).forEach(function (x) { sh.getRange(x._row, 4).setValue('bo'); });
-    sh.getRange(sh.getLastRow() + 1, 1, 1, 6).setValues([[ma, nv.ten, chu_(p.tenMay, 60), 'cho', ccLuc_().luc, '']]); bao = 1;
+    sh.getRange(sh.getLastRow() + 1, 1, 1, 6).setValues([[ma, nv.ten, chu_(p.tenMay, 60), 'cho', ccLuc_().luc, '']]); SpreadsheetApp.flush(); ccQuenNho_('cc_may'); bao = 1;
     return '';
   });
   if (loi) throw new Error(loi);
@@ -250,15 +274,15 @@ function ccXinMay_(nv, p) {
   return ccXem_(nv, p);
 }
 function ccBam_(nv, p) {
-  var ma = ccMayMa_(p.may), ip = ccIp_(p.ip), xin = !!p.xin, bao = null;
-  var loi = khoa_(function () {
+  var ma = ccMayMa_(p.may), ip = ccIp_(p.ip), xin = !!p.xin, bao = null, mang = '';
+  var loi = ccMotLan_(nv, p, function () {
     var l = ccKiemMay_(nv, ma); if (l) return l;
     var cai = ccCai_(), dung = ccLaMang_(cai, ip);
     var vt = dung ? null : ccXemVT_(cai, p.vt), oQuan = !!(vt && vt.ok);
-    if (vt && !oQuan && !xin) return vt.loi;
-    if (ccAn_(ip) && !oQuan) return CC_LOI_AN;
-    if (!dung && !oQuan && !xin) return 'Chưa thấy wifi quán. Em kết nối wifi quán rồi bấm lại.';
-    if (!dung && !oQuan && !ip) return 'Chưa đọc được mạng của máy. Em bật wifi rồi thử lại.';
+    if (vt && !oQuan && !xin) return mang = vt.loi;
+    if (ccAn_(ip) && !oQuan) return mang = CC_LOI_AN;
+    if (!dung && !oQuan && !xin) return mang = 'Chưa thấy wifi quán. Em kết nối wifi quán rồi bấm lại.';
+    if (!dung && !oQuan && !ip) return mang = 'Chưa đọc được mạng của máy. Em bật wifi rồi thử lại.';
     var L = ccLuc_(), rows = ccRows_(ccCong_(L.ngay, -1)).filter(function (x) { return x.ten === nv.ten; }), mo = ccMo_(rows, nv.ten, L), hn = rows.filter(function (x) { return x.ngay === L.ngay; });
     var cho = function (x) { if (dung) return; if (oQuan) { x.ghi = (x.ghi ? x.ghi + '; ' : '') + 'VITRI ' + (p.muon === 'ra' || p.muon === 'quenvao' ? 'ra ' : 'vao ') + vt.m + 'm'; return; } bao = x; x.tt = 'cho'; x.ghi = (x.ghi ? x.ghi + '; ' : '') + 'MANG ' + ip; };
     if (p.muon === 'ra') {
@@ -274,10 +298,12 @@ function ccBam_(nv, p) {
       x.vao = ccGio_(Math.min(chuan + 30, p0)); if (sau > x.vao) x.vao = sau;
       x.ra = L.gio; x.ipRa = ip; x.dau = 'Quên chấm VÀO → tính ' + x.vao + ' (giờ chuẩn +30p)';
     } else {
+      if (p.cu) { var hs1 = ccHoSo_(), h1 = hs1[ccNoi_(nv.ten, cai, hs1)]; if (ccQuenVao_(hn, L, ccLich_(cai.gio[nv.ten], h1, nv.vai))) return 'Giờ này sắp hết ca mà em chưa bấm vào. App đổi nút rồi, em coi lại và bấm giúp nhé.'; }   // màn trên máy để lâu
       var cuoi = hn[hn.length - 1]; if (cuoi && cuoi.ra > L.gio) return 'Giờ ra lần trước (' + cuoi.ra + ') đang trễ hơn bây giờ. Em nhắn anh Đạt sửa giúp.';
     }
     cho(x); ccGhi_(x); return '';
   });
+  if (mang && p.rid) { var x0 = ccXem_(nv, p); x0.tu = mang; x0.tuVT = p.vt ? 1 : 0; return x0; }   // app mới: chưa ghi vì mạng, app hỏi vị trí rồi gửi lại
   if (loi) throw new Error(loi);
   if (bao) qlBao_({ muc: 'cc', chu: 1, id: bao.id, title: '🕘 ' + qlTen_(nv.ten) + ' chấm công ngoài wifi quán', body: (p.muon === 'ra' ? 'Ra ca ' + bao.ra : p.muon === 'quenvao' ? 'Quên chấm vào, tính từ ' + bao.vao : 'Vào ca ' + bao.vao) + ', ngày ' + qlNgay_(bao.ngay) + '\nBấm để duyệt' });
   return ccXem_(nv, p);
@@ -286,7 +312,7 @@ function ccBam_(nv, p) {
 function ccQuen_(nv, p) {
   var ma = ccMayMa_(p.may), gio = String(p.gio || ''), g = ccPhut_(gio), bao = null;
   if (g == null || g > 1439) throw new Error('Em chọn giờ giúp nhé.');
-  var loi = khoa_(function () {
+  var loi = ccMotLan_(nv, p, function () {
     var l = ccKiemMay_(nv, ma); if (l) return l;
     var L = ccLuc_(), rows = ccRows_(ccCong_(L.ngay, -3)).filter(function (x) { return x.ten === nv.ten; });
     if (p.loai === 'ra') {
@@ -350,13 +376,13 @@ function ccViec_(mays, cai) { // việc chờ anh duyệt: máy mới + giờ c�
   return v;
 }
 function ccDuyet_(p) {
-  return khoa_(function () {
+  return ccKhoa_(function () {
     var L = ccLuc_();
     if (p.loai === 'may') {
       var ds = ccMayRows_(), x = ds.filter(function (r) { return String(r._row) === String(p.id) && r.tt === 'cho' && r.ma.slice(0, 8) === String(p.ma); })[0], sh = ccTab_(CC_MAY, H_CC_MAY);
       if (!x) throw new Error('Yêu cầu này đã xử lý rồi.');
       if (p.ok) ds.forEach(function (r) { if (r !== x && r.tt === 'ok' && (r.ten === x.ten || r.ma === x.ma)) sh.getRange(r._row, 4).setValue('bo'); });
-      sh.getRange(x._row, 4, 1, 3).setValues([[p.ok ? 'ok' : 'bo', x.xin, L.luc]]);
+      sh.getRange(x._row, 4, 1, 3).setValues([[p.ok ? 'ok' : 'bo', x.xin, L.luc]]); SpreadsheetApp.flush(); ccQuenNho_('cc_may');
       return {};
     }
     var d = ccRows_().filter(function (r) { return r.id === String(p.id) && r.tt === 'cho'; })[0]; if (!d) throw new Error('Yêu cầu này đã xử lý rồi.');
@@ -373,11 +399,11 @@ function ccMangThem_(ip, tay) {
 }
 function ccMangLuu_(p) {
   var ip = ccIp_(p.ip); if (!ip) throw new Error('Chưa đọc được địa chỉ mạng.'); if (!p.xoa && ccAn_(ip)) throw new Error(CC_LOI_AN);
-  return khoa_(function () { if (p.xoa) { var c = ccCai_(); c.mang = c.mang.filter(function (m) { return m.ip !== ip; }); ccCaiGhi_(c); return {}; } ccMangThem_(ip, true); return { theo: ccDuyetTheo_([ip]) }; });
+  return ccKhoa_(function () { if (p.xoa) { var c = ccCai_(); c.mang = c.mang.filter(function (m) { return m.ip !== ip; }); ccCaiGhi_(c); return {}; } ccMangThem_(ip, true); return { theo: ccDuyetTheo_([ip]) }; });
 }
 function ccMQ_(p) { // đặt / bỏ "máy ở quán" (máy để cố định, tự báo khi mạng quán đổi địa chỉ)
   var ma = String(p.mq || '');
-  return khoa_(function () {
+  return ccKhoa_(function () {
     var c = ccCai_();
     if (p.xoa) c.mq = c.mq.filter(function (m) { return m.id.slice(0, 8) !== ma.slice(0, 8); });
     else { ccMayMa_(ma); if (!c.mq.some(function (m) { return m.id === ma; })) c.mq.push({ id: ma, luc: ccLuc_().luc }); }
@@ -387,10 +413,10 @@ function ccMQ_(p) { // đặt / bỏ "máy ở quán" (máy để cố định, 
 function ccNhip_(p) {
   var c = ccCai_(), ma = String(p.mq || ''), ip = ccIp_(p.ip); if (!ma || !ip || !c.mq.some(function (m) { return m.id === ma; })) return { la: false }; if (ccAn_(ip)) return { la: true };
   var m = c.mang.filter(function (x) { return x.ip === ip; })[0]; if (m && Date.now() - (m.ms || 0) < 3600e3) return { la: true };
-  return khoa_(function () { ccMangThem_(ip, false); var k = ccCai_(); k.mq.forEach(function (x) { if (x.id === ma) x.gap = ccLuc_().luc; }); k.mang = k.mang.filter(function (x) { return x.tay || x.ms > Date.now() - 10 * 86400e3; }); ccCaiGhi_(k); return { la: true }; });
+  return ccKhoa_(function () { ccMangThem_(ip, false); var k = ccCai_(); k.mq.forEach(function (x) { if (x.id === ma) x.gap = ccLuc_().luc; }); k.mang = k.mang.filter(function (x) { return x.tay || x.ms > Date.now() - 10 * 86400e3; }); ccCaiGhi_(k); return { la: true }; });
 }
 function ccSua_(p) { // anh thêm / sửa / xóa 1 lần vào–ra
-  return khoa_(function () {
+  return ccKhoa_(function () {
     var L = ccLuc_(), x = null;
     if (p.id) { x = ccRows_().filter(function (r) { return r.id === String(p.id); })[0]; if (!x) throw new Error('Không thấy lần chấm này.'); }
     if (p.xoa) { if (!x) throw new Error('Không thấy lần chấm này.'); x.tt = 'bo'; x.sua = L.luc; x.ai = 'anh Đạt'; ccGhi_(x); return {}; }
@@ -409,7 +435,7 @@ function ccLichLuu_(p) { // giờ vô ca + ngày nghỉ trong tuần + nối b�
   var ca = (p.ca || []).filter(function (c) { return c === 'K1' || c === 'K2' || c === 'FULL'; }), rieng = {};
   if (ca.indexOf('FULL') >= 0) ca = ['FULL'];
   ca.forEach(function (c) { var t = (p.rieng || {})[c]; if (!t) return; if (!Array.isArray(t)) t = [t, CC_K.PV[c][1]]; var v = ccPhut_(t[0]), r = ccPhut_(t[1]), cn = c === 'FULL' ? 'Full ca' : c; if (v == null || r == null || v > 1439 || r > 1439) throw new Error('Giờ ' + cn + ' của ' + ten + ' chưa đúng.'); if (r <= v) throw new Error('Giờ ra ' + cn + ' phải sau giờ vô.'); rieng[c] = [ccGio_(v), ccGio_(r)]; });
-  return khoa_(function () {
+  return ccKhoa_(function () {
     var c = ccCai_(); c.gio[ten] = { mien: !!p.mien, ca: p.mien ? [] : ca, rieng: p.mien ? {} : rieng, nghi: (p.nghi || []).map(Number).filter(function (n) { return n >= 0 && n <= 6; }) };
     if (p.noi !== undefined) { if (p.noi) { Object.keys(c.noi).forEach(function (k) { if (k !== ten && c.noi[k] === p.noi) delete c.noi[k]; }); c.noi[ten] = String(p.noi); } else delete c.noi[ten]; }
     ccCaiGhi_(c); return {};

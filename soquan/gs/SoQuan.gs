@@ -69,14 +69,38 @@ function sqXuLy_(api, p) {
   try {
     var f = SQ_API[api] || KM_API[api] || CC_API[api];
     if (!f) throw new Error('Không có lệnh ' + api);
-    var r = f(p || {});
+    var r = sqDoc_(api, f, p || {});
     kmSau_(api, p || {}, r);   // kho: lưu hóa đơn xong tự nhập kho (KhoMoi.gs)
+    sqDoi_(api);   // có ghi thì bỏ số đang nhớ
     qlGui_();   // báo app quản lý (Fcm.gs)
     r.ok = true;
     return r;
   } catch (err) {
+    sqDoi_(api);
     return { ok: false, error: String(err && err.message || err) };
   }
+}
+
+/* ---------- nhớ kết quả các màn nặng (31/12/2026): nhiều bạn mở cùng lúc thì chỉ tính một lần. Lệnh nào không nằm trong SQ_CHI_XEM đều coi là có ghi → bỏ hết số đang nhớ ---------- */
+var SQ_NHO = { nv_dulieu: 90, nv_kho: 180, nv_kho_bep: 180, nv_kho_tuan: 180, nv_km_mo: 180, nv_km_dau: 180, nv_km_dat: 180, nv_ke: 180, nv_ke_ls: 180, nv_kk: 180, nv_chai: 180, nv_cg: 180, nv_nuoc: 180 };
+var SQ_CHI_XEM = /^(nv_(vao|dulieu|db_ds|db_menu|hd_ds|hd_xem|hd_thang|phieu|anh|km_mo|km_dau|km_so|km_dat|km_kiem_ds|ke|ke_ls|ke_goi|nuoc|chai|chai_nau|cg|kk|kho|kho_bep|kho_tuan|dc_ds|sapo_ds|suco_ds|kc|tn_ngay|tn_thang|thuong_ngay|bi_\w+|tb_\w+|cc|cc_\w+)|cc_nhip|ql_tb_\w+|kh_(menu|don|tim)|chu_(vao|trang_thai|bi_\w+|cc_\w+|db_ds|db_menu|db_khach|vc_ds|nv_ds|luong_ds|dg_ds|dg_xem|duyet_ds|phieu|anh|gia|mon|huy|tn|tong|cp|cp_tong|cp_nhom|cp_nhom_ds|cp_daxoa|sapo_ds|kho|kho_tuan|kho_bep|pl|pl_thang|pl_cd|quen_ds|ten_ds|ai_nx|ai_hoi|km_tong|km_soat|km_dat|km_ghep|km_sosanh|km_ct|ke|ke_ls|cg|kk|chai|chai_nau|ct_xem))$/;
+function sqDoc_(api, f, p) {
+  var giay = SQ_NHO[api]; if (!giay) return f(p);
+  var nv = sqNV_(p.pin), k = '';   // sai PIN thì dừng ở đây, không trả số đã nhớ
+  try {
+    var c = sqCache_(), ts = {}; Object.keys(p).sort().forEach(function (x) { if (x !== 'pin' && x !== 'api') ts[x] = p[x]; });
+    var tho = [api, nv.ten, nv.vai, nv.chucNang, ts, homNay_(), c.get('sq_pb') || 0];
+    k = 'sq_n_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(tho), Utilities.Charset.UTF_8));
+    var v = c.get(k); if (v) return JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(v), 'application/x-gzip')).getDataAsString('UTF-8'));
+  } catch (e) { }
+  var r = f(p);
+  if (k && !(r.k && Object.keys(r.k).some(function (x) { return r.k[x] && r.k[x].loi; }))) try { var z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(r), 'application/json')).getBytes()); if (z.length < 98000) sqCache_().put(k, z, giay); } catch (e) { }
+  return r;
+}
+function sqDoi_(api) {
+  if (SQ_CHI_XEM.test(api)) return;
+  try { SpreadsheetApp.flush(); } catch (e) { }
+  try { var c = sqCache_(); c.put('sq_pb', String(Date.now() + Math.random()), 21600); if (/^chu_(luong|nv)/.test(api)) c.remove('cc_hs2'); } catch (e) { }
 }
 
 var SQ_API = {

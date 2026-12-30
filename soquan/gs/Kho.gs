@@ -52,9 +52,15 @@ function sqKhoMeta_() {
   return a.map(function (r, i) { return { row: i + 2, ngay: chuanNgay_(r[0]), loai: String(r[1]), den: chuanNgay_(r[2]), n: so_(r[3]), luc: String(f[i][0] || '') }; })
     .filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.ngay) && (x.loai === 'kho' || x.loai === 'khoky'); });
 }
+// đọc cột số liệu của nhiều dòng: gom các dòng gần nhau thành một lần đọc (mỗi lần đọc bảng tốn 0,1 tới 1 giây)
+function sqKhoO_(rows) {
+  var sh = sqTabKho_(), o = {}, ds = rows.map(function (x) { return x.row; }).sort(function (a, b) { return a - b; }), i = 0;
+  while (i < ds.length) { var j = i; while (j + 1 < ds.length && ds[j + 1] - ds[j] <= 4) j++; sh.getRange(ds[i], 5, ds[j] - ds[i] + 1, 1).getValues().forEach(function (v, n) { o[ds[i] + n] = String(v[0] || ''); }); i = j + 1; }
+  return o;
+}
 function sqKhoDoc_(rows) {
-  var sh = sqTabKho_(), out = {};
-  rows.forEach(function (x) { out[x.row] = kmTron_(x, sqKhoMon_(sqJ_(String(sh.getRange(x.row, 5).getValue() || ''), []))); });
+  var o = sqKhoO_(rows), out = {};
+  rows.forEach(function (x) { out[x.row] = kmTron_(x, sqKhoMon_(sqJ_(o[x.row], []))); });
   return out;
 }
 
