@@ -821,7 +821,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 <script src="kiemke.js?v=1229h"></script>
 <script src="khoakhung.js?v=1224a"></script>
 <script src="thabi.js?v=1224b"></script>
-<script src="chamcong.js?v=1229a"></script>
+<script src="chamcong.js?v=1231a"></script>
 <script>
 (function(){
 'use strict';
@@ -849,15 +849,21 @@ function dmy(s){ var p=String(s||'').split('-'); return p.length===3 ? p[2]+'/'+
 function maPhieu(tien_to){ var d = homNay().replace(/-/g,''); var r = Math.random().toString(36).slice(2,6).toUpperCase(); return tien_to + d + r; }
 function toast(m, ms){ var t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(function(){ t.style.display='none'; }, ms||2800); }
 function busy(msg){ var b = document.createElement('div'); b.className='busy'; b.innerHTML='<div class="spin"></div><div>'+esc(msg)+'</div>'; document.body.appendChild(b); return function(){ b.remove(); }; }
+// lệnh chỉ xem: quá 30 giây thì ngắt, tự gọi lại một lần. Lệnh lưu: chờ tối đa 90 giây, không tự gửi lại
+var API_XEM = /^(kh_menu|nv_db_menu|nv_anh|nv_vao|nv_(dulieu|db_ds|hd_ds|hd_xem|hd_thang|phieu|kho|kho_bep|kho_tuan|dc_ds|sapo_ds|suco_ds|kc|tn_ngay|tn_thang|thuong_ngay|km_mo|km_dau|km_so|km_dat|ke|ke_ls|ke_goi|kk|chai|cg|nuoc|bi_xem))$/;
 function api(name, body, han){
+  if (!API_XEM.test(name)) return api1(name, body, han || (/^nv_(gui_hd|doc_nen|doc_lai|sapo_luu|db_anh)$/.test(name) ? 0 : 90000), !han);
+  var b = Object.assign({}, body); return api1(name, Object.assign({}, b), han || 30000).catch(function(e){ if (!/^M(ạng chậm|ất mạng)/.test(e.message) || document.hidden) throw e; return new Promise(function(ok){ setTimeout(ok, 1000); }).then(function(){ return api1(name, b, han || 40000); }); });
+}
+function api1(name, body, han, luu){
   body = body || {}; body.api = name; if (S.pin && !body.pin) body.pin = S.pin;
   // han (ms): quá thời gian thì ngắt để thử lại – điện thoại tắt màn hình / chuyển app / mạng chập chờn làm lệnh gửi treo mãi
   var ac = han && window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function(){ ac.abort(); }, han) : null;
-  if (ac) { API_DANG.push(ac); ac.bd = Date.now(); }
+  if (ac && !luu) { API_DANG.push(ac); ac.bd = Date.now(); }
   var xong = function(){ if (t) clearTimeout(t); if (ac) API_DANG = API_DANG.filter(function(x){ return x !== ac; }); };
   return fetch(EXEC, ac ? { method:'POST', body: JSON.stringify(body), signal: ac.signal } : { method:'POST', body: JSON.stringify(body) })
     .then(function(r){ return r.json(); }).then(function(j){ xong(); if (!j.ok) throw new Error(j.error||'Lỗi'); return j; },
-      function(e){ xong(); throw new Error(e && e.name === 'AbortError' ? 'Mạng chậm hoặc app bị tắt giữa chừng' : 'Mất mạng (' + ((e && e.message) || 'không gửi được') + ')'); });
+      function(e){ xong(); throw new Error(e && e.name === 'AbortError' ? (luu ? 'Mạng chậm, chưa chắc đã lưu. Em mở lại xem có chưa rồi hãy bấm lần nữa' : 'Mạng chậm hoặc app bị tắt giữa chừng') : 'Mất mạng (' + ((e && e.message) || 'không gửi được') + ')'); });
 }
 var API_DANG = [];
 // quay lại app sau khi tắt màn hình / chuyển app: lệnh gửi nào đã chờ quá 15 giây thì ngắt để tự gửi lại ngay
@@ -947,8 +953,7 @@ function vaoHome(){
   [].forEach.call($('tiles').querySelectorAll('.tile'), function(b){ b.onclick = function(){ moTile(b.getAttribute('data-t')); }; });
   if (!S.D) { var c = lsJ.get('gam_sq_D'); if (c && c.ten === S.ten) S.D = c; } // hiện ngay dữ liệu đã lưu trên máy
   if (S.D) { veMine(); veMoi(); veDot(); }
-  taiDuLieu();
-  taiDB();
+  taiDuLieu().then(taiDB); // lần lượt, để dành đường cho chấm công và kho
   veTB(); if (TB) TB.lamMoi(tbLuu, S.ten).then(function(){ veTB(); });
 }
 function taiDuLieu(){
@@ -3130,10 +3135,11 @@ function kmBao(j, ten){ if (j && j.khoLoi) toast(ten + ': đã lưu hóa đơn, 
 
 function moKho(){ show('kho'); veKoTab(); taiKo(); }
 function taiKo(){
-  $('koSub').textContent = 'Đang tải…';
+  if (!KO.d) { var c = lsJ.get('gam_sq_ko'); if (c && c.ten === S.ten && c.d) { KO.d = c.d; KO.b = c.b; veKo(); } } // thấy số lần trước ngay, số mới tới thì thay
+  $('koSub').textContent = KO.d ? 'Đang cập nhật số mới…' : 'Đang tải…';
   return Promise.all([api('nv_kho').then(function(j){ KO.d = j; }), api('nv_kho_bep').then(function(j){ KO.b = j; })])
-    .then(function(){ var d = KO.d; $('koSub').textContent = d && !d.trong ? (KO_THU[koDow(d.ngay)] + ' ' + koDm(d.ngay) + ' · chỉ xem, anh Đạt chỉnh') : 'Chưa có số kho'; veKo(); })
-    .catch(function(e){ $('koSub').textContent = 'Lỗi'; $('koBody').innerHTML = '<div class="note r">Chưa tải được: ' + esc(e.message) + '</div>'; });
+    .then(function(){ var d = KO.d; $('koSub').textContent = d && !d.trong ? (KO_THU[koDow(d.ngay)] + ' ' + koDm(d.ngay) + ' · chỉ xem, anh Đạt chỉnh') : 'Chưa có số kho'; veKo(); lsJ.set('gam_sq_ko', { ten: S.ten, d: KO.d, b: KO.b }); })
+    .catch(function(e){ if (KO.d) { $('koSub').textContent = 'Chưa cập nhật được, đang xem số lần trước'; return; } $('koSub').textContent = 'Lỗi'; $('koBody').innerHTML = '<div class="note r">Chưa tải được: ' + esc(e.message) + '</div>'; });
 }
 function veKoTab(){
   var d = KO.d, b = KO.b, nCan = d && !d.trong ? d.items.filter(function(x){ return x.tt; }).length : '', nBep = b && b.items ? b.items.filter(function(x){ return !x.tuTru && (x.muc === 'r' || x.muc === 'y'); }).length : '';

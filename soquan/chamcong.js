@@ -7,13 +7,17 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 function maMoi(){ var a = new Uint8Array(16); crypto.getRandomValues(a); return [].map.call(a, function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }
 function mayId(){ var m = ls.get('gam_cc_may'); if (!m) { m = maMoi(); ls.set('gam_cc_may', m); if (ls.get('gam_cc_may') !== m) return ''; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){} } return m; }
 function tenMay(){ var ua = navigator.userAgent || '', m = /iPhone|iPad|Android[^;)]*|Windows|Macintosh/.exec(ua), t = m ? m[0] : 'Máy', mm = /;\s*([^;)]+)\s+Build\//.exec(ua); return (t + (mm ? ' ' + mm[1] : '')).slice(0, 60); }
-function lay(url){ var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if (ac) ac.abort(); }, 5000);
-  return fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac ? ac.signal : undefined }).then(function(r){ return r.text(); }).then(function(s){ clearTimeout(t); var m = /(\d{1,3}\.){3}\d{1,3}/.exec(s); if (!m) throw new Error('ip'); return m[0]; }, function(e){ clearTimeout(t); throw e; }); }
+function lay(url, ac){ return fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac ? ac.signal : undefined }).then(function(r){ return r.text(); }).then(function(s){ var m = /(\d{1,3}\.){3}\d{1,3}/.exec(s); if (!m) throw new Error('ip'); return m[0]; }); }
 // iPhone bật Chuyển tiếp riêng tư iCloud (hoặc VPN 1.1.1.1): địa chỉ đọc được không phải của wifi đang dùng
 function laAn(ip){ return /^(104\.28|146\.75|140\.248|172\.(22[4-9]|23\d))\./.test(ip || ''); }
 var CACH_AN = '<ol style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>Vào <b>Cài đặt</b> của iPhone → <b>Wi-Fi</b>.</li><li>Bấm chữ <b>ⓘ</b> cạnh tên wifi quán.</li><li>Tắt <b>Giới hạn theo dõi địa chỉ IP</b>.</li><li>Tắt hẳn app này rồi mở lại.</li></ol><div style="margin-top:8px">Máy có bật VPN hoặc app 1.1.1.1 thì tắt luôn. Chỉ cần làm một lần với wifi quán.</div>';
 // địa chỉ mạng đang dùng: không nhớ lại, vì vừa đổi 4G ↔ wifi là khác liền
-function layIP(){ return lay('https://api.ipify.org').catch(function(){ return lay('https://ipv4.icanhazip.com'); }).catch(function(){ return lay('https://checkip.amazonaws.com'); }).catch(function(){ return ''; }); }
+// hỏi ba nơi cùng lúc, nơi nào trả lời trước thì lấy. Quá 4 giây thì trả rỗng = chưa đọc được (không có nghĩa là không có wifi)
+function layIP(){ return new Promise(function(ok){
+  var ac = window.AbortController ? new AbortController() : null, con = 3, xong = false, t = setTimeout(function(){ het(''); }, 4000);
+  function het(ip){ if (xong) return; xong = true; clearTimeout(t); if (ac) ac.abort(); ok(ip); }
+  ['https://api.ipify.org', 'https://ipv4.icanhazip.com', 'https://checkip.amazonaws.com'].forEach(function(u){ lay(u, ac).then(het, function(){ if (!--con) het(''); }); });
+}); }
 // vị trí điện thoại: chỉ hỏi lúc bấm. Chờ tối đa 12 giây lấy lần rõ nhất
 function layVT(){ return new Promise(function(ok, hu){
   if (!navigator.geolocation) return hu(new Error('Máy này không có định vị.'));
@@ -23,7 +27,23 @@ function layVT(){ return new Promise(function(ok, hu){
   if (xong) navigator.geolocation.clearWatch(id);
 }); }
 var CACH_VT = '<ul style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li><b>iPhone:</b> Cài đặt → Quyền riêng tư &amp; Bảo mật → Dịch vụ định vị → bật lên, chọn <b>Trang web Safari</b> → <b>Khi dùng ứng dụng</b>, bật <b>Vị trí chính xác</b>.</li><li><b>Android:</b> bật <b>Vị trí</b>, rồi Cài đặt → Ứng dụng → <b>Chrome</b> → Quyền → Vị trí → <b>Cho phép khi dùng</b>.</li><li>Tắt hẳn app này rồi mở lại, bấm chấm công, chọn <b>Cho phép</b>.</li></ul>';
-function goi(api, body){ body = Object.assign({ api: api }, body); return fetch(ls.get('gam_sq_exec') || EXEC0, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || 'Lỗi'); return j; }); }
+function goi(api, body, han){ body = Object.assign({ api: api }, body); var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if (ac) ac.abort(); }, han || 20000);
+  return fetch(ls.get('gam_sq_exec') || EXEC0, { method: 'POST', body: JSON.stringify(body), signal: ac ? ac.signal : undefined }).then(function(r){ return r.json(); }).then(function(j){ clearTimeout(t); if (!j.ok) throw new Error(j.error || 'Lỗi'); return j; }, function(){ clearTimeout(t); throw new Error('Mạng chậm'); }); }
+function cho(ms){ return new Promise(function(ok){ setTimeout(ok, ms); }); }
+function loiMang(e){ return /Mất mạng|Mạng chậm|bận|lock|quá nhiều|too many|service|timed? ?out/i.test(e && e.message || ''); }
+// gửi, mạng yếu thì tự gửi lại. Mỗi lần gửi đọc lại địa chỉ mạng (vừa nối wifi là nhận liền); cùng mã rid nên máy chủ chỉ ghi một lần
+function ben(fn, api, body, hans){ var i = 0;
+  return (function lan(){ return layIP().then(function(ip){ return fn(api, Object.assign({}, body, { may: mayId(), ip: ip }), hans[i]).then(function(j){ if (ip && j.wifi === 'ok') nhoIP(ip); j._ip = ip; return j; }); }).catch(function(e){ if (!loiMang(e) || ++i >= hans.length) throw e; return cho(i * 1200).then(lan); }); })();
+}
+var BAM = [15000, 20000, 25000];
+// mã của một lần bấm: bấm lại sau khi lỗi mạng thì vẫn dùng mã cũ, khỏi ghi hai lần
+var _rid = {}; function rid(k){ var x = _rid[k]; if (!x || Date.now() - x.t > 15 * 60e3) x = _rid[k] = { m: maMoi(), t: Date.now() }; return x.m; }
+function ridXong(k){ delete _rid[k]; }
+// những địa chỉ máy chủ đã xác nhận là wifi quán, để hiện "đang dùng wifi quán" ngay. Có ghi được hay không vẫn do máy chủ quyết
+function dsIP(){ try { return JSON.parse(ls.get('gam_cc_ipq') || '[]').filter(function(x){ return Date.now() - x.t < 3 * 86400e3; }); } catch(e){ return []; } }
+function nhoIP(ip){ ls.set('gam_cc_ipq', JSON.stringify(dsIP().filter(function(x){ return x.ip !== ip; }).concat({ ip: ip, t: Date.now() }).slice(-8))); }
+function quenIP(ip){ ls.set('gam_cc_ipq', JSON.stringify(dsIP().filter(function(x){ return x.ip !== ip; }))); }
+function laIPQuan(ip){ return !!ip && dsIP().some(function(x){ return x.ip === ip; }); }
 function gioVN(n){ return String(Math.round((n || 0) * 100) / 100).replace('.', ','); }
 function gioHien(g){ var m = /^(\d+):(\d\d)$/.exec(g || ''); if (!m) return g || ''; return +m[1] >= 24 ? ('0' + (+m[1] - 24)).slice(-2) + ':' + m[2] + ' (qua đêm)' : g; }
 
@@ -59,7 +79,7 @@ function canhNhac(moManCC){
       if (a === '0') return d.remove();
       if (a === '2') { d.remove(); return moManCC(); }
       ban = true; ve();
-      layIP().then(function(ip){ return goi('nv_cc_bam', { pin: ls.get('gam_sq_pin'), may: mayId(), ip: ip, muon: 'vao' }); }).then(function(){ d.innerHTML = '<div style="background:#FFFCF5;border-radius:24px;padding:30px;text-align:center;font:800 27px/1.3 \'Baloo 2\',sans-serif;color:#445803">✓ Đã chấm công vào<br>Làm vui nha ' + esc(j.ten) + '!</div>'; setTimeout(function(){ d.remove(); }, 1300); }).catch(function(e){ ban = false; ve(e.message || 'Chưa ghi được, em bấm lại nhé.'); });
+      ben(goi, 'nv_cc_bam', { pin: ls.get('gam_sq_pin'), muon: 'vao', cu: 1, rid: rid('vao') }, BAM).then(function(k){ if (k.tu) throw new Error(k.tu); ridXong('vao'); d.innerHTML = '<div style="background:#FFFCF5;border-radius:24px;padding:30px;text-align:center;font:800 27px/1.3 \'Baloo 2\',sans-serif;color:#445803">✓ Đã chấm công vào<br>Làm vui nha ' + esc(j.ten) + '!</div>'; setTimeout(function(){ d.remove(); }, 1300); }).catch(function(e){ ban = false; ve(loiMang(e) ? 'Mạng đang yếu, chưa ghi được. Em bấm lại nhé.' : e.message || 'Chưa ghi được, em bấm lại nhé.'); });
     };
     ve(); document.body.appendChild(d);
   }
@@ -81,26 +101,41 @@ function canhNhac(moManCC){
 
 /* ---------- màn chấm công trong Sổ Quán ---------- */
 function Man(o){ // o: {api, toast, box}
-  var J = null, IP = '', lech = 0, dh = null, dang = false, loi = '', xemBC = false, dvLoi = null, dangVT = false;
+  var J = null, IP = null, lech = 0, dang = false, dangTai = 0, loi = '', xemBC = false, dvLoi = null, dangVT = false, luot = 0, tuMay = false, luc = 0, bd = 0;
   var THU = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
   function dmy(s){ var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function bay(){ return new Date(Date.now() + lech + 7 * 3600e3).toISOString(); }
-  function nhan(j){ J = j; if (j.wifi === 'ok') dvLoi = null; lech = j.ms - Date.now(); loi = ''; if (j.may.tt === 'ok') ls.set('gam_cc_dk', '1'); ve(); return j; }
+  function hien(){ return !!document.querySelector('#v-cc:not(.hide)') && !document.hidden; }
+  function nhan(j){ _rid = {}; J = j; IP = '_ip' in j ? j._ip : IP; if (j.wifi === 'ok') dvLoi = null; else if (IP) quenIP(IP); lech = j.ms - Date.now(); loi = ''; tuMay = false; luc = Date.now(); if (j.may.tt === 'ok') { ls.set('gam_cc_dk', '1'); ls.set('gam_cc_j', JSON.stringify({ j: j, lech: lech })); } ve(); return j; }
+  // mở màn là thấy liền: số của lần trước trong ngày, cùng người. Xong mới hỏi máy chủ
+  function layCu(){ try { var c = JSON.parse(ls.get('gam_cc_j') || 'null'); if (!c || c.j.ten !== ls.get('gam_sq_ten') || c.j.ngay !== new Date(Date.now() + c.lech + 7 * 3600e3).toISOString().slice(0, 10)) return; J = c.j; lech = c.lech; tuMay = true; luc = 0; J.nhac = ''; } catch(e){} }
   function tai(){ if (!mayId()) { loi = 'Trình duyệt này không lưu được dữ liệu (đang mở ẩn danh?). Em mở app Nhà Gặm từ màn hình chính nhé.'; ve(); return Promise.resolve(); }
-    dang = true; ve(); return layIP().then(function(ip){ IP = ip; return o.api('nv_cc', { may: mayId(), ip: ip }, 30000); }).then(function(j){ dang = false; nhan(j); }).catch(function(e){ dang = false; loi = e.message; ve(); }); }
-  function gui(api, body){ if (dang) return; dang = true; ve();
-    return layIP().then(function(ip){ IP = ip; return o.api(api, Object.assign({ may: mayId(), ip: ip }, body), 45000); }).then(function(j){ dang = false; nhan(j); return j; }).catch(function(e){ dang = false; var m = e.message; o.toast(m, 6000); return tai().then(function(){ throw e; }); }); }
-  // mạng lạ: kèm vị trí điện thoại
-  function bamVT(m){ if (dang) return Promise.reject(new Error('')); dang = true; dangVT = true; dvLoi = null; ve();
-    return layVT().then(function(v){ dangVT = false; ve(); return layIP().then(function(ip){ IP = ip; return o.api('nv_cc_bam', { may: mayId(), ip: ip, muon: m, vt: v }, 45000); }); }).then(function(j){ dang = false; nhan(j); return j; }).catch(function(e){ dangVT = false; dang = false; dvLoi = e; o.toast(e.message, 6000); return tai().then(function(){ throw e; }); }); }
+    if (dang) return Promise.resolve(); var n = ++luot; dangTai = n; if (!J || loi) { loi = ''; ve(); }
+    layIP().then(function(ip){ if (n !== luot || !ip) return; if (IP !== ip) { IP = ip; if (J && tuMay) ve(); } });
+    return ben(o.api, 'nv_cc', {}, [15000, 20000]).then(function(j){ if (n !== luot) return; dangTai = 0; nhan(j); }).catch(function(e){ if (n !== luot) return; dangTai = 0; loi = loiMang(e) ? 'Mạng đang yếu, chưa cập nhật được. ' + (J ? 'Em vẫn bấm chấm công được.' : 'Em kiểm tra wifi rồi bấm Thử lại.') : e.message; ve(); }); }
+  function xongGui(){ dang = false; dangVT = false; }
+  function hong(e, k){ xongGui(); if (loiMang(e)) { loi = 'Mạng yếu quá, app gửi 3 lần chưa được. Em bấm lại nút chấm công, không sợ bị ghi hai lần.'; ve(); } else { if (k) ridXong(k); o.toast(e.message, 6000); loi = ''; tai(); ve(); } throw e; }
+  function batDau(){ dang = true; luot++; dangTai = 0; bd = Date.now(); loi = ''; ve(); }
+  function gui(api, body, k){ if (dang) return Promise.reject(new Error('')); batDau(); k = k || api;
+    return ben(o.api, api, Object.assign({ rid: rid(k) }, body), BAM).then(function(j){ xongGui(); ridXong(k); nhan(j); return j; }).catch(function(e){ return hong(e, k); }); }
+  // bấm là gửi liền. Máy chủ nói không phải wifi quán thì mới hỏi vị trí điện thoại rồi gửi lần nữa
+  function bam(m){ if (dang) return Promise.reject(new Error('')); batDau(); dvLoi = null;
+    var b = { muon: m, rid: rid(m), cu: Date.now() - luc > 10 * 60e3 ? 1 : 0 };
+    var vt = function(j){ dangVT = true; ve(); return layVT().then(function(v){ dangVT = false; bd = Date.now(); ve(); return ben(o.api, 'nv_cc_bam', Object.assign({ vt: v }, b), BAM); }, function(e){ nhan(j); dang = true; e.mang = 1; throw e; }); };
+    return ben(o.api, 'nv_cc_bam', b, BAM).then(function(j){ if (!j.tu) return j; return j.dv ? vt(j) : j; })
+      .then(function(j){ if (j.tu) { nhan(j); var e = new Error(j.tu); e.mang = 1; throw e; } xongGui(); ridXong(m); nhan(j); return j; })
+      .catch(function(e){ if (!e.mang) return hong(e, m); xongGui(); dvLoi = e; o.toast(e.message, 6000); ve(); throw e; }); }
+  // mạng vừa đổi, hoặc đang báo không thấy wifi: tự xem lại, bạn không phải bấm gì
+  function xemMang(){ if (!hien() || dang || dangTai || xemBC || !J) return; layIP().then(function(ip){ if (!ip || dang || dangTai || (ip === IP && !tuMay)) return; IP = ip; tai(); }); }
   function ve(){
     if (xemBC) return;
     var b = o.box, h = '';
     if (!J) { b.innerHTML = loi ? '<div class="note r">' + esc(loi) + '</div><button class="btn o" data-a="lai" style="margin-top:12px">Thử lại</button>' : '<p class="sub" style="padding:30px 0;text-align:center">Đang kiểm tra wifi và máy của em…</p>'; gan(); return; }
-    var j = J, khac = j.may.tt === 'khac', okMay = j.may.tt === 'ok', an = j.wifi === 'an', wifi = j.wifi === 'ok', dv = !wifi && !!j.dv && okMay, ngay = bay().slice(0, 10);
+    var j = J, khac = j.may.tt === 'khac', okMay = j.may.tt === 'ok', an = j.wifi === 'an' && !tuMay, wifi = tuMay ? laIPQuan(IP) : j.wifi === 'ok', chuaRo = tuMay ? !wifi : !wifi && !an && !j.coIp && j.wifi !== 'chuacai', dv = !wifi && !chuaRo && !!j.dv && okMay, ngay = bay().slice(0, 10);
     if (loi) h += '<div class="note r">' + esc(loi) + '</div>';
     if (khac) h += '<div class="note r"><b>Máy này đã đăng ký cho ' + esc(j.may.cua) + '</b></div>';
     else if (j.may.tt === 'cho') h += '<div class="note"><b>Đang chờ anh Đạt duyệt máy này</b></div>';
+    else if (chuaRo) h += '<div class="note"><b>' + (dangTai || tuMay ? 'Đang kiểm tra wifi…' : 'Chưa đọc được mạng của máy') + '</b><br>Em cứ bấm chấm công, khỏi cần chờ.</div>';
     else if (dv) h += '<div class="note"><b>Chưa thấy wifi quán</b><br>Em đang ở quán thì cứ bấm chấm công, app xem vị trí điện thoại.</div>';
     else if (an) h += '<div class="note"><b>iPhone đang ẩn địa chỉ mạng</b><br>Em nối đúng wifi rồi app vẫn không nhận ra được.</div>';
     else if (j.wifi === 'chuacai') h += '<div class="note"><b>Quán chưa cài wifi chấm công.</b> Chờ anh Đạt cài xong là dùng được.</div>';
@@ -110,10 +145,11 @@ function Man(o){ // o: {api, toast, box}
     if (j.may.tt === 'chua') {
       h += '<button class="btn cc" data-a="dk"' + (dang ? ' disabled' : '') + '>Đăng ký máy này</button><div class="card">' + (j.may.coMay ? 'Em đã có một máy khác. Anh Đạt duyệt máy này thì máy cũ hết chấm công được.' : 'Đăng ký một lần, chờ anh Đạt duyệt là chấm công được. Mỗi máy chỉ chấm cho một người, em nhớ dùng điện thoại của mình.') + '</div>';
     } else if (j.may.tt !== 'cho') {
-      var ra = !!j.mo, coTruoc = j.hn.length && !ra, chu = khac ? 'Chấm công' : ra ? 'Chấm công ra' : j.muon === 'quenvao' ? 'Chấm công ra' : coTruoc ? 'Vào ca lại' : 'Chấm công vào', duoc = okMay && (wifi || dv);
+      var ra = !!j.mo, coTruoc = j.hn.length && !ra, chu = khac ? 'Chấm công' : ra ? 'Chấm công ra' : j.muon === 'quenvao' ? 'Chấm công ra' : coTruoc ? 'Vào ca lại' : 'Chấm công vào', duoc = okMay && (wifi || dv || chuaRo);
       if (okMay && j.muon === 'quenvao') h += '<div class="note">Hôm nay em chưa bấm vào ca. Bấm ra bây giờ thì app tính giờ vào = giờ vô ca + 30 phút. Muốn ghi đúng giờ thì bấm “Em quên bấm” bên dưới.</div>';
-      h += '<button class="btn cc' + (duoc ? (ra || j.muon === 'quenvao' ? ' ra' : '') : ' tat') + '" data-a="bam"' + (dang ? ' disabled' : '') + '>' + (dangVT ? 'Đang xem vị trí…' : dang ? 'Đang ghi…' : chu) + '</button>';
+      h += '<button class="btn cc' + (duoc ? (ra || j.muon === 'quenvao' ? ' ra' : '') : ' tat') + '" data-a="bam"' + (dang ? ' disabled' : '') + '>' + (dangVT ? 'Đang xem vị trí…' : dang ? 'Đang ghi…' : chu) + '</button><div class="sub" id="ccCho" style="text-align:center;min-height:20px;margin-top:6px"></div>';
       if (khac) h += '<div class="card">Máy này không chấm công cho người khác được. Em dùng điện thoại đã đăng ký của em.</div>';
+      else if (chuaRo) h += '';
       else if (dv) {
         if (dvLoi) h += '<div class="card"><b>' + esc(dvLoi.message) + '</b>' + (dvLoi.chan ? CACH_VT : '') + (an ? '<div style="margin-top:10px"><b>Hoặc cho app nhận ra wifi quán</b>' + CACH_AN + '</div>' : '') + '</div>' + (j.coIp && !an ? '<button class="btn o" data-a="xin" style="margin-top:10px"' + (dang ? ' disabled' : '') + '>Em đang ở quán, gửi anh Đạt duyệt</button>' : '');
         else h += '<div class="card">Điện thoại hỏi vị trí thì em bấm <b>Cho phép</b>. App chỉ xem lúc em bấm chấm công, và chỉ lưu em cách quán bao nhiêu mét.</div>';
@@ -156,16 +192,20 @@ function Man(o){ // o: {api, toast, box}
     d.querySelector('[data-ok]').onclick = function(){ var g = d.querySelector('input').value; if (!g) { o.toast('Em chọn giờ giúp nhé'); return; } bo(); gui('nv_cc_quen', { loai: loai, id: id || '', gio: g }).then(function(){ o.toast('Đã gửi, chờ anh Đạt duyệt'); }).catch(function(){}); };
   }
   function gan(){ [].forEach.call(o.box.querySelectorAll('[data-a]'), function(x){ x.onclick = function(){ var a = x.getAttribute('data-a');
-    if (a === 'lai') tai();
+    if (a === 'lai') { x.disabled = true; x.textContent = 'Đang kiểm tra…'; dvLoi = null; tai(); }
     else if (a === 'bc') baoCao();
     else if (a === 'dk') gui('nv_cc_may', { tenMay: tenMay() }).then(function(){ o.toast('Đã gửi, chờ anh Đạt duyệt'); }).catch(function(){});
-    else if (a === 'bam' || a === 'xin') { var m = J.muon; (a === 'bam' && J.wifi !== 'ok' && J.dv && J.may.tt === 'ok' ? bamVT(m) : gui('nv_cc_bam', { muon: m, xin: a === 'xin' ? 1 : 0 })).then(function(j){ var c = j.hn[j.hn.length - 1] || {}; o.toast(a === 'xin' ? 'Đã ghi giờ, chờ anh Đạt duyệt' : m === 'vao' ? 'Đã vào ca lúc ' + c.vao + ' ✓' : 'Đã ra ca ✓ Em về cẩn thận nha', 4000); }).catch(function(){}); }
+    else if (a === 'bam' || a === 'xin') { var m = J.muon; (a === 'bam' ? bam(m) : gui('nv_cc_bam', { muon: m, xin: 1 }, 'xin' + m)).then(function(j){ var c = j.hn[j.hn.length - 1] || {}; o.toast(a === 'xin' ? 'Đã ghi giờ, chờ anh Đạt duyệt' : m === 'vao' ? 'Đã vào ca lúc ' + c.vao + ' ✓' : 'Đã ra ca ✓ Em về cẩn thận nha', 4000); }).catch(function(){}); }
     else if (a === 'treo') form('ra', J.treo.id, 'Ngày ' + dmy(J.treo.ngay).slice(0, 5) + ' em ra lúc mấy giờ?', 'Em vào ca lúc ' + esc(J.treo.vao) + '.');
     else if (a === 'quen') J.mo ? form('ra', '', 'Em đã ra lúc mấy giờ?', 'Dùng khi em đi rồi mới nhớ là quên bấm ra.') : form('vao', '', 'Em vào ca lúc mấy giờ?', 'Dùng khi em đang làm mà quên bấm vào.');
   }; }); }
   setInterval(function(){ var g = document.getElementById('ccGio'); if (g && J) g.textContent = bay().slice(11, 16); }, 5000);
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden && !dang && document.querySelector('#v-cc:not(.hide)')) tai(); });
-  return { mo: function(){ xemBC = false; J = null; loi = ''; dvLoi = null; ve(); tai(); } };
+  setInterval(function(){ var c = document.getElementById('ccCho'), s = Math.round((Date.now() - bd) / 1000); if (c) c.textContent = !dang || dangVT || s < 4 ? '' : s < 15 ? 'Đang gửi, ' + s + ' giây' : 'Mạng chậm, app đang tự gửi lại (' + s + ' giây). Em đừng tắt app.'; }, 1000);
+  setInterval(function(){ if (J && (tuMay || J.wifi !== 'ok')) xemMang(); }, 7000);
+  window.addEventListener('online', function(){ setTimeout(xemMang, 800); });
+  if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', function(){ setTimeout(xemMang, 1200); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && !dang && !xemBC && document.querySelector('#v-cc:not(.hide)')) tai(); });
+  return { mo: function(){ xemBC = false; if (!dang) { J = null; loi = ''; dvLoi = null; IP = null; layCu(); } ve(); tai(); } };
 }
-window.GamCC = { layIP: layIP, layVT: layVT, laAn: laAn, CACH_AN: CACH_AN, mayId: mayId, maMoi: maMoi, nhip: nhip, canhNhac: canhNhac, Man: Man };
+window.GamCC = { layIP: layIP, ben: ben, layVT: layVT, laAn: laAn, CACH_AN: CACH_AN, mayId: mayId, maMoi: maMoi, nhip: nhip, canhNhac: canhNhac, Man: Man };
 })();
