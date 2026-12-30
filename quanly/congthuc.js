@@ -29,14 +29,15 @@ function hdv(d){ var x = ndv(d); return { lit:'lít', trai:'trái', d:'đ', muon
 
 window.SoCongThuc = function(o){   // o = { api, toast }
   var box, D = null, M = {}, C = {}, cur = '', E = null, goc = '', n = 1, loc = 'mon', q = '', go = '', pan = null, sua = false, luu = false,   // sua: đang bấm Sửa; bình thường công thức chỉ để xem
-      U = [], R = [], moc0 = '', o0 = '', oDang = '', vua = null, bc = null;   // U, R: các bước để quay lại, làm lại; vua: dòng vừa bỏ; bc: bảng bản cũ
+      U = [], R = [], moc0 = '', o0 = '', oDang = '', vua = null, bc = null, tick = null, xemAn = false;   // tick: đang chọn món để bỏ khỏi sổ; xemAn: đang xem các món đã bỏ
+     // U, R: các bước để quay lại, làm lại; vua: dòng vừa bỏ; bc: bảng bản cũ
   function $(s){ return box.querySelector(s); }
   function on(s, f, ev){ [].forEach.call(box.querySelectorAll(s), function(b){ b[ev || 'onclick'] = function(e){ f(b, e); }; }); }
   function ban(){ return !!E && JSON.stringify(E) !== goc; }
   window.addEventListener('beforeunload', function(e){ if (ban()) { e.preventDefault(); e.returnValue = ''; } });
 
-  function nhan(j){ D = j; M = {}; C = {}; j.nvl.forEach(function(x){ M[kd(x.t)] = x; }); j.ds.forEach(function(x){ C[x.k] = x; }); }
-  function tai(im){ return o.api('chu_ct_xem').then(function(j){ if (!im && D && E && (sua || bc || pan)) return;   /* đang sửa dở thì không vẽ lại, kẻo mất bản nháp */
+  function nhan(j){ D = j; M = {}; C = {}; j.nvl.forEach(function(x){ M[kd(x.t)] = x; }); j.an = j.an || []; j.ds.concat(j.an).forEach(function(x){ C[x.k] = x; }); }
+  function tai(im){ return o.api('chu_ct_xem').then(function(j){ if (!im && D && E && (sua || bc || pan || tick || xemAn)) return;   /* đang sửa dở thì không vẽ lại, kẻo mất bản nháp */
     nhan(j); if (im) return; if (cur && C[cur]) nap(cur); veHet(); }).catch(function(e){ if (!D) box.innerHTML = '<div class="empty">Chưa tải được: ' + esc(e.message) + '</div>'; else o.toast('Chưa cập nhật được: ' + e.message); }); }
   function mo(el){ box = el; box.className = 'sct'; if (!box._sct) { box._sct = 1; box.addEventListener('input', function(e){ var t = e.target; oDang = t.id || 'sl' + t.getAttribute('data-sl'); }, true); box.addEventListener('click', function(){ oDang = ''; }, true); box.addEventListener('focusout', function(){ oDang = o0 = ''; }, true); } if (D) { veHet(); if (!ban()) tai(); } else { box.innerHTML = '<div class="loading">Đang mở sổ công thức…</div>'; tai(); } }
 
@@ -119,22 +120,40 @@ window.SoCongThuc = function(o){   // o = { api, toast }
   }
 
   /* ---- vẽ ---- */
-  function veHet(){ box.innerHTML = '<div class="sct-2"><div class="sct-c"><input class="sct-i sct-w" id="sctQ" placeholder="🔍 Hôm nay nấu món gì?" autocomplete="off"><div class="chips" style="margin-top:9px"><button class="chip" data-loc="mon">Món bán</button><button class="chip" data-loc="me">Nước chấm, đồ nấu sẵn</button></div><div class="sct-ds" id="sctDs"></div><button class="sct-b o sct-w" id="sctMoi" style="margin-top:10px">＋ Công thức mới</button></div><div id="sctCt"></div></div>';
+  function veHet(){ box.innerHTML = '<div class="sct-2"><div class="sct-c"><input class="sct-i sct-w" id="sctQ" placeholder="🔍 Hôm nay nấu món gì?" autocomplete="off"><div class="chips" style="margin-top:9px"><button class="chip" data-loc="mon">Món bán</button><button class="chip" data-loc="me">Nước chấm, đồ nấu sẵn</button></div><div class="sct-ds" id="sctDs"></div><button class="sct-b o sct-w" id="sctMoi" style="margin-top:10px">＋ Công thức mới</button><div id="sctDn" style="margin-top:8px"></div></div><div id="sctCt"></div></div>';
     $('#sctQ').value = q; $('#sctQ').oninput = function(){ q = this.value; veDs(); }; $('#sctQ').onkeydown = function(e){ if (e.key === 'Enter' && !e.isComposing) { var b = $('[data-mon]'); if (b) b.click(); } };
     on('[data-loc]', function(b){ loc = b.getAttribute('data-loc'); q = ''; $('#sctQ').value = ''; veDs(); }); $('#sctMoi').onclick = taoMoi; veDs(); veCt(); }
   function veDs(){
-    var t = kd(q), w = t.split(' '); on('[data-loc]', function(){}); [].forEach.call(box.querySelectorAll('[data-loc]'), function(b){ b.classList.toggle('on', !t && b.getAttribute('data-loc') === loc); b.onclick = function(){ loc = b.getAttribute('data-loc'); q = ''; $('#sctQ').value = ''; veDs(); }; });
-    var ds = D.ds.filter(function(c){ return t ? w.every(function(y){ return c.k.indexOf(y) >= 0; }) : c.loai === loc; });
-    $('#sctDs').innerHTML = ds.map(function(c){ var g = c.ct && c.ct.gia > 0 ? c.ct.gia : c.gia && c.gia.gia; return '<button class="sct-m' + (c.k === cur ? ' on' : '') + '" data-mon="' + esc(c.k) + '"><span>' + esc(tenD(c.ten)) + (c.ct && c.ct.buoc && c.ct.buoc.length ? '' : '<small>chưa ghi cách nấu</small>') + '</span><small>' + (c.loai === 'me' ? 'nấu sẵn' : g ? tien(g) : '') + '</small></button>'; }).join('') || '<p class="sub">' + (t ? 'Chưa có món này. Bấm Công thức mới để thêm.' : 'Chưa có công thức nào ở đây.') + '</p>';
-    on('[data-mon]', function(b){ chon(b.getAttribute('data-mon')); });
+    var t = kd(q), w = t.split(' '); on('[data-loc]', function(){}); [].forEach.call(box.querySelectorAll('[data-loc]'), function(b){ b.classList.toggle('on', !t && b.getAttribute('data-loc') === loc); b.onclick = function(){ loc = b.getAttribute('data-loc'); xemAn = false; q = ''; $('#sctQ').value = ''; veDs(); }; });
+    var ds = (xemAn ? D.an : D.ds).filter(function(c){ return t ? w.every(function(y){ return c.k.indexOf(y) >= 0; }) : xemAn || c.loai === loc; }), coCt = function(c){ return !!(c.dl.length || c.ct && (c.ct.ds.length || c.ct.buoc.length)); };
+    $('#sctDs').innerHTML = (xemAn ? '<b>Món đã bỏ khỏi sổ</b>' : '') + ds.map(function(c){ var g = c.ct && c.ct.gia > 0 ? c.ct.gia : c.gia && c.gia.gia, ten = '<span>' + esc(tenD(c.ten));
+      if (xemAn) return '<div class="sct-m">' + ten + '</span><button class="sct-b o" style="padding:5px 12px" data-hien="' + esc(c.k) + '">Lấy lại</button></div>';
+      if (tick) return '<label class="sct-m" style="justify-content:flex-start;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;flex:none;accent-color:var(--xanh)" data-tk="' + esc(c.k) + '"' + (tick[c.k] ? ' checked' : '') + '>' + ten + '<small>' + (coCt(c) ? 'đã có công thức' : 'chưa có công thức') + '</small></span></label>';
+      return '<button class="sct-m' + (c.k === cur ? ' on' : '') + '" data-mon="' + esc(c.k) + '">' + ten + (c.ct && c.ct.buoc && c.ct.buoc.length ? '' : '<small>chưa ghi cách nấu</small>') + '</span><small>' + (c.loai === 'me' ? 'nấu sẵn' : g ? tien(g) : '') + '</small></button>'; }).join('') + (ds.length ? '' : '<p class="sub">' + (xemAn ? 'Không có món nào ở đây.' : t ? 'Chưa có món này. Bấm Công thức mới để thêm.' : 'Chưa có công thức nào ở đây.') + '</p>');
+    on('[data-mon]', function(b){ chon(b.getAttribute('data-mon')); }); on('[data-hien]', function(b){ b.disabled = true; anMon([b.getAttribute('data-hien')], 0); });
+    on('[data-tk]', function(b){ var k = b.getAttribute('data-tk'); if (b.checked) tick[k] = 1; else delete tick[k]; veDn(); }, 'onchange'); veDn();
   }
+  function veDn(){   // nút dưới danh sách
+    var el = $('#sctDn'), m = tick ? Object.keys(tick).length : 0; $('#sctMoi').style.display = tick || xemAn ? 'none' : '';
+    el.innerHTML = tick ? '<div class="sub" style="margin-bottom:8px">Chọn những món không cần công thức. Menu bán và kho không đổi.</div><div class="sct-f"><button class="sct-b" id="sctTkB"' + (m ? '' : ' disabled') + '>Bỏ ' + (m || '') + ' món khỏi sổ</button><button class="sct-b o" id="sctTkH">Hủy</button></div>'
+      : xemAn ? '<button class="sct-b o sct-w" id="sctAnD">Xong</button>' : '<div class="sct-f" style="justify-content:space-between"><button class="sct-l" id="sctTk">Bỏ bớt món</button>' + (D.an.length ? '<button class="sct-l" id="sctAn">Món đã bỏ (' + D.an.length + ')</button>' : '') + '</div>';
+    if (tick) { $('#sctTkH').onclick = function(){ tick = null; veDs(); }; $('#sctTkB').onclick = function(){ var b = this, ks = Object.keys(tick); if (hoiBo(ks)) { b.disabled = true; b.textContent = 'Đang bỏ…'; anMon(ks, 1); } }; }
+    else if (xemAn) $('#sctAnD').onclick = function(){ xemAn = false; veDs(); };
+    else { $('#sctTk').onclick = function(){ if (sua) { o.toast('Lưu hoặc hủy món đang sửa trước nhé'); return; } tick = {}; veDs(); }; if ($('#sctAn')) $('#sctAn').onclick = function(){ xemAn = true; q = ''; $('#sctQ').value = ''; veDs(); }; }
+  }
+  function hoiBo(ks){ var co = ks.filter(function(k){ var c = C[k]; return c.dl.length || c.ct && (c.ct.ds.length || c.ct.buoc.length); }).map(function(k){ return tenD(C[k].ten); });
+    return confirm('Bỏ ' + (ks.length === 1 ? tenD(C[ks[0]].ten) : ks.length + ' món') + ' khỏi sổ công thức?' + (co.length ? '\n\nCó công thức rồi: ' + co.slice(0, 8).join(', ') + (co.length > 8 ? ' và ' + (co.length - 8) + ' món nữa' : '') + '.' : '') + '\n\nLấy lại được trong Món đã bỏ, công thức vẫn còn.'); }
+  function anMon(ks, an){ return o.api('chu_ct_an', { ks:ks, an:an }).then(function(){
+      var tu = an ? 'ds' : 'an', den = an ? 'an' : 'ds', di = D[tu].filter(function(c){ return ks.indexOf(c.k) >= 0; }); D[tu] = D[tu].filter(function(c){ return ks.indexOf(c.k) < 0; }); D[den] = D[den].concat(di).sort(function(a, b){ return (b.ban || 0) - (a.ban || 0); });
+      tick = null; if (!D.an.length) xemAn = false; if (an && ks.indexOf(cur) >= 0) { cur = ''; E = null; sua = false; } o.toast(an ? 'Đã bỏ ' + ks.length + ' món khỏi sổ ✓' : 'Đã lấy lại ' + tenD(C[ks[0]].ten) + ' ✓'); veDs(); veCt(); return true; })
+    .catch(function(e){ o.toast('Chưa làm được: ' + e.message); veDs(); }); }
   function taoMoi(){
     if (ban() && !confirm('Món đang mở có thay đổi chưa lưu. Bỏ thay đổi?')) return;
     var el = $('#sctCt'), me = loc === 'me'; cur = ''; E = null; veDs();
     el.innerHTML = '<div class="sct-c"><h3>Công thức mới</h3><div class="chips" style="margin-bottom:10px"><button class="chip' + (me ? '' : ' on') + '" data-lm="mon">Món bán</button><button class="chip' + (me ? ' on' : '') + '" data-lm="me">Nước chấm, đồ nấu sẵn</button></div><div class="sct-f"><input class="sct-i" style="flex:1;min-width:180px" id="sctTm" placeholder="Tên công thức" maxlength="80"><button class="sct-b" id="sctTmB">Tạo</button></div></div>';
     on('[data-lm]', function(b){ me = b.getAttribute('data-lm') === 'me'; on('[data-lm]', function(){}); [].forEach.call(box.querySelectorAll('[data-lm]'), function(x){ x.classList.toggle('on', x === b); }); gan(); });
     function gan(){ [].forEach.call(box.querySelectorAll('[data-lm]'), function(x){ x.onclick = function(){ me = x.getAttribute('data-lm') === 'me'; [].forEach.call(box.querySelectorAll('[data-lm]'), function(y){ y.classList.toggle('on', y === x); }); }; }); } gan();
-    function tao(){ var t = $('#sctTm').value.trim(), k = kd(t); if (!k) { o.toast('Gõ tên công thức'); return; } if (C[k]) { o.toast('Đã có công thức này, mình mở lên'); chon(k); return; }
+    function tao(){ var t = $('#sctTm').value.trim(), k = kd(t); if (!k) { o.toast('Gõ tên công thức'); return; } if (D.an.some(function(c){ return c.k === k; })) { anMon([k], 0).then(function(x){ if (x) { loc = C[k].loai; chon(k); } }); return; } if (C[k]) { o.toast('Đã có công thức này, mình mở lên'); chon(k); return; }
       var c = { k:k, ten:t, loai:me ? 'me' : 'mon', ban:0, gia:null, dl:[], ct:null, moi:1 }; D.ds.unshift(c); C[k] = c; loc = c.loai; q = ''; $('#sctQ').value = ''; chon(k); }
     $('#sctTmB').onclick = tao; $('#sctTm').onkeydown = function(e){ if (e.key === 'Enter' && !e.isComposing) tao(); }; $('#sctTm').focus();
   }
@@ -178,7 +197,7 @@ window.SoCongThuc = function(o){   // o = { api, toast }
         '<tr><td colspan="2"><b>Tổng tiền nguyên liệu</b></td><td class="sct-a"></td><td class="sct-r" id="sctTg"></td><td></td></tr></table></div>' : '<p class="sub">Chưa có nguyên liệu nào. ' + (sua ? 'Gõ vào ô trên để thêm.' : 'Bấm Sửa công thức để thêm.') + '</p>') +
       (me && sua ? '<div class="sct-f" style="margin-top:10px"><b>1 mẻ nấu ra được</b> <input class="sct-i sct-n" id="sctRa" inputmode="decimal" value="' + so(E.ra) + '"> <select class="sct-i" id="sctRv">' + ['g', 'ml', 'phần', 'cái'].map(function(x){ return '<option' + (x === E.raDv ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="sub">Để trống thì app tạm cộng nguyên liệu. Cân thật rồi điền vào sẽ đúng hơn.</span></div>' : '') + '</div>' +
       '<div class="sct-c"><div class="sct-f" style="justify-content:space-between"><h3>Cách nấu</h3>' + '</div>' + (!sua ? (E.buoc.length ? '<ol>' + E.buoc.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : '<p class="sub">Chưa ghi cách nấu. Bấm Sửa công thức để ghi.</p>') + (E.meo ? '<p style="margin:10px 0 0;white-space:pre-line"><b>Mẹo:</b> ' + esc(E.meo) + '</p>' : '') : '<div class="sub">Mỗi dòng là một bước.</div><textarea class="sct-i" id="sctBu" rows="' + Math.min(18, E.buoc.length * 2 + 3) + '"></textarea><div class="sub" style="margin-top:8px">Mẹo, lưu ý</div><textarea class="sct-i" style="min-height:64px" id="sctMe"></textarea>') + '</div>' +
-      (!sua || c.sapo || c.moi ? '' : '<button class="sct-l sct-x" id="sctXo">Xóa công thức này</button>') + '<div id="sctL"></div>';
+      (!sua || c.moi ? '' : '<button class="sct-l sct-x" id="sctXo">Bỏ món này khỏi sổ công thức</button>') + '<div id="sctL"></div>';
     veKpi(); vePan(); veU(); veBc();
     if (sua) { $('#sctGo').value = go; veTinh(); $('#sctUn').onclick = function(){ lui(); }; $('#sctRe').onclick = function(){ lui(1); }; } else $('#sctSua').onclick = function(){ sua = true; veCt(); }; $('#sctBcM').onclick = function(){ if (bc) { bc = null; veBc(); } else taiBc(); };
     if ($('#sctVu')) $('#sctVu').onclick = function(){ var v = vua; vua = null; E.ds.splice(Math.min(v.i, E.ds.length), 0, v.d); veCt(); };
@@ -191,7 +210,7 @@ window.SoCongThuc = function(o){   // o = { api, toast }
     if ($('#sctGi')) $('#sctGi').oninput = function(){ E.gia = numT(this.value) || ''; veKpi(); };
     if ($('#sctRa')) { $('#sctRa').oninput = function(){ E.ra = num(this.value) || ''; veKpi(); }; $('#sctRv').onchange = function(){ E.raDv = this.value; veKpi(); }; }
     if ($('#sctBu')) { $('#sctBu').value = E.buoc.join('\n'); $('#sctMe').value = E.meo; $('#sctBu').oninput = function(){ E.buoc = this.value.split('\n').map(function(x){ return x.replace(/^\s*\d+[.)]\s*/, '').trim(); }).filter(Boolean); veLuu(); }; $('#sctMe').oninput = function(){ E.meo = this.value.trim(); veLuu(); }; }
-    if ($('#sctXo')) $('#sctXo').onclick = function(){ if (!confirm('Xóa công thức ' + c.ten + '? Muốn lấy lại thì bấm Công thức mới, gõ đúng tên này rồi mở Bản cũ.')) return; o.api('chu_ct_xoa', { k:cur }).then(function(){ D.ds = D.ds.filter(function(x){ return x !== c; }); delete C[cur]; cur = ''; E = null; o.toast('Đã xóa'); veHet(); }).catch(function(e){ o.toast('Chưa xóa được: ' + e.message); }); };
+    if ($('#sctXo')) $('#sctXo').onclick = function(){ if (ban()) { o.toast('Lưu hoặc hủy chỗ đang sửa trước nhé'); return; } if (hoiBo([cur])) anMon([cur], 1); };
   }
   function luuCt(){
     if (luu) return; var c = C[cur], sai = E.ds.filter(function(d){ return !(d.sl > 0); })[0]; if (sai) { o.toast(tenD(sai.nvl) + ' chưa có số lượng'); return; }
