@@ -1157,6 +1157,34 @@ function chNau_(ten) {
 KM_API.nv_chai_nau = function (p) { return chNau_(sqNV_(p.pin).ten); };
 KM_API.chu_chai_nau = function (p) { sqChu_(p.pass); return chNau_('anh Đạt'); };
 
+/* Tiền trong kho (31/12/2026, anh Đạt duyệt mẫu): số từng ngày của mọi món gửi một lần, máy anh tự cộng theo ngày, tháng, khoảng ngày.
+ * Mỗi món: c = tồn cuối ngày · n = nhập · b = bán tự trừ · x = xuất tay · d0 = tồn đầu ngày đầu tiên. Giá = hóa đơn gần nhất, không giới hạn 60 ngày; anh gõ tay thì lấy giá gõ. */
+function tkGia_() {
+  var gh = kmGhep_(), m = {};
+  sqDongMua_().forEach(function (r) {
+    var g = gh[kmGK_(r.ten, r.dv)] || gh[kmGK_(r.ten, '')]; if (!g || g.bo || !g.kho) return;
+    var gia = r.gia !== '' ? Number(r.gia) : 0, tb = Number(r.sl) > 0 && r.tien > 0 ? r.tien / Number(r.sl) : 0;
+    if (!(gia > 0) || tb > gia * 50) gia = tb; if (gia > 0 && gia < 1000 && kmDv_(r.dv) === 'kg') gia *= 1000;   // hóa đơn gõ 140 thay vì 140.000 một ký
+    var k = kmK_(g.kho); if (gia > 0 && (!m[k] || r.ngay >= m[k].ngay)) m[k] = { gia: Math.round(gia / g.hs), ngay: r.ngay };
+  });
+  return m;
+}
+function tkXem_() {
+  var hn = homNay_(), g = kmGoc_(); if (g.trong) return { trong: true };
+  var mt = sqKhoMeta_().filter(function (x) { return x.loai === 'kho' && x.ngay >= congNgay_(hn, -190) && x.ngay < hn; }).sort(function (a, b) { return a.ngay < b.ngay ? -1 : 1; });
+  var so = sqKhoDoc_(mt), ngays = mt.map(function (x) { return x.ngay; }), N = ngays.length, M = {}, rong = function () { var a = []; for (var i = 0; i < N; i++) a.push(null); return a; };
+  mt.forEach(function (x, i) { so[x.row].forEach(function (a) { var o = M[kmK_(a[0])] || (M[kmK_(a[0])] = { d0: kmR_(a[2]), c: rong(), n: rong(), b: rong(), x: rong() }); o.c[i] = kmR_(a[7]); if (a[4]) o.n[i] = kmR_(a[4]); if (a[3]) o.b[i] = kmR_(-a[3]); if (a[5]) o.x[i] = kmR_(-a[5]); }); });
+  var ton = kmTon_(g), gia = tkGia_(), them = kmMonThem_(), nay = {}, dt = kmDt_(), D = {};
+  kmSo_().forEach(function (x) { if (x.bo || x.ngay !== hn || x.loai === 'kiem') return; var o = nay[x.k] || (nay[x.k] = { n: 0, x: 0 }); if (x.loai === 'xuat') o.x += x.sl; else o.n += x.sl; });
+  ngays.push(hn); ngays.forEach(function (d) { D[d] = dt[d] || 0; });
+  return { homNay: hn, ngayGoc: g.ngay, ngays: ngays, dt: D, nhomDs: g.nhomDs, items: g.items.map(function (x) {
+    var o = M[x.k] || { d0: null, c: rong(), n: rong(), b: rong(), x: rong() }, t = nay[x.k] || {}, s = them[x.k], tay = s && s.gia > 0, q = gia[x.k];
+    o.c.push(kmR_(ton[x.k].ton)); o.n.push(kmR_(t.n || 0) || null); o.b.push(null); o.x.push(kmR_(t.x || 0) || null);
+    return { t: x.t, dv: x.dv, nhom: x.nhom, gia: tay ? s.gia : q ? q.gia : null, tay: !!tay, giaNgay: !tay && q ? q.ngay : '', d0: o.d0, c: o.c, n: o.n, b: o.b, x: o.x };
+  }) };
+}
+KM_API.chu_km_tien = function (p) { sqChu_(p.pass); return tkXem_(); };
+
 /* ======================= SỔ CÔNG THỨC (30/12/2026, anh Đạt duyệt mẫu) =======================
  *  · Điều hành → 📖 Sổ công thức: gõ tên món ra định lượng, cách nấu, giá bán, giá vốn. Chỉ mật khẩu chủ mở được.
  *  · Nguyên liệu tính tủ bếp vẫn nằm ở SQ_DinhLuong (sửa ở đây là sửa chung). Gia vị thêm, cách nấu, đồ nấu theo mẻ nằm ở SQ_CongThuc.
