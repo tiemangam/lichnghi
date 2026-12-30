@@ -1190,8 +1190,8 @@ function ctGiaBan_() {
 function ctXem_() {
   var c = kmCtDs_(), ct = ctDoc_(), gb = ctGiaBan_(), co = {}, ds = [];
   var nd = function (k) { var x = ct[k]; return x && x.loai !== 'bo' ? sqJ_(x.nd, null) : null; };
-  c.mon.forEach(function (m) { var k = khongDau_(m.ten); co[k] = 1; if ((m.bo || m.san) && !nd(k)) return; ds.push({ k: k, ten: m.ten, loai: 'mon', sapo: 1, ban: m.ban, gia: gb[k] || null, dl: m.ds, ct: nd(k) }); });
-  Object.keys(ct).forEach(function (k) { var x = ct[k]; if (co[k] || x.loai === 'bo') return; ds.push({ k: k, ten: x.ten, loai: x.loai, ban: 0, gia: gb[k] || null, dl: [], ct: nd(k) }); });
+  c.mon.forEach(function (m) { var k = khongDau_(m.ten); co[k] = 1; if ((m.bo || m.san) && !nd(k)) return; ds.push({ k: k, ten: m.ten, loai: 'mon', sapo: 1, ban: m.ban, gia: gb[k] || null, dl: m.ds, ct: nd(k), luc: nd(k) ? ct[k].luc : '' }); });
+  Object.keys(ct).forEach(function (k) { var x = ct[k]; if (co[k] || x.loai === 'bo') return; ds.push({ k: k, ten: x.ten, loai: x.loai, ban: 0, gia: gb[k] || null, dl: [], ct: nd(k), luc: x.luc }); });
   return { ds: ds, nvl: ctNvl_(c.kho) };
 }
 function ctLuu_(p) {
