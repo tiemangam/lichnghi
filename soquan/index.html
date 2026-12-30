@@ -821,7 +821,7 @@ body.footcao #toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 <script src="kiemke.js?v=1229h"></script>
 <script src="khoakhung.js?v=1224a"></script>
 <script src="thabi.js?v=1224b"></script>
-<script src="chamcong.js?v=1231a"></script>
+<script src="chamcong.js?v=1231b"></script>
 <script>
 (function(){
 'use strict';
@@ -907,7 +907,7 @@ $('pad').onclick = function(e){
 function thuPin(){
   var p = pinGo; $('pinErr').textContent='Đang kiểm tra…';
   api('nv_vao', { pin:p }).then(function(j){
-    S.pin=p; S.ten=j.ten; S.vai=j.vai; S.cn=j.chucNang||[]; ls.set('gam_sq_pin',p); ls.set('gam_sq_ten',j.ten); ls.set('gam_sq_vai',j.vai); ls.set('gam_sq_cn',S.cn.join(','));
+    S.pin=p; S.ten=j.ten; S.vai=j.vai; S.cn=j.chucNang||[]; ls.set('gam_sq_pin',p); ls.set('gam_sq_ten',j.ten); ls.set('gam_sq_vai',j.vai); ls.set('gam_sq_cn',S.cn.join(',')); ls.set('gam_nghi_the', JSON.stringify({ pin:p, the:j.the||'', bp:j.bp||'', luc:Date.now() }));
     pinGo=''; vePin(); $('pinErr').textContent=''; vaoHome();
   }).catch(function(e){ pinGo=''; vePin(); $('pinErr').textContent = e.message; });
 }
@@ -935,7 +935,7 @@ var TILES = {
 };
 // chức năng (anh Đạt giao trong Điều hành) → các ô trên trang chính
 var CN_O = { hd:['hd','ds'], xemhd:['xhd'], td:['quen'], dicho:['dicho'], huy:['huy'], tn:['tn'], sapo:['sapo'], kho:['kho'], kiemchi:['kc'], dodung:['dodung'] };
-var THEO_VAI = { 'ke toan':['kiemchi','hd','dicho','td','huy'], 'di cho':['dicho','hd','td','huy'], 'thu ngan':['tn','sapo','hd','td','huy'], 'quan ly':['tn','sapo','kho','hd','dicho','td','huy'], 'bep':['huy','hd','td','dicho'], 'phuc vu':['huy'] };
+var THEO_VAI = { 'ke toan':['kiemchi','hd','dicho','td','huy'], 'di cho':['dicho','hd','td','huy'], 'thu ngan':['tn','sapo','hd','td','huy'], 'quan ly':['tn','sapo','kho','hd','dicho','td','huy'], 'bep':['huy','hd','td','dicho'], 'phuc vu':['huy'], 'bao ve':[] };
 function vaoHome(){
   show('home');
   setTimeout(function(){ if (KM && KM.san && S.pin && S.view === 'home') KM.san(); }, 1200);
@@ -943,7 +943,7 @@ function vaoHome(){
   $('homeNgay').textContent = dmy(homNay());
   var cn = (S.cn && S.cn.length) ? S.cn : (THEO_VAI[kd(S.vai)] || ['hd','dicho','td','huy']), ds = [];
   ['tn','kho','hd','xemhd','td','dicho','huy','sapo','kiemchi','dodung'].forEach(function(c){ if (cn.indexOf(c)>=0) (CN_O[c]||[]).forEach(function(o){ if (ds.indexOf(o)<0) ds.push(o); }); });
-  ds.splice(1, 0, 'db', 'km'); // đặt bàn, nhập xuất kho: ai cũng thấy
+  if (kd(S.vai) !== 'bao ve') ds.splice(1, 0, 'db', 'km'); // đặt bàn, nhập xuất kho: ai cũng thấy
   if (/phuc vu|quan ly|thu ngan|ke toan|\bchu\b/.test(kd(S.vai))) ds.unshift('bi'); // thả bi: bếp không thấy
   if (kd(S.ten) !== 'quan ly') ds.unshift('cc'); // chấm công: ai cũng thấy, trừ mã quản lý dùng chung
   if (ds.indexOf('be') < 0) ds.push('be');
@@ -957,7 +957,7 @@ function vaoHome(){
   veTB(); if (TB) TB.lamMoi(tbLuu, S.ten).then(function(){ veTB(); });
 }
 function taiDuLieu(){
-  return api('nv_dulieu').then(function(j){ S.D = j; lsJ.set('gam_sq_D', j); var cn = (j.chucNang||[]).join(','); if (cn && cn !== (S.cn||[]).join(',')) { S.cn = j.chucNang; ls.set('gam_sq_cn', cn); if (S.view==='home') { vaoHome(); return j; } } veMine(); veMoi(); veDot(); return j; }).catch(function(e){
+  return api('nv_dulieu').then(function(j){ S.D = j; lsJ.set('gam_sq_D', j); if (j.ten && (j.ten !== S.ten || (j.vai && j.vai !== S.vai))) { S.ten = j.ten; S.vai = j.vai || S.vai; ls.set('gam_sq_ten', S.ten); ls.set('gam_sq_vai', S.vai); $('doiNguoi').textContent = S.ten + (S.vai ? ' · ' + S.vai : '') + ' ▾'; } var cn = (j.chucNang||[]).join(','); if (cn && cn !== (S.cn||[]).join(',')) { S.cn = j.chucNang; ls.set('gam_sq_cn', cn); if (S.view==='home') { vaoHome(); return j; } } veMine(); veMoi(); veDot(); return j; }).catch(function(e){
     if (/PIN/.test(e.message)) { ['gam_sq_pin','gam_sq_ten','gam_sq_vai','gam_sq_cn'].forEach(ls.del); S.pin=''; show('pin'); return; }
     $('mine').innerHTML = '<p class="sub">Chưa tải được: '+esc(e.message)+'</p>';
   });
