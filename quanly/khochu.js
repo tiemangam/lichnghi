@@ -54,8 +54,11 @@ window.KhoChu = function(o){  // o = { api, toast }
   function tienKho(){
     if (!S.tien) try { var c = JSON.parse(localStorage.getItem('gam_c_tk') || 'null'); if (c && c.j && c.j.items) { S.tien = c.j; S.tkCu = c.luc; } } catch (e) { }
     if (S.tien) tkVe(); else box.innerHTML = '<div class="kn-ld">Đang cộng tiền từng món, lần đầu chừng 10 giây…</div>';
-    if (S.tkTai) return; S.tkTai = 1;
-    o.api('chu_km_tien', {}).then(function(j){ S.tkTai = 0; S.tkCu = ''; S.tien = tkGon(j); try { localStorage.setItem('gam_c_tk', JSON.stringify({ luc:new Date(Date.now()+7*3600e3).toISOString().slice(11,16)+' '+dm(hn()), j:j })); } catch (e) { } if (/^(tien|tl)$/.test(tab)) tkVe(); }, function(e){ S.tkTai = 0; if (!/^(tien|tl)$/.test(tab)) return; if (S.tien) o.toast('Chưa cập nhật được: '+e.message); else box.innerHTML = '<div class="kn-nt r">Chưa tải được: '+esc(e.message)+'</div>'; });
+    tkNap();
+  }
+  function tkNap(xong){
+    if (xong) (S.tkCho = S.tkCho || []).push(xong); if (S.tkTai) return; S.tkTai = 1;
+    o.api('chu_km_tien', {}).then(function(j){ S.tkTai = 0; S.tkCu = ''; S.tien = tkGon(j); try { localStorage.setItem('gam_c_tk', JSON.stringify({ t:Date.now(), luc:new Date(Date.now()+7*3600e3).toISOString().slice(11,16)+' '+dm(hn()), j:j })); } catch (e) { } if (/^(tien|tl)$/.test(tab)) tkVe(); (S.tkCho || []).splice(0).forEach(function(f){ f(); }); }, function(e){ S.tkTai = 0; if (!/^(tien|tl)$/.test(tab)) return; if (S.tien) o.toast('Chưa cập nhật được: '+e.message); else box.innerHTML = '<div class="kn-nt r">Chưa tải được: '+esc(e.message)+'</div>'; });
   }
   // chỉ dùng đoạn ngày liền nhau gần nhất (trước đó có khúc trống thì bỏ)
   function tkGon(j){ if (j.trong) return j; var a = j.ngays.length-1; while (a > 0 && cong(j.ngays[a], -4) <= j.ngays[a-1]) a--; if (a) { j.ngays = j.ngays.slice(a); j.items.forEach(function(x){ var t = null; for (var i = a-1; i >= 0 && t == null; i--) t = x.c[i]; if (x.c[a] != null) t = x.c[a]-(x.n[a]||0)+(x.b[a]||0)+(x.x[a]||0); x.d0 = t; ['c','n','b','x'].forEach(function(k){ x[k] = x[k].slice(a); }); }); } return j; }
@@ -142,6 +145,13 @@ window.KhoChu = function(o){  // o = { api, toast }
   // hụt nhiều nhất ngày nào, 1–2 hôm trước đó có phiếu nhập lớn không
   function tlNhapTruoc(O, p){ var l = p.lech.slice().sort(function(a, b){ return a.v-b.v; })[0], N = S.tien.ngays, i = N.indexOf(l.d); for (var q = i-1; q >= 0 && q >= i-2; q--) if (p.x.n[q] >= -l.v*0.8) return { d:N[q], v:p.x.n[q] }; return null; }
   function tlDt(O, v){ if (!v.dt) return 'Chưa có doanh thu ngày đó để so.'; var t = v.dt/(O.tbDt || 1); return 'Doanh thu '+trT(v.dt)+(t < 0.8 ? ', ngày vắng khách.' : t > 1.15 ? ', có đông hơn thường ngày một chút.' : ', ngày bình thường.'); }
+  // số chỗ đỏ của tháng này, để nhắc ở Tổng quan. Số đã nhớ còn mới (dưới 3 giờ) thì khỏi tải lại
+  function tlDo(j){ var c = [S.tien, S.tlK]; S.tien = j; S.tlK = ''; try { return tlTinh(j, tlKy(j)).A.filter(function(a){ return a.m === 'r'; }).map(function(a){ return a.ten; }); } catch (e) { return []; } finally { S.tien = c[0]; S.tlK = c[1]; } }
+  function nhac(cb){
+    var c = null; try { c = JSON.parse(localStorage.getItem('gam_c_tk') || 'null'); } catch (e) { }
+    if (c && c.j && c.j.items) { cb(tlDo(c.j)); if (c.t > Date.now()-3*3600e3 && c.j.homNay === hn()) return; }
+    tkNap(function(){ if (S.tien && !S.tien.trong) cb(tlDo(S.tien)); });
+  }
   function tlTim(O, t){ return O.mon.filter(function(p){ return p.x.t === t; })[0]; }
 
   function tlBieu(j, O, p){
@@ -298,6 +308,6 @@ window.KhoChu = function(o){  // o = { api, toast }
     var gui = function(b, id, ok){ b.disabled = true; b.textContent = '…'; o.api('chu_ke_duyet', { id:id, ok:ok ? 1 : 0 }).then(function(){ o.toast(ok ? 'Đã duyệt, số kho đã đổi ✓' : 'Đã giữ số cũ'); S.ke = null; if (tab === 'ls') lichsu(); }).catch(function(e){ b.disabled = false; b.textContent = ok ? 'Duyệt' : 'Không'; o.toast(e.message, 6000); }); };
     [].forEach.call(el.querySelectorAll('[data-xo]'), function(b){ b.onclick = function(){ gui(b, b.getAttribute('data-xo'), 1); }; }); [].forEach.call(el.querySelectorAll('[data-xk]'), function(b){ b.onclick = function(){ gui(b, b.getAttribute('data-xk'), 0); }; });
   }
-  return { mo:mo, moi:function(){ S.soat = S.tong = S.ct = S.gh = S.ke = null; } };
+  return { mo:mo, nhac:nhac, moi:function(){ S.soat = S.tong = S.ct = S.gh = S.ke = null; } };
 };
 })();

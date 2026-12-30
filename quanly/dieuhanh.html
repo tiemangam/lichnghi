@@ -866,7 +866,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 <script src="../soquan/khonha.js?v=1229a"></script>
 <script src="../soquan/kiemke.js?v=1229h"></script>
 <script src="../soquan/tuchai.js?v=1229g"></script>
-<script src="khochu.js?v=1231b"></script>
+<script src="khochu.js?v=1231c"></script>
 <script src="../soquan/khoakhung.js?v=1224a"></script>
 <script src="thabichu.js?v=1224a"></script>
 <script src="congthuc.js?v=1231b"></script>
@@ -1953,9 +1953,10 @@ function veTQ(){
   $('tqSn').innerHTML = sn.map(function(v){ return '<button data-sn="1">🎂 ' + esc(v.text) + '</button>'; }).join('');
   [].forEach.call($('tqSn').querySelectorAll('[data-sn]'), function(b){ b.onclick = function(){ ls.set('gam_nv_muc', 'nv'); moTab('nv'); window.scrollTo(0,0); }; });
   // việc cần xử lý
+  j.viec = j.viec.filter(function(v){ return v.loai !== 'Trợ lý kho'; }); if (TLK.length) j.viec.unshift({ muc:'r', loai:'Trợ lý kho', tab:'kho', text:TLK.length+' chỗ nên hỏi lại trong tháng: '+TLK.slice(0,4).join('; ')+(TLK.length > 4 ? '…' : '.') });
   $('tqViecSub').textContent = j.viec.length ? j.viec.length + ' mục' : '';
   $('tqViec').innerHTML = j.viec.length ? j.viec.map(function(v, i){ return '<div class="al"><i class="'+v.muc+'"></i><div><span class="a">'+esc(v.loai)+'</span><p>'+esc(v.text)+'</p></div><button data-vi="'+i+'">Mở ›</button></div>'; }).join('') : '<p class="sub" style="padding:8px 0">Không có việc gì cần xử lý. 👍</p>';
-  [].forEach.call($('tqViec').querySelectorAll('[data-vi]'), function(b){ b.onclick = function(){ var v = j.viec[+b.getAttribute('data-vi')]; if (v.ngay && v.tab!=='kho') ngNho(v.ngay, v.ngay); if (v.tab==='tm' && v.ngay) TM.ngay = v.ngay; if (v.tab==='tong') { if (v.ngay) TQ.ngay = TQ.tu = v.ngay; veTQ(); if (v.loai==='Số Sapo') moGuiSapo(); return; } if (v.tab==='cp') { CPN.che = 'ngay'; CP.den = v.ngay || homNay(); CP.tu = CP.den; CP.chon = null; CP.data = null; } if (v.tab==='kho') { if (/tuần/.test(v.loai)) { KH.che = 'tuan'; KT.tuan = v.ngay || ''; KT.data = null; } else { KH.ngay = v.ngay || ''; KH.data = null; KH.che = 'ngay'; ngNho(v.ngay || homNay()); } } moTab(v.tab); window.scrollTo(0,0); }; });
+  [].forEach.call($('tqViec').querySelectorAll('[data-vi]'), function(b){ b.onclick = function(){ var v = j.viec[+b.getAttribute('data-vi')]; if (v.loai==='Trợ lý kho') { moTab('kho'); cheKho('km_tl'); window.scrollTo(0,0); return; } if (v.ngay && v.tab!=='kho') ngNho(v.ngay, v.ngay); if (v.tab==='tm' && v.ngay) TM.ngay = v.ngay; if (v.tab==='tong') { if (v.ngay) TQ.ngay = TQ.tu = v.ngay; veTQ(); if (v.loai==='Số Sapo') moGuiSapo(); return; } if (v.tab==='cp') { CPN.che = 'ngay'; CP.den = v.ngay || homNay(); CP.tu = CP.den; CP.chon = null; CP.data = null; } if (v.tab==='kho') { if (/tuần/.test(v.loai)) { KH.che = 'tuan'; KT.tuan = v.ngay || ''; KT.data = null; } else { KH.ngay = v.ngay || ''; KH.data = null; KH.che = 'ngay'; ngNho(v.ngay || homNay()); } } moTab(v.tab); window.scrollTo(0,0); }; });
   // chi theo nhóm (tháng tới ngày chọn)
   var nhom = kh ? o.nhom : {}; if (!kh) days.forEach(function(d){ if (d > ng) return; var x = D(d); for (var k in x.nhom) nhom[k] = (nhom[k]||0) + x.nhom[k]; });
   var ds = Object.keys(nhom).map(function(k){ return [k, nhom[k]]; }).sort(function(a,b){ return b[1]-a[1]; }), mN = ds.length ? ds[0][1] : 1;
@@ -4505,6 +4506,7 @@ $('cpTongB').onclick = function(){ moTongMoi(); };
 function batDau(){
   $('login').classList.add('hide'); $('app').classList.remove('hide');
   setTimeout(function(){ qlKey().then(function(){ qlPoll(1); }); }, 1500); setInterval(qlPoll, 45000); setTimeout(ccPoll, 4000); setInterval(ccPoll, 180000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) qlPoll(); });
+  setTimeout(tlkNhac, 5000);
   moTab(TAB); if (TAB!=='db') setTimeout(function(){ api('chu_db_ds', {}).then(function(j){ if (!DQ.don) { DQ.don = j; dqDem(); } }).catch(function(){}); }, 3000); if (TAB!=='tm') taiTM(); if (TAB!=='cp') taiCP(); if (TAB!=='tong') taiTQ(); if (TAB!=='kho') setTimeout(function(){ if (!KH.data) taiKH(); }, 1500); setTimeout(taiSPO, 2200); if (TAB!=='huy') setTimeout(function(){ if (!H.data) api('chu_huy', hRange()).then(function(j){ H.data = j; $('nHuy').textContent = j.bangGia.filter(function(x){ return x.gia===''; }).length; $('nHuy').classList.toggle('hide', !+$('nHuy').textContent); }).catch(function(){}); }, 900);
 }
 /* (khởi động chuyển xuống cuối file – sau khi mọi biến như DG đã khai báo) */
@@ -5270,6 +5272,10 @@ var BIC = null; function moBiChu(){ BIC = BIC || (window.ThaBiChu ? ThaBiChu({ a
 
 /* ---------- 📖 SỔ CÔNG THỨC (congthuc.js) – dùng apiThat, không lưu công thức vào bộ nhớ trình duyệt ---------- */
 var CTC = null; function moCTChu(){ CTC = CTC || (window.SoCongThuc ? SoCongThuc({ api: apiThat, toast: toast }) : null); if (CTC) CTC.mo($('ctBox')); else $('ctBox').textContent = 'Chưa tải được, bấm tải lại trang.'; }
+
+/* Trợ lý kho nhắc ở Tổng quan (31/12/2026) */
+var TLK = [];
+function tlkNhac(){ if (!window.KhoChu) return; KMC = KMC || KhoChu({ api: apiKM, toast: toast }); KMC.nhac(function(ds){ TLK = ds; var c = document.querySelector('#khChe [data-che="km_tl"]'); if (c) c.textContent = '🔔 Trợ lý kho' + (ds.length ? ' · ' + ds.length : ''); if (TAB==='tong' && TQ.data) veTQ(); }); }
 
 /* ===== KHỞI ĐỘNG ===== */
 if (PASS) batDau(); else dangNhap();
