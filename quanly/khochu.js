@@ -96,6 +96,7 @@ window.KhoChu = function(o){  // o = { api, toast }
     if (k === '1') { K.tu = K.den = h; } else if (k === '7') { K.tu = cong(goc, -6); K.den = goc; }
     else if (k === 'truoc') { K.tu = tlThang(h, -1); K.den = cong(t1, -1); K.bTu = tlThang(h, -2); K.bDen = cong(K.tu, -1); K.bTen = tenT(K.bTu); }
     else if (k === '2') { K.tu = tlThang(h, -1); K.den = het; K.bTu = tlThang(h, -3); K.bDen = cong(K.tu, -1); K.bTen = 'hai tháng trước đó'; }
+    else if (k === 'thang' && S.tlTh) { K.tu = S.tlTh+'-01'; K.den = cong(tlThang(K.tu, 1), -1); if (K.den >= h && !j.dt[h]) K.den = cong(h, -1); K.bTu = tlThang(K.tu, -1); K.bDen = cong(K.tu, -1); K.bTen = tenT(K.bTu); }
     else if (k === 'chon' && S.tlTu && S.tlDen) { K.tu = S.tlTu; K.den = S.tlDen; }
     else { K.k = 'nay'; K.tu = t1; K.den = het; K.bTu = tlThang(h, -1); K.bDen = cong(t1, -1); K.bTen = tenT(K.bTu); }
     if (!K.bTen) { K.bTu = cong(K.tu, -30); K.bDen = cong(K.tu, -1); K.bTen = '30 ngày trước đó'; }
@@ -147,6 +148,8 @@ window.KhoChu = function(o){  // o = { api, toast }
   function tlDt(O, v){ if (!v.dt) return 'Chưa có doanh thu ngày đó để so.'; var t = v.dt/(O.tbDt || 1); return 'Doanh thu '+trT(v.dt)+(t < 0.8 ? ', ngày vắng khách.' : t > 1.15 ? ', có đông hơn thường ngày một chút.' : ', ngày bình thường.'); }
   // số chỗ đỏ của tháng này, để nhắc ở Tổng quan. Số đã nhớ còn mới (dưới 3 giờ) thì khỏi tải lại
   function tlDo(j){ var c = [S.tien, S.tlK]; S.tien = j; S.tlK = ''; try { return tlTinh(j, tlKy(j)).A.filter(function(a){ return a.m === 'r'; }).map(function(a){ return a.ten; }); } catch (e) { return []; } finally { S.tien = c[0]; S.tlK = c[1]; } }
+  // số kho của một tháng, cho mục Đánh giá tháng
+  function soThang(j, th){ var c = [S.tien, S.tlK, S.tlTh], K; S.tien = j; S.tlK = 'thang'; S.tlTh = th; try { K = tlKy(j); if (K.a < 0 || K.b < K.a) return null; return { O:tlTinh(j, K), den:j.ngays[K.b], ten:ten, dv:dv }; } finally { S.tien = c[0]; S.tlK = c[1]; S.tlTh = c[2]; } }
   function nhac(cb){
     var c = null; try { c = JSON.parse(localStorage.getItem('gam_c_tk') || 'null'); } catch (e) { }
     if (c && c.j && c.j.items) { cb(tlDo(c.j)); if (c.t > Date.now()-3*3600e3 && c.j.homNay === hn()) return; }
@@ -308,6 +311,6 @@ window.KhoChu = function(o){  // o = { api, toast }
     var gui = function(b, id, ok){ b.disabled = true; b.textContent = '…'; o.api('chu_ke_duyet', { id:id, ok:ok ? 1 : 0 }).then(function(){ o.toast(ok ? 'Đã duyệt, số kho đã đổi ✓' : 'Đã giữ số cũ'); S.ke = null; if (tab === 'ls') lichsu(); }).catch(function(e){ b.disabled = false; b.textContent = ok ? 'Duyệt' : 'Không'; o.toast(e.message, 6000); }); };
     [].forEach.call(el.querySelectorAll('[data-xo]'), function(b){ b.onclick = function(){ gui(b, b.getAttribute('data-xo'), 1); }; }); [].forEach.call(el.querySelectorAll('[data-xk]'), function(b){ b.onclick = function(){ gui(b, b.getAttribute('data-xk'), 0); }; });
   }
-  return { mo:mo, nhac:nhac, moi:function(){ S.soat = S.tong = S.ct = S.gh = S.ke = null; } };
+  return { mo:mo, nhac:nhac, soThang:soThang, moi:function(){ S.soat = S.tong = S.ct = S.gh = S.ke = null; } };
 };
 })();

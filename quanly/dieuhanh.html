@@ -651,7 +651,7 @@ details.dcr > summary{cursor:pointer}details.dcr > summary::-webkit-details-mark
 .vcn{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}.vcn .btn{padding:4px 9px;font-size:12px}.vcn .btn.x{color:var(--do);border-color:var(--do)}.vcd{font-size:12px;color:var(--muc2);margin-top:4px;background:#FAF4E6;border-radius:8px;padding:4px 8px}
 #t-db .err{color:var(--do);font-size:13px;font-weight:600;margin-top:6px}
 #t-dg .card{margin-bottom:12px}#t-dg .card h3{font:800 17px var(--H);color:var(--xanh);margin:0 0 8px}#t-dg .card h3 small{font:600 12px var(--B);color:var(--muc2)}
-.dgkpi{margin-bottom:12px}.dgluoi{display:grid;gap:12px}@media(max-width:900px){.dgluoi{grid-template-columns:1fr!important}}
+.dgkpi{margin-bottom:12px}.dgluoi{display:grid;gap:12px}.dgluoi>*{min-width:0}@media(max-width:900px){.dgluoi{grid-template-columns:minmax(0,1fr)!important}}
 .dgchu{font-size:14.5px;line-height:1.65}.dgchu p{margin:0 0 8px}.dgchu ul{margin:4px 0 8px;padding-left:20px}
 .dgtb{overflow:auto}.dgtb table{width:100%;border-collapse:collapse;font-size:13px}.dgtb th{white-space:nowrap}.dgtb tr.to td{background:var(--vangn)}.dgtb td.gy{text-align:left;min-width:300px;font-size:12.8px}
 .dgmon tr[data-mon]{cursor:pointer}.dgmon tr[data-mon]:hover td{background:var(--kem)}.dgct td{background:#fff!important;padding:10px!important}
@@ -729,6 +729,20 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 .khr .r{text-align:right;font-size:12px;color:var(--muc2);flex:none}.khr .r b{display:block;font:800 16px var(--H);color:var(--muc)}
 .khten{font:800 26px/1.1 var(--H);margin-top:10px}.khls{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #efe6d1;font-size:13.5px}.khls:last-child{border:0}.khls .d{width:52px;flex:none;font:800 14px var(--H);color:var(--xanh)}.khls .c{flex:1;min-width:0}.khls .c small{display:block;color:var(--muc2);margin:1px 0 3px}
 .nvgc{display:block;margin:6px 0 0;color:var(--muc2)}
+/* Đánh giá tháng: bảng món mới, so tỷ lệ (31/12/2026) */
+.dgks>div{display:grid;grid-template-columns:230px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--vien);font-size:14px}.dgks>div:last-child{border:0}
+#t-dg .dgkl{border:2px solid var(--xanh)}#t-dg .dgkl h3{font-size:21px}.dgkl p{margin:0;font-size:15px;line-height:1.7}
+.dgl4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 14px}.dgl4 button{border-radius:14px;padding:11px 14px;border:2px solid transparent;text-align:left;cursor:pointer}.dgl4 b{font:800 30px/1 var(--H);float:right}.dgl4 strong{display:block;font:800 16px/1.25 var(--H)}.dgl4 small{font-size:12.5px;color:var(--muc2)}.dgl4 .on{border-color:currentColor}
+.dgl4 .g{background:#E4EBCF;color:#445803}.dgl4 .y{background:#F8E9C2;color:#8a5d10}.dgl4 .b{background:#E3EBF6;color:#2b4f86}.dgl4 .r{background:#F6E0DB;color:#B11002}
+.mnh,.mnr{display:grid;grid-template-columns:26px 2.1fr .65fr 1fr 1fr 1.15fr 2.3fr;gap:16px;align-items:center}.mnh{font-size:12px;font-weight:600;color:#85775d;padding:0 12px 8px;border-bottom:1.5px solid var(--vien)}
+.mnr{padding:13px 12px;border-radius:12px;cursor:pointer;text-align:left}.mnr:nth-child(odd){background:#FBF4E3}.mnr:hover,.mnr.mo{background:var(--vangn)}.mnr small{color:#85775d;font-size:12.5px;font-weight:500}.mnr .tt{color:#b3a37f;font:700 15px var(--H)}.nh{font-size:12.5px;color:#9b8c70}
+.tm b{display:block;font:700 16.5px/1.25 var(--H)}.tm small{margin-right:8px}.sl b,.dt b{font:800 21px/1 var(--H);margin-right:4px}.db,.vb{height:6px;border-radius:9px;background:#EDE2C8;margin-top:6px;overflow:hidden}.db i{display:block;height:100%;background:#8FA05A}.vb i{display:block;height:100%;background:#C9932E}.vs{font-size:13px;color:var(--muc2);font-weight:600}
+.so b{font:800 17px var(--H)}.so .len{color:#445803}.so .xn{color:#a05f4d}.so .xg{background:#B11002;color:#fff;border-radius:99px;padding:2px 11px;white-space:nowrap}.lm b{display:block;font:700 16px/1.3 var(--H);color:#445803}.lm small{font-size:13px;line-height:1.4;display:block}
+.mnr.canh{background:#F9E3DE;box-shadow:inset 5px 0 0 #B11002}.canh .lm b,.canh .vs{color:#B11002}.canh .vb i{background:#B11002}.mnct{background:#fff;border:1.5px solid var(--vien);border-radius:12px;padding:12px;margin:4px 0 8px}
+.tyh,.tyr{display:grid;grid-template-columns:1.7fr .85fr .85fr .85fr .85fr 1.5fr 1.25fr;gap:14px;align-items:center}.tyh{font-size:12px;font-weight:600;color:#85775d;padding:0 12px 8px;border-bottom:1.5px solid var(--vien)}.tyr{padding:11px 12px;border-radius:12px;font-size:14px}.tyr:nth-child(even){background:#FBF4E3}.tyr.do{background:#F9E3DE;box-shadow:inset 5px 0 0 #B11002}
+.tyr b{font:700 16px/1.25 var(--H)}.tyr .t1 small{display:block;font-size:12px;color:#85775d}.tyr .nh{font-size:14px}.c-r{color:#B11002}.c-y{color:#8a5d10}.c-n{color:#85775d}.t6 i{display:block;height:6px;border-radius:9px;background:#D9CBA6;margin-bottom:3px;min-width:2px}.t6 i.n{background:#8FA05A}.t6 i.r{background:#B11002}.t6 small{font-size:12px;color:#85775d}.t6 small b{font:700 13px var(--B);color:var(--muc)}.tymo{margin:10px 0 2px}
+@media(max-width:760px){.dgks>div{grid-template-columns:1fr auto}.dgks>div span:nth-child(2){grid-row:2;grid-column:1/-1;color:var(--muc2);font-size:13px}.dgl4{grid-template-columns:1fr 1fr}.dgl4 b{font-size:24px}.dgl4 strong{font-size:14.5px}.mnh,.tyh{display:none}.mnr{grid-template-columns:1fr 1fr;gap:10px 14px;padding:14px;margin-bottom:8px;background:#FBF4E3}.mnr .tt{display:none}.tm,.lm{grid-column:1/-1}.lm{border-top:1px dashed #dccfae;padding-top:9px}
+.tyr{grid-template-columns:1fr 1fr;gap:8px 14px;margin-bottom:8px;background:#FBF4E3}.tyr .t1{grid-column:1/-1}.tyr [data-n]:before{content:attr(data-n);display:block;font-size:11.5px;color:#85775d}.t6,.t7{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -866,10 +880,11 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 <script src="../soquan/khonha.js?v=1229a"></script>
 <script src="../soquan/kiemke.js?v=1229h"></script>
 <script src="../soquan/tuchai.js?v=1229g"></script>
-<script src="khochu.js?v=1231c"></script>
+<script src="khochu.js?v=1231d"></script>
 <script src="../soquan/khoakhung.js?v=1224a"></script>
 <script src="thabichu.js?v=1224a"></script>
 <script src="congthuc.js?v=1231b"></script>
+<script src="danhgia.js?v=1231d"></script>
 <script src="../soquan/chamcong.js?v=1231b"></script>
 <script src="chamcongchu.js?v=1229b"></script>
 <script>
@@ -4983,19 +4998,34 @@ function taiDG(){ scDG(DG.th);
 function veDGNav(){
   var hn = homNay().slice(0,7), yeu = DG.ds && DG.ds.yeu ? DG.ds.yeu[DG.th] : '';
   $('dgNav').innerHTML = '<button data-t="-1">‹ '+pThang(thangKe(DG.th,-1))+'</button><b style="font:700 19px var(--H);color:var(--xanh);margin:0 4px">Đánh giá '+pThang(DG.th)+'</b><button data-t="1"'+(DG.th>=hn?' disabled style="opacity:.4"':'')+'>'+pThang(thangKe(DG.th,1))+' ›</button>' +
-    '<span style="width:8px"></span><button id="dgYeu" class="on">✨ Nhờ Claude đánh giá'+(DG.data && DG.data.bc ? ' lại' : '')+'</button>' + (DG.data && DG.data.bc ? '<button id="dgXls">⬇ Tải Excel</button>' : '') +
+    '<span style="width:8px"></span><button id="dgXuat" class="on">⬇ Xuất file cho Claude</button><button id="dgYeu">✨ Nhờ Claude đánh giá'+(DG.data && DG.data.bc ? ' lại' : '')+'</button>' + (DG.data && DG.data.bc ? '<button id="dgXls">⬇ Tải báo cáo Excel</button>' : '') +
     '<label id="dgNapL" title="Nạp file báo cáo Claude viết (.json)" style="cursor:pointer;opacity:.55;font-size:12px;padding:6px 8px">📥<input type="file" id="dgNap" accept=".json,application/json" style="display:none"></label>';
   [].forEach.call($('dgNav').querySelectorAll('[data-t]'), function(b){ b.onclick = function(){ DG.th = thangKe(DG.th, +b.getAttribute('data-t')); DG.data = null; DG.monChon = null; taiDG(); }; });
   $('dgYeu').onclick = function(){ var b = this; b.disabled = true; apiThat('chu_dg_yeu', { thang: DG.th }).then(function(j){ DG.ds = DG.ds || {}; DG.ds.yeu = j.yeu; b.disabled = false; dgHuongDan(); }).catch(function(e){ b.disabled = false; toast(e.message); }); };
+  $('dgXuat').onclick = dgXuat;
   var x = $('dgXls'); if (x) x.onclick = function(){ dgExcel(DG.data.bc); };
   $('dgNap').onchange = function(){ var f = this.files[0]; if (f) dgNap(f); this.value = ''; };
   if (yeu) $('dgNav').insertAdjacentHTML('beforeend', '<span class="sub" style="margin-left:6px">⏳ đã nhờ lúc '+esc(yeu)+'</span>');
 }
+/* ⬇ Xuất file cho Claude: kiểm số đủ chưa rồi tải một file Excel (danhgia.js) */
+var DGM = null, DGN = {};
+function dgMay(){ KMC = KMC || (window.KhoChu ? KhoChu({ api: apiKM, toast: toast }) : null); return DGM = DGM || DanhGia({ api: apiThat, toast: toast, kho: function(j, th){ return KMC ? KMC.soThang(j, th) : null; } }); }
+function dgKiemHtml(ds){ return '<div class="dgks">' + ds.map(function(x){ return '<div><b>'+esc(x.t)+'</b><span>'+esc(x.n)+'</span><span class="pill '+(x.m||'')+'">'+esc(x.tag)+'</span></div>'; }).join('') + '</div>'; }
+function dgXuat(){
+  var th = DG.th, ov = moOv(), p = ov.querySelector('.pane'), dau = '<button class="x">‹ Đóng</button><h2 style="margin:12px 0 6px;font-size:22px;color:var(--xanh)">Xuất số '+pThang(th)+' cho Claude</h2>';
+  var dong = function(){ p.querySelector('.x').onclick = function(){ ov.remove(); }; };
+  p.innerHTML = dau + '<div class="loading">Đang gom số cả tháng, chừng nửa phút…</div>'; dong();
+  dgMay().tai(th).then(function(N){ DGN[th] = N; var ds = DGM.kiem(N), do_ = ds.filter(function(x){ return x.m === 'r'; }).length;
+    p.innerHTML = dau + '<div class="card"><h3 style="font:800 17px var(--H);color:var(--xanh);margin:0 0 6px">Số '+pThang(th)+' đã đủ chưa?</h3>' + dgKiemHtml(ds) + '</div><button class="btn" id="dgTaiF" style="margin-top:12px">⬇ Tải file Excel</button>' +
+      '<p class="sub" style="margin-top:10px;line-height:1.6">' + (do_ ? 'Còn '+do_+' chỗ đỏ. Anh vẫn xuất được, số nào tạm tính Claude sẽ ghi rõ. ' : '') + 'Tải xong anh gửi file này cho Claude và nhắn “Đánh giá '+pThang(th)+'”. File có lương và sao kê, đừng gửi vô nhóm. Không có công thức món và mã PIN.</p>'; dong();
+    p.querySelector('#dgTaiF').onclick = function(){ if (!window.XLSX) { toast('Chưa tải được công cụ Excel, thử lại sau'); return; } XLSX.writeFile(DGM.xuat(N), DGM.tenFile(th)); toast('Đã tải file ✓'); };
+  }).catch(function(e){ p.innerHTML = dau + '<div class="empty">Chưa gom được số: '+esc(e.message)+'</div>'; dong(); });
+}
 function dgHuongDan(){
   var ov = moOv(), p = ov.querySelector('.pane');
   p.innerHTML = '<button class="x">‹ Đóng</button><h2 style="margin:12px 0 6px;font-size:22px;color:var(--xanh)">✨ Nhờ Claude đánh giá '+pThang(DG.th)+'</h2>' +
-    '<div class="card" style="font-size:15px;line-height:1.7">Đã ghi yêu cầu. Anh mở <b>Claude (Cowork)</b> trong project <b>"viết app quy trình cho gặm"</b> và nhắn:<div style="font:700 18px var(--H);background:var(--kem);border-radius:12px;padding:10px 14px;margin:10px 0">Đánh giá tháng '+(+DG.th.slice(5))+'/'+DG.th.slice(0,4)+'</div>Claude sẽ đọc số trong app (P&L, lương, món bán, hủy hàng, ngân hàng), tra thông tin thị trường, viết báo cáo đầy đủ rồi nạp vào tab này (vài phút). Mở lại tab là thấy.</div>' +
-    '<p class="sub">Nên nhờ sau khi đã chốt: bảng lương tháng, số Sapo đủ các ngày, hóa đơn đã kiểm.</p>';
+    '<div class="card" style="font-size:15px;line-height:1.7">Đã ghi yêu cầu. Anh làm một trong hai cách:<br><b>1.</b> Bấm <b>⬇ Xuất file cho Claude</b>, gửi file đó cho Claude.<br><b>2.</b> Hoặc chỉ cần nhắn Claude:<div style="font:700 18px var(--H);background:var(--kem);border-radius:12px;padding:10px 14px;margin:10px 0">Đánh giá tháng '+(+DG.th.slice(5))+'/'+DG.th.slice(0,4)+'</div>Claude phân tích, so thị trường, viết báo cáo rồi nạp vào mục này.</div>' +
+    '<p class="sub">Nên nhờ sau khi có bảng lương, đủ số Sapo, đủ hóa đơn và sao kê.</p>';
   p.querySelector('.x').onclick = function(){ ov.remove(); };
 }
 function dgNap(f){
@@ -5045,6 +5075,9 @@ function dgKhoi(k){
   if (k.loai === 'canh') return '<div class="card">' + t + k.ds.map(function(x){ return '<div class="dgcb '+(x.m||'y')+'"><b>'+esc(x.t)+'</b>'+esc(x.n||'')+'</div>'; }).join('') + g + '</div>';
   if (k.loai === 'viec') return '<div class="card">' + t + '<div class="dgviec">' + k.ds.map(function(x, i){ return '<div><span class="so">'+(i+1)+'</span><span><b>'+esc(x.t)+'</b>'+(x.n?'<br><small>'+esc(x.n)+'</small>':'')+'</span>'+(x.tag?'<span class="pill '+(DG_TAG[x.m]||'g')+'">'+esc(x.tag)+'</span>':'<span></span>')+'</div>'; }).join('') + '</div>' + g + '</div>';
   if (k.loai === 'mon') return dgMonHtml(k);
+  if (k.loai === 'tyle') return '<div class="card">' + t + dgTyLe(k, esc, DG.tyMo) + g + '</div>';
+  if (k.loai === 'ketluan') return '<div class="card dgkl"><h3>'+esc(k.t)+'</h3><p>'+esc(k.n)+'</p></div>';
+  if (k.loai === 'kiemso') return '<div class="card">' + t + dgKiemHtml(k.ds) + g + '</div>';
   return '';
 }
 function dgSo(v, dv){ return dv === 'k' ? Math.round(v / 1000).toLocaleString('vi-VN') + 'k' : dv === '%' ? (Math.round(v * 10) / 10).toLocaleString('vi-VN') + '%' : dv === 'tr' ? (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + 'tr' : Math.round(v).toLocaleString('vi-VN'); }
@@ -5063,7 +5096,7 @@ function dgBieuDo(k){
   for (var i = 0; i <= 4; i++) { var v = mn + (mx2 - mn) * i / 4, y = sy(v); h += '<line x1="'+L+'" x2="'+(W-6)+'" y1="'+y+'" y2="'+y+'" stroke="#E7D9B9" stroke-width="1"/><text x="'+(L-4)+'" y="'+(y+4)+'" text-anchor="end" fill="#6E604A">'+dgSo(v, dv)+'</text>'; }
   var cot = ch.filter(function(c){ return c.kieu !== 'duong'; }), bw = cw * 0.75 / Math.max(1, cot.length);
   cot.forEach(function(c, ci){ c.so.forEach(function(v, i){ if (v == null) return; var x = L + i * cw + cw * 0.125 + ci * bw, y0 = sy(Math.max(0, mn)), y1 = sy(v);
-    h += '<rect x="'+x+'" y="'+Math.min(y0, y1)+'" width="'+Math.max(1, bw - 1)+'" height="'+Math.max(1, Math.abs(y0 - y1))+'" rx="2" fill="'+(v < 0 ? '#B11002' : (c.mau || '#445803'))+'"><title>'+esc(nh[i])+' · '+esc(c.ten)+': '+dgSo(v, dv)+'</title></rect>'; }); });
+    h += '<rect x="'+x+'" y="'+Math.min(y0, y1)+'" width="'+Math.max(1, bw - 1)+'" height="'+Math.max(1, Math.abs(y0 - y1))+'" rx="2" fill="'+(v < 0 ? '#B11002' : ((c.mauI && c.mauI[i]) || c.mau || '#445803'))+'"><title>'+esc(nh[i])+' · '+esc(c.ten)+': '+dgSo(v, dv)+'</title></rect>' + (k.soTren && v > 0 ? '<text x="'+(x + bw / 2)+'" y="'+(y1 - 3)+'" text-anchor="middle" font-size="'+(n > 20 ? 8 : 10)+'" fill="#2C2418">'+(dv === 'tr' ? Math.round(v / 1e6) : dgSo(v, dv))+'</text>' : ''); }); });
   ch.filter(function(c){ return c.kieu === 'duong'; }).forEach(function(c){ var pts = c.so.map(function(v, i){ return v == null ? null : (L + i * cw + cw / 2) + ',' + sy(v); }).filter(Boolean);
     h += '<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+(c.mau || '#C9932E')+'" stroke-width="2.5"/>' + pts.map(function(p){ return '<circle cx="'+p.split(',')[0]+'" cy="'+p.split(',')[1]+'" r="2.5" fill="'+(c.mau || '#C9932E')+'"/>'; }).join(''); });
   var buoc = Math.ceil(n / 16);
@@ -5072,20 +5105,23 @@ function dgBieuDo(k){
   if (ch.length > 1) h += '<div class="dgch">' + ch.map(function(c){ return '<span><i style="background:'+(c.mau || '#445803')+'"></i>'+esc(c.ten)+'</span>'; }).join('') + '</div>';
   return h;
 }
-var DG_LOAI = [['', 'Tất cả'], ['sao', '⭐ Ngôi sao'], ['ngua', '🐎 Ngựa kéo'], ['do', '❓ Câu đố'], ['yeu', '🐕 Món yếu'], ['giam', '📉 Giảm mạnh'], ['moi', '🆕 Mới / ít dữ liệu']];
-var DG_LT = { sao: ['⭐ Ngôi sao', 'g'], ngua: ['🐎 Ngựa kéo', 'y'], do: ['❓ Câu đố', 'b'], yeu: ['🐕 Món yếu', 'r'], moi: ['🆕 Ít dữ liệu', ''] };
+var DG_LOAI = [['sao', 'Bán chạy, lời nhiều', 'Giữ và đẩy thêm', 'g'], ['ngua', 'Bán chạy, lời ít', 'Coi lại giá, định lượng', 'y'], ['do', 'Lời nhiều, ít người gọi', 'Mời khách, ghép combo', 'b'], ['yeu', 'Bán ít, lời ít', 'Cân nhắc bỏ', 'r']];
+var DG_LT = { sao: ['Bán chạy, lời nhiều', 'g'], ngua: ['Bán chạy, lời ít', 'y'], do: ['Lời nhiều, ít người gọi', 'b'], yeu: ['Bán ít, lời ít', 'r'], moi: ['Ít dữ liệu', ''] };
+function dgCau1(t){ t = String(t || '').trim(); var i = t.search(/[.;] /); return i > 12 ? t.slice(0, i + 1).replace(/;$/, '.') : t; }
 function dgMonHtml(k){
-  var ds = k.ds, nhoms = []; ds.forEach(function(m){ if (nhoms.indexOf(m.nhom) < 0) nhoms.push(m.nhom); });
-  var q = nhKd(DG.q), loc = ds.filter(function(m){ return (!DG.nhom || m.nhom === DG.nhom) && (!DG.loc || (DG.loc === 'giam' ? m.so != null && m.so <= -0.2 : m.loai === DG.loc)) && (!q || nhKd(m.ten).indexOf(q) >= 0); });
+  var ds = k.ds, nhoms = [], mx = 1; ds.forEach(function(m){ if (nhoms.indexOf(m.nhom) < 0) nhoms.push(m.nhom); mx = Math.max(mx, m.tien || 0); });
+  var giam = function(m){ return m.so != null && m.so <= -0.2; }, them = ds[0] && ds[0].ct && ds[0].ct.them || [], st = k.soTen || them.map(function(x){ return (String(x[0]).match(/^So tháng \d+/) || [''])[0]; }).filter(Boolean)[0] || 'So tháng trước';
+  var q = nhKd(DG.q), loc = ds.filter(function(m){ return (!DG.nhom || m.nhom === DG.nhom) && (!DG.loc || (DG.loc === 'giam' ? giam(m) : m.loai === DG.loc)) && (!q || nhKd(m.ten).indexOf(q) >= 0); });
   var h = '<div class="card">' + (k.tieuDe ? '<h3>'+esc(k.tieuDe)+(k.phu?' <small>· '+esc(k.phu)+'</small>':'')+'</h3>' : '') +
-    '<div class="dgloc">' + DG_LOAI.map(function(l){ var n = l[0] === '' ? ds.length : l[0] === 'giam' ? ds.filter(function(m){ return m.so != null && m.so <= -0.2; }).length : ds.filter(function(m){ return m.loai === l[0]; }).length;
-      return n || !l[0] ? '<button class="chip'+(DG.loc===l[0]?' on':'')+'" data-mloc="'+l[0]+'">'+l[1]+' ('+n+')</button>' : ''; }).join('') +
+    '<div class="dgl4">' + DG_LOAI.map(function(l){ return '<button class="'+l[3]+(DG.loc===l[0]?' on':'')+'" data-mloc="'+(DG.loc===l[0]?'':l[0])+'"><b>'+ds.filter(function(m){ return m.loai === l[0]; }).length+'</b><strong>'+l[1]+'</strong><small>'+l[2]+'</small></button>'; }).join('') + '</div>' +
+    '<div class="dgloc"><button class="chip'+(!DG.loc?' on':'')+'" data-mloc="">Tất cả ('+ds.length+')</button><button class="chip'+(DG.loc==='giam'?' on':'')+'" data-mloc="giam">Giảm mạnh ('+ds.filter(giam).length+')</button>' +
     '<select id="dgNhom"><option value="">Mọi nhóm</option>' + nhoms.map(function(n){ return '<option'+(DG.nhom===n?' selected':'')+'>'+esc(n)+'</option>'; }).join('') + '</select><input id="dgQ" placeholder="🔎 tìm món…" value="'+esc(DG.q)+'"></div>' +
-    '<div class="dgtb"><table class="dgmon"><thead><tr><th>#</th><th style="text-align:left">Món</th><th>SL</th><th>Doanh thu</th><th>% DT</th><th>Giá TB</th><th>so T trước</th><th>Giá vốn ước</th><th>Xếp loại</th><th style="text-align:left">Gợi ý của Claude</th></tr></thead><tbody>' +
-    loc.map(function(m){ var i = ds.indexOf(m), lt = DG_LT[m.loai] || ['', ''];
-      return '<tr data-mon="'+i+'"'+(DG.monChon===i?' class="to"':'')+'><td>'+(i+1)+'</td><td style="text-align:left"><b>'+esc(m.ten)+'</b><br><small>'+esc(m.nhom||'')+'</small></td><td>'+dgO(m.sl,'so')+'<br><small>'+dgO(m.slNgay,'so')+'/ngày</small></td><td>'+dgO(m.tien,'tien')+'</td><td>'+dgO(m.pct,'pct')+'</td><td>'+dgO(m.gia,'tien')+'</td><td>'+dgO(m.so,'doi')+'</td><td>'+(m.gvPct!=null?dgO(m.gvPct,'pct')+'<br><small>'+dgO(m.gv,'tien')+'đ</small>':'<small class="sub">'+esc(m.gvGhi||'–')+'</small>')+'</td><td>'+(lt[0]?'<span class="pill '+lt[1]+'">'+lt[0]+'</span>':'')+'</td><td class="gy">'+esc(m.goiY||'')+'</td></tr>' +
-        (DG.monChon===i ? '<tr class="dgct"><td colspan="10">'+dgMonCT(m)+'</td></tr>' : ''); }).join('') +
-    (loc.length ? '' : '<tr><td colspan="10" class="sub" style="text-align:center">Không có món nào</td></tr>') + '</tbody></table></div>' + (k.ghi ? '<div class="sub" style="margin-top:6px">'+esc(k.ghi)+'</div>' : '') + '</div>';
+    '<div class="mnh"><span></span><span>Món</span><span>Bán</span><span>Doanh thu</span><span>'+esc(st)+'</span><span>Vốn trên giá bán</span><span>Nên làm</span></div><div class="mnl">' +
+    loc.map(function(m){ var i = ds.indexOf(m), lt = DG_LT[m.loai], gp = m.gvPct == null ? null : m.gvPct * 100, cao = gp >= 35, cu = !m.lam, lam = m.lam || (DG_LOAI.filter(function(l){ return l[0] === m.loai; })[0] || [])[2] || '', vi = cu ? dgCau1(m.goiY) : m.vi, f = function(v){ return (Math.round(v * 10) / 10).toLocaleString('vi-VN'); };
+      return '<div class="mnr'+(cao?' canh':'')+(DG.monChon===i?' mo':'')+'" data-mon="'+i+'"><div class="tt">'+(i+1)+'</div><div class="tm"><b>'+esc(m.ten)+'</b><small>'+esc(m.nhom||'')+'</small>'+(lt?'<span class="pill '+lt[1]+'">'+lt[0]+'</span>':'')+'</div><div class="sl"><b>'+dgO(m.sl,'so')+'</b><small>phần</small></div><div class="dt"><b>'+f(m.tien/1e6)+'</b><small>triệu</small><div class="db"><i style="width:'+Math.max(1, Math.round(m.tien/mx*100))+'%"></i></div></div>' +
+        '<div class="so">'+(m.so == null ? '<span class="nh">chưa so được</span>' : '<b class="'+(m.so > 0 ? 'len' : giam(m) ? 'xg' : 'xn')+'">'+(m.so > 0 ? '▲' : '▼')+' '+f(Math.abs(m.so)*100)+'%</b>')+'</div><div class="gv">'+(gp == null ? '<span class="nh">'+esc(m.gvGhi || 'chưa có')+'</span>' : '<div class="vb"><i style="width:'+Math.min(100, gp)+'%"></i></div><span class="vs">vốn '+f(gp)+'%</span>')+'</div><div class="lm">'+(lam?'<b>'+esc(lam)+'</b>':'')+'<small>'+esc(vi||'')+'</small></div></div>' +
+        (DG.monChon===i ? '<div class="mnct">'+dgMonCT(m)+'</div>' : ''); }).join('') +
+    (loc.length ? '' : '<div class="empty">Không có món nào</div>') + '</div>' + (k.ghi ? '<div class="sub" style="margin-top:6px">'+esc(k.ghi)+'</div>' : '') + '</div>';
   return h;
 }
 function dgMonCT(m){
@@ -5099,7 +5135,8 @@ function dgGanMon(){
   [].forEach.call(b.querySelectorAll('[data-mloc]'), function(x){ x.onclick = function(){ DG.loc = x.getAttribute('data-mloc'); DG.monChon = null; veDG(); }; });
   var s = $('dgNhom'); if (s) s.onchange = function(){ DG.nhom = s.value; DG.monChon = null; veDG(); };
   var q = $('dgQ'); if (q) q.oninput = function(){ DG.q = q.value; var p = q.selectionStart; veDG(); var q2 = $('dgQ'); q2.focus(); try { q2.setSelectionRange(p, p); } catch(e){} };
-  [].forEach.call(b.querySelectorAll('tr[data-mon]'), function(r){ r.onclick = function(){ var i = +r.getAttribute('data-mon'); DG.monChon = DG.monChon === i ? null : i; veDG(); var t = $('dgBody').querySelector('tr[data-mon="'+i+'"]'); if (t) t.scrollIntoView({ block: 'nearest' }); }; });
+  [].forEach.call(b.querySelectorAll('[data-tymo]'), function(x){ x.onclick = function(){ DG.tyMo = !DG.tyMo; veDG(); }; });
+  [].forEach.call(b.querySelectorAll('.mnr[data-mon]'), function(r){ r.onclick = function(){ var i = +r.getAttribute('data-mon'); DG.monChon = DG.monChon === i ? null : i; veDG(); var t = $('dgBody').querySelector('.mnr[data-mon="'+i+'"]'); if (t) t.scrollIntoView({ block: 'nearest' }); }; });
 }
 // ⬇ Excel: mỗi trang 1 sheet, các khối nối tiếp
 function dgExcel(bc){
@@ -5108,7 +5145,7 @@ function dgExcel(bc){
   var o = function(v){ return v && typeof v === 'object' && v.t != null ? v.t : v; };
   var wb = XLSX.utils.book_new();
   bc.trang.forEach(function(tr){
-    var a = [[tr.ten.replace(/^\S+\s/, '') + ' — ' + (bc.tieuDe || pThang(bc.thang)).toUpperCase()], []];
+    var a = [[tr.ten.replace(/^\d+ · |^[^\d\s]\S*\s/, '') + ' — ' + (bc.tieuDe || pThang(bc.thang)).toUpperCase()], []];
     var them = function(k){
       if (k.loai === 'luoi') { k.khoi.forEach(them); return; }
       if (k.tieuDe) a.push([k.tieuDe]);
@@ -5116,6 +5153,9 @@ function dgExcel(bc){
       else if (k.loai === 'chu') txt(k.html).split('\n').forEach(function(l){ if (l.trim()) a.push([l.trim()]); });
       else if (k.loai === 'bang') { a.push(k.cot.map(function(c){ return c.ten; })); k.dong.forEach(function(r){ a.push(r.map(o)); }); }
       else if (k.loai === 'bieudo') { a.push([''].concat(k.chuoi.map(function(c){ return c.ten; }))); (k.nhan || []).forEach(function(n, i){ a.push([n].concat(k.chuoi.map(function(c){ return c.so[i]; }))); }); }
+      else if (k.loai === 'ketluan') { a.push([k.t]); a.push([k.n]); }
+      else if (k.loai === 'kiemso') k.ds.forEach(function(x){ a.push([x.t, x.n, x.tag]); });
+      else if (k.loai === 'tyle') { a.push(['Khoản', 'Đơn vị', k.cot[0], k.cot[1], 'Đúng mức thì', 'Chênh', 'Nhận định']); k.ds.forEach(function(x){ a.push([x.ten, x.dv || 'đồng', x.a, x.b, x.vua == null ? '' : Math.round(x.vua * 10) / 10, x.vua == null ? '' : Math.round((x.b - x.vua) * 10) / 10, x.nx]); }); }
       else if (k.loai === 'canh') k.ds.forEach(function(x){ a.push([{ r: '🔴', y: '🟡', g: '🟢' }[x.m] || '', x.t, x.n || '']); });
       else if (k.loai === 'viec') k.ds.forEach(function(x, i){ a.push([i + 1, x.t, x.n || '', x.tag || '']); });
       else if (k.loai === 'mon') { a.push(['#', 'Nhóm', 'Món', 'SL', 'SL/ngày', 'Doanh thu', '% DT', 'Giá TB', 'So tháng trước', 'Giá vốn ước', '% giá vốn', 'Xếp loại', 'Gợi ý']);
