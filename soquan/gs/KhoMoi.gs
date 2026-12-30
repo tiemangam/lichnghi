@@ -58,13 +58,17 @@ function kmBu_() {
   var S = {}, mt = sqKhoMeta_().filter(function (x) { return x.loai === 'kho' && x.ngay >= KM_BATDAU; }), oo = sqKhoO_(mt); mt.forEach(function (x) { ngays[x.ngay] = 1; var m = S[x.ngay] = {}; sqKhoMon_(sqJ_(oo[x.row], [])).forEach(function (a) { m[kmK_(a[0])] = a; }); });
   var ds = Object.keys(ngays).sort();
   Object.keys(A).forEach(function (k) {
-    var L = 0, R = null, gd = '';
+    var L = 0, R = null, gd = '', Rd = '', E = 0;
     ds.forEach(function (d) {
       var l = (A[k][d] || []).slice().sort(function (a, b) { return a.gio < b.gio ? -1 : a.gio > b.gio ? 1 : a.row - b.row; }), a = S[d] && S[d][k], N = 0, X = 0, dem = null;
       l.forEach(function (x) { if (x.loai === 'kiem') { dem = x.sl; gd = x.gio; } else if (x.loai === 'xuat') { X += x.sl; if (dem !== null) dem -= x.sl; } else { N += x.sl; if (dem !== null) dem += x.sl; } });
       if (!a) { if (S[d]) return; L = dem !== null && R !== null ? dem - R : L + N - X; return; }   // ngày chưa có file Sapo: giữ số của app
       var o = { truoc: kmR_(L), them: kmR_(Math.max(N, a[4])), giam: kmR_(-Math.max(X, -a[5])) };
-      L += (o.them - a[4]) + (o.giam - a[5]); if (dem !== null) L = dem + (gd < '10:30' ? a[3] : 0) - a[7]; R = a[7];   // đếm trước giờ mở cửa thì món bán trong ngày vẫn trừ tiếp
+      // hàng về hôm trước đã nằm sẵn trong số đầu ngày của Sapo mà app ghi nhập hôm nay (hoặc ghi hôm qua): chỉ tính một lần (31/12/2026)
+      var du = o.them - a[4], J = R !== null && Rd === congNgay_(d, -1) ? a[2] - R : 0, t = 0;
+      if (J > 0 && E > 0 && J >= E * 0.7 && J <= E * 1.3) { t = Math.min(J, E); L -= t; J = 0; o.truoc = kmR_(L); t = 0; }
+      if (J > 0 && du > 0 && J >= du * 0.7 && J <= du * 1.3) { t = Math.min(J, du); o.truoc = kmR_(L - t); }
+      L += (du - t) + (o.giam - a[5]); E = du - t; if (dem !== null) { L = dem + (gd < '10:30' ? a[3] : 0) - a[7]; E = 0; } R = a[7]; Rd = d;   // đếm trước giờ mở cửa thì món bán trong ngày vẫn trừ tiếp
       o.sau = kmR_(L); (_KM_BU[d] = _KM_BU[d] || {})[k] = o;
     });
   });
