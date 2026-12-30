@@ -1197,7 +1197,13 @@ function ctXem_() {
   var nd = function (k) { var x = ct[k]; return x && x.loai !== 'bo' ? sqJ_(x.nd, null) : null; };
   c.mon.forEach(function (m) { var k = khongDau_(m.ten); co[k] = 1; if ((m.bo || m.san) && !nd(k)) return; ds.push({ k: k, ten: m.ten, loai: 'mon', sapo: 1, ban: m.ban, gia: gb[k] || null, dl: m.ds, ct: nd(k), luc: nd(k) ? ct[k].luc : '' }); });
   Object.keys(ct).forEach(function (k) { var x = ct[k]; if (co[k] || x.loai === 'bo') return; ds.push({ k: k, ten: x.ten, loai: x.loai, ban: 0, gia: gb[k] || null, dl: [], ct: nd(k), luc: x.luc }); });
-  return { ds: ds, nvl: ctNvl_(c.kho) };
+  var an = {}; kmProp_('CT_AN', []).forEach(function (k) { an[k] = 1; });   // món anh bỏ khỏi sổ: chỉ ẩn, công thức và kho giữ nguyên
+  return { ds: ds.filter(function (x) { return !an[x.k]; }), an: ds.filter(function (x) { return an[x.k]; }), nvl: ctNvl_(c.kho) };
+}
+function ctAn_(p) {
+  var ks = (Array.isArray(p.ks) ? p.ks : []).slice(0, 300).map(function (k) { return khongDau_(k); }).filter(Boolean), co = {}; if (!ks.length) throw new Error('Chưa chọn món nào.');
+  ks.forEach(function (k) { co[k] = 1; });
+  return khoa_(function () { var a = kmProp_('CT_AN', []).filter(function (k) { return !co[k]; }); if (p.an) a = a.concat(Object.keys(co)); kmPropGhi_('CT_AN', a); return { n: a.length }; });
 }
 function ctLuu_(p) {
   var ten = chu_(p.ten, 80), k = khongDau_(ten), loai = p.loai === 'me' ? 'me' : 'mon'; if (!k) throw new Error('Thiếu tên món.');
@@ -1259,6 +1265,7 @@ function ctGiaLuu_(p) {
 KM_API.chu_ct_xem = function (p) { sqChu_(p.pass); return ctXem_(); };
 KM_API.chu_ct_luu = function (p) { sqChu_(p.pass); return ctLuu_(p); };
 KM_API.chu_ct_xoa = function (p) { sqChu_(p.pass); return ctXoa_(p); };
+KM_API.chu_ct_an = function (p) { sqChu_(p.pass); return ctAn_(p); };
 KM_API.chu_ct_gia = function (p) { sqChu_(p.pass); return ctGiaLuu_(p); };
 KM_API.chu_ct_ban = function (p) { sqChu_(p.pass); return ctBan_(p); };
 KM_API.chu_ct_goc = function (p) { sqChu_(p.pass); return ctGoc_(p); };
