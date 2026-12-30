@@ -728,6 +728,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 .khr .av{width:38px;height:38px;border-radius:50%;background:var(--kem);color:var(--xanh);font:800 16px/38px var(--H);text-align:center;flex:none}.khr .c{flex:1;min-width:0}.khr .c b{display:block;font-size:15px}.khr .c small{color:var(--muc2);font-size:12.5px}.khr .tg{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
 .khr .r{text-align:right;font-size:12px;color:var(--muc2);flex:none}.khr .r b{display:block;font:800 16px var(--H);color:var(--muc)}
 .khten{font:800 26px/1.1 var(--H);margin-top:10px}.khls{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #efe6d1;font-size:13.5px}.khls:last-child{border:0}.khls .d{width:52px;flex:none;font:800 14px var(--H);color:var(--xanh)}.khls .c{flex:1;min-width:0}.khls .c small{display:block;color:var(--muc2);margin:1px 0 3px}
+.nvgc{display:block;margin:6px 0 0;color:var(--muc2)}
 </style>
 </head>
 <body>
@@ -869,7 +870,7 @@ table.plln button{border:0;background:none;color:var(--do);font-weight:800}
 <script src="../soquan/khoakhung.js?v=1224a"></script>
 <script src="thabichu.js?v=1224a"></script>
 <script src="congthuc.js?v=1231a"></script>
-<script src="../soquan/chamcong.js?v=1231a"></script>
+<script src="../soquan/chamcong.js?v=1231b"></script>
 <script src="chamcongchu.js?v=1229b"></script>
 <script>
 (function(){
@@ -1808,11 +1809,11 @@ var NV = { data:null, chon:null };
 function taiNV(){ return api('chu_nv_ds').then(function(j){ NV.data = j; veNV(); }).catch(function(e){ $('nvDs').innerHTML = '<div class="empty">'+esc(e.message)+'</div>'; }); }
 function veNV(){
   var j = NV.data, ds = j.ds.slice().sort(function(a,b){ return (a.nghi?1:0)-(b.nghi?1:0) || a.ten.localeCompare(b.ten,'vi'); });
-  $('nvDs').innerHTML = ds.length ? ds.map(function(x){ return '<button class="nvr'+(x.nghi?' nghi':'')+(NV.chon===x.row?' on':'')+'" data-r="'+x.row+'"><span><b>'+esc(x.ten)+'</b>'+(x.nghi?' <span class="pill m">nghỉ làm</span>':'')+'<small>'+esc(x.vai||'–')+(x.sinh?' · 🎂 '+sinhDM(x.sinh):'')+(x.sdt?' · '+esc(x.sdt):'')+'</small><small>'+x.chucNang.map(function(k){ return esc(j.chucNang[k]); }).join(', ')+'</small></span><span class="pin">'+esc(x.pin)+'</span></button>'; }).join('') : '<div class="empty">Chưa có nhân viên. Bấm "Thêm nhân viên".</div>';
+  $('nvDs').innerHTML = ds.length ? ds.map(function(x){ return '<button class="nvr'+(x.nghi?' nghi':'')+(NV.chon===x.row?' on':'')+'" data-r="'+x.row+'"><span><b>'+esc(x.ten)+'</b>'+(x.nghi?' <span class="pill m">nghỉ làm</span>':'')+'<small>'+esc(x.vai||'–')+(x.ca&&x.ca.length?', ca '+x.ca.join(', ').replace('FULL','Full'):x.mien?', không chấm công':', <b style="color:var(--do)">chưa chọn ca</b>')+(x.sinh?' · 🎂 '+sinhDM(x.sinh):'')+(x.sdt?' · '+esc(x.sdt):'')+'</small><small>'+x.chucNang.map(function(k){ return esc(j.chucNang[k]); }).join(', ')+'</small></span><span class="pin">'+esc(x.pin)+'</span></button>'; }).join('') : '<div class="empty">Chưa có nhân viên. Bấm "Thêm nhân viên".</div>';
   [].forEach.call($('nvDs').querySelectorAll('.nvr'), function(b){ b.onclick = function(){ NV.chon = +b.getAttribute('data-r'); veNV(); formNV(j.ds.filter(function(x){ return x.row===NV.chon; })[0]); }; });
 }
 function sinhDM(s){ return s && s.length===10 ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : ''; }
-var VAI = ['Kế toán','Đi chợ','Thu ngân','Bếp','Quản lý','Phục vụ'];
+var VAI = ['Kế toán','Đi chợ','Thu ngân','Bếp','Quản lý','Phục vụ','Bảo vệ'];
 function kdv(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').trim(); }
 function formNV(x){
   var j = NV.data, moi = !x; x = x || { ten:'', pin:'', vai:'', chucNang:[], nghi:false, sdt:'', sinh:'' };
@@ -1821,20 +1822,33 @@ function formNV(x){
   var dungPin = j.ds.filter(function(z){ return !z.nghi && z.row!==x.row; }).map(function(z){ return z.pin; });
   var goiY = ''; for (var t=0; t<50 && !goiY; t++) { var c = String(Math.floor(1000+Math.random()*9000)); if (dungPin.indexOf(c)<0 && !/^(\d)\1{3}$/.test(c)) goiY = c; }
   noi.innerHTML = (ov?'<button class="x">‹ Đóng</button>':'')+'<h3 style="font-size:18px;color:var(--xanh)">'+(moi?'Thêm nhân viên':'Sửa: '+esc(x.ten))+'</h3><div class="nvf">'+
-    '<span class="nvlb">Tên</span><input id="fTen" maxlength="40" value="'+esc(x.ten)+'" placeholder="VD: Thảo">'+
+    '<span class="nvlb">Tên</span><input id="fTen" maxlength="30" value="'+esc(x.ten)+'" placeholder="VD: Thảo">'+
+    '<span class="nvlb">Mã PIN 4 số</span><div style="display:flex;gap:8px"><input id="fPin" inputmode="numeric" maxlength="4" value="'+esc(x.pin||goiY)+'" style="letter-spacing:.3em;font-weight:700">'+(moi?'':'<button class="btn o" id="fPinMoi" style="width:auto;white-space:nowrap;margin-top:8px">Đổi PIN</button>')+'</div>'+
+    '<small class="nvgc">Đưa mã này cho bạn đó. Gõ một lần trên điện thoại của mình là máy nhớ luôn.</small>'+
+    '<span class="nvlb">Bộ phận</span><div class="cnc" id="fBp">'+Object.keys(j.boPhan||{}).map(function(k){ return '<label data-v="'+k+'" class="'+((x.bp||'PV')===k?'on':'')+'"><input type="radio">'+j.boPhan[k]+'</label>'; }).join('')+'</div>'+
+    '<small class="nvgc">App tự mở đúng lịch nghỉ của bộ phận này. Khác là không dùng lịch nghỉ trong app.</small>'+
+    '<span class="nvlb">Vị trí</span><div class="cnc" id="fVai">'+VAI.map(function(v){ return '<label class="'+(kdv(x.vai)===kdv(v)?'on':'')+'"><input type="radio" name="vai" value="'+v+'">'+v+'</label>'; }).join('')+'</div>'+
+    '<span class="nvlb">Ca làm</span><div class="cnc" id="fCa"></div>'+
+    '<small class="nvgc">Dùng cho chấm công, nhắc giờ và báo đi trễ. Bạn nào giờ khác thì sửa ở 🕘 Chấm công → ⏰ Ca làm.'+(x.mien?' <b>Bạn này đang đặt không cần chấm công.</b>':'')+'</small>'+
+    '<span class="nvlb">Được làm gì trong app</span><div class="cnc" id="fCn">'+Object.keys(j.chucNang).map(function(k){ return '<label class="'+(x.chucNang.indexOf(k)>=0?'on':'')+'"><input type="checkbox" value="'+k+'">'+esc(j.chucNang[k])+'</label>'; }).join('')+'</div>'+
     '<span class="nvlb">Số điện thoại</span><input id="fSdt" type="tel" inputmode="tel" maxlength="16" value="'+esc(x.sdt||'')+'" placeholder="VD: 0917 203 778">'+
     '<span class="nvlb">Ngày sinh <small style="font-weight:400">(đến gần sinh nhật 3 ngày, Tổng quan sẽ báo mỗi ngày)</small></span><input id="fSinh" type="date" value="'+esc(x.sinh||'')+'">'+
-    '<span class="nvlb">Mã PIN 4 số</span><div style="display:flex;gap:8px"><input id="fPin" inputmode="numeric" maxlength="4" value="'+esc(x.pin||goiY)+'" style="letter-spacing:.3em;font-weight:700">'+(moi?'':'<button class="btn o" id="fPinMoi" style="width:auto;white-space:nowrap;margin-top:8px">Đổi PIN</button>')+'</div>'+
-    '<span class="nvlb">Vai trò</span><div class="cnc" id="fVai">'+VAI.map(function(v){ return '<label class="'+(kdv(x.vai)===kdv(v)?'on':'')+'"><input type="radio" name="vai" value="'+v+'">'+v+'</label>'; }).join('')+'</div>'+
-    '<span class="nvlb">Được dùng trong Sổ Quán</span><div class="cnc" id="fCn">'+Object.keys(j.chucNang).map(function(k){ return '<label class="'+(x.chucNang.indexOf(k)>=0?'on':'')+'"><input type="checkbox" value="'+k+'">'+esc(j.chucNang[k])+'</label>'; }).join('')+'</div>'+
     (moi?'':'<span class="nvlb">Trạng thái</span><div class="cnc" id="fNghi"><label class="'+(!x.nghi?'on':'')+'"><input type="radio" value="0">Đang làm</label><label class="'+(x.nghi?'on':'')+'"><input type="radio" value="1">Nghỉ làm (khóa PIN)</label></div>')+
     '<button class="btn" id="fLuu">'+(moi?'Thêm':'Lưu')+'</button><div id="fErr" style="color:var(--do);font-weight:600;margin-top:8px"></div></div>';
   var q = function(id){ return noi.querySelector('#'+id); };
   if (ov) noi.querySelector('.x').onclick = function(){ ov.remove(); };
   var pm = q('fPinMoi'); if (pm) pm.onclick = function(){ q('fPin').value = goiY; q('fPin').focus(); };
+  var bpNay = x.bp || 'PV', caChon = (x.ca||[]).slice();
+  function veCa(){ var g = x.k && bpNay === (x.bp||'PV') ? x.k : (j.caMau||{})[bpNay==='BEP'?'BEP':'PV'] || {};
+    q('fCa').innerHTML = ['K1','K2','FULL'].map(function(c){ var t = g[c]||['','']; return '<label data-c="'+c+'" class="'+(caChon.indexOf(c)>=0?'on':'')+'"><input type="checkbox">'+(c==='FULL'?'Full':c)+' '+t[0].replace(/^0/,'')+' – '+t[1]+'</label>'; }).join('');
+    [].forEach.call(q('fCa').querySelectorAll('label'), function(l){ l.onclick = function(e){ e.preventDefault(); var c = l.getAttribute('data-c'), co = caChon.indexOf(c)>=0; caChon = co ? caChon.filter(function(z){ return z!==c; }) : c==='FULL' ? ['FULL'] : caChon.filter(function(z){ return z!=='FULL'; }).concat(c); veCa(); }; }); }
+  function datBp(k){ bpNay = k; [].forEach.call(q('fBp').querySelectorAll('label'), function(z){ z.classList.toggle('on', z.getAttribute('data-v')===k); }); veCa(); }
+  [].forEach.call(q('fBp').querySelectorAll('label'), function(l){ l.onclick = function(e){ e.preventDefault(); datBp(l.getAttribute('data-v')); }; });
+  veCa();
   [].forEach.call(q('fVai').querySelectorAll('label'), function(l){ l.onclick = function(e){ e.preventDefault();
     [].forEach.call(q('fVai').querySelectorAll('label'), function(z){ z.classList.toggle('on', z===l); });
-    var md = j.vaiMacDinh[kdv(l.textContent)] || [];
+    var kv = kdv(l.textContent); datBp(kv==='bep'||kv==='di cho' ? 'BEP' : kv==='bao ve' ? 'KHAC' : 'PV');
+    var md = j.vaiMacDinh[kv] || [];
     [].forEach.call(q('fCn').querySelectorAll('label'), function(z){ z.classList.toggle('on', md.indexOf(z.querySelector('input').value)>=0); });
   }; });
   [].forEach.call(q('fCn').querySelectorAll('label'), function(l){ l.onclick = function(e){ e.preventDefault(); l.classList.toggle('on'); }; });
@@ -1844,8 +1858,8 @@ function formNV(x){
     var cn = [].map.call(q('fCn').querySelectorAll('label.on input'), function(i){ return i.value; });
     var nghi = q('fNghi') ? (q('fNghi').querySelector('label.on input')||{}).value==='1' : false;
     var b = this; b.disabled = true; q('fErr').textContent = '';
-    api('chu_nv_luu', { row: x.row||0, ten: q('fTen').value.trim(), pin: q('fPin').value.trim(), vai: vai, chucNang: cn, nghi: nghi, sdt: q('fSdt').value.trim(), sinh: q('fSinh').value }).then(function(k){
-      toast((moi?'Đã thêm ':'Đã lưu ')+q('fTen').value.trim()+' · PIN '+q('fPin').value.trim()); NV.chon = k.row; if (ov) ov.remove(); taiNV().then(function(){ if (!ov) formNV(NV.data.ds.filter(function(z){ return z.row===k.row; })[0]); });
+    api('chu_nv_luu', { row: x.row||0, ten: q('fTen').value.trim(), pin: q('fPin').value.trim(), vai: vai, bp: bpNay, ca: caChon, chucNang: cn, nghi: nghi, sdt: q('fSdt').value.trim(), sinh: q('fSinh').value }).then(function(k){
+      toast((moi?'Đã thêm ':'Đã lưu ')+q('fTen').value.trim()+' · PIN '+q('fPin').value.trim()+(k.loiDay?'. Lịch nghỉ chưa nhận được, app tự gửi lại sau vài phút.':'')); NV.chon = k.row; if (ov) ov.remove(); taiNV().then(function(){ if (!ov) formNV(NV.data.ds.filter(function(z){ return z.row===k.row; })[0]); });
     }).catch(function(e){ b.disabled = false; q('fErr').textContent = e.message; });
   };
   if (moi) q('fTen').focus();
