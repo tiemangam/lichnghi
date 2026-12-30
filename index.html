@@ -301,7 +301,7 @@ body.app #cai{display:none}
 </div>
 
 <script src="thongbao.js"></script>
-<script src="soquan/chamcong.js?v=1231a"></script>
+<script src="soquan/chamcong.js?v=1231b"></script>
 <script>
 (function(){
   var EXEC = 'https://script.google.com/macros/s/AKfycbyn5RT0xOX4pNvnxKIBuAvgvbvzNL4oj7eI-rMSK8OC87kALr5XgXsE7GiDbiqFGSop/exec';
@@ -342,25 +342,65 @@ body.app #cai{display:none}
         if (frames[k].load.parentNode) frames[k].load.style.display = k === bp ? 'flex' : 'none';
       }
     };
-    var show = function(bp){
+    /* ---- NHÂN VIÊN: gõ mã một lần, máy nhớ luôn (chung với Sổ quán). Lịch nghỉ nhận thẻ ký sẵn nên tự biết là ai ---- */
+    var SQX = get('gam_sq_exec') || 'https://script.google.com/macros/s/AKfycbyuPUKFDtEW-Trp-Ycwkv4lC7eoYnUEA_WL0p0veag0qSTb5xisMXHqURxYKUC36CZs/exec';
+    var docThe = function(){ var t = null; try { t = JSON.parse(get('gam_nghi_the') || 'null'); } catch(e){} return t && t.pin && t.pin === get('gam_sq_pin') ? t : null; };
+    var vaoMa = function(pin){
+      return fetch(SQX, { method: 'POST', body: JSON.stringify({ api: 'nv_vao', pin: pin }) }).then(function(r){ return r.json(); }).then(function(j){
+        if (!j.ok) { var e = new Error(j.error || 'Lỗi'); e.may = 1; throw e; }
+        set('gam_sq_pin', pin); set('gam_sq_ten', j.ten); set('gam_sq_vai', j.vai); set('gam_sq_cn', (j.chucNang || []).join(','));
+        var t = { pin: pin, the: j.the || '', bp: j.bp || '', luc: Date.now() }; set('gam_nghi_the', JSON.stringify(t)); return t;
+      });
+    };
+    var hoiMa = function(xong){
+      if ($('nvma')) return;
+      var o = document.createElement('div'); o.id = 'nvma';
+      o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(30,25,15,.6);display:flex;align-items:center;justify-content:center;padding:20px';
+      o.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:360px;background:#FFFCF5;color:#2C2418;border-radius:22px;padding:22px 18px 14px;text-align:center"><div style="font:800 24px/1.25 \'Baloo 2\',sans-serif;color:#445803">Nhập mã của bạn</div><p style="margin:6px 0 14px;font-size:15px;line-height:1.5">Mã 4 số anh Đạt đưa. Nhập một lần, máy này nhớ luôn.</p>' +
+        '<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Mã 4 số" style="width:100%;box-sizing:border-box;font-size:30px;letter-spacing:.4em;text-align:center;padding:10px;border:2px solid #E3D5B0;border-radius:14px;background:#fff;color:#2C2418">' +
+        '<p data-loi role="alert" style="min-height:20px;margin:8px 0;color:#A3312A;font-size:14px;font-weight:600"></p><button data-ok style="width:100%;border:0;border-radius:14px;padding:15px;background:#445803;color:#F8E8C4;font:700 18px \'Be Vietnam Pro\',sans-serif">Vào</button><button data-x style="width:100%;border:0;background:none;color:#6E6250;padding:13px;font:600 15px \'Be Vietnam Pro\',sans-serif">Để sau, chỉ xem lịch</button></div>';
+      document.body.appendChild(o);
+      var i = o.querySelector('input'), l = o.querySelector('[data-loi]'), b = o.querySelector('[data-ok]'), ban = false;
+      var thu = function(){ var v = i.value.replace(/\D/g, ''); if (ban) return; if (v.length < 4) { l.textContent = 'Mã gồm 4 số.'; return; }
+        ban = true; b.textContent = 'Đang kiểm tra…'; l.textContent = '';
+        vaoMa(v).then(function(t){ o.remove(); if (frames.sq) { frames.sq.f.src = APPS.sq.url + '?v=' + Date.now(); } xong(t); }).catch(function(e){ ban = false; b.textContent = 'Vào'; i.value = ''; l.textContent = e.may ? e.message : 'Mạng yếu, bạn thử lại nhé.'; i.focus(); }); };
+      b.onclick = thu; i.oninput = function(){ if (i.value.replace(/\D/g, '').length === 4) thu(); }; i.onkeydown = function(e){ if (e.key === 'Enter') thu(); };
+      o.querySelector('[data-x]').onclick = function(){ o.remove(); xong(null); }; i.focus();
+    };
+    var urlNghi = function(bp, t){ return APPS[bp].url + (t && t.the ? '&tk=' + encodeURIComponent(t.the) : ''); };
+    var moNghi = function(bp, t){ if (frames[bp]) { frames[bp].f.remove(); frames[bp].load.remove(); delete frames[bp]; } khung(bp, urlNghi(bp, t)); frames[bp].pin = t ? t.pin : ''; tabs(bp); };
+    window.addEventListener('message', function(e){ // trang lịch nghỉ báo chưa biết là ai → hỏi mã
+      if (String(e.data || '') !== 'gam-nghi-ma') return;
+      hoiMa(function(t){ if (t) show(t.bp === 'BEP' ? 'bep' : 'pv', t); });
+    });
+    var show = function(bp, the){
+      if ((bp === 'pv' || bp === 'bep') && !(frames[bp] && !the && frames[bp].pin === get('gam_sq_pin'))) {
+        set(KEY, bp); if (/^#qt/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+        var t = the || docThe(), pin = get('gam_sq_pin');
+        if (t && t.the) { moNghi(bp, t); if (Date.now() - t.luc > 864e5) vaoMa(t.pin).catch(function(){}); return; }
+        if (pin) { khungCho(bp); vaoMa(pin).then(function(t2){ if (cur === bp) moNghi(bp, t2); else if (frames[bp]) { frames[bp].f.remove(); frames[bp].load.remove(); delete frames[bp]; } }).catch(function(e){ if (e.may) ['gam_sq_pin','gam_sq_ten','gam_sq_vai','gam_sq_cn','gam_nghi_the'].forEach(function(k){ try { localStorage.removeItem(k); } catch(x){} }); if (cur === bp) moNghi(bp, null); }); return; }
+        if (the === undefined) { hoiMa(function(t3){ if (t3) show(t3.bp === 'BEP' ? 'bep' : t3.bp === 'PV' ? 'pv' : bp, t3); else moNghi(bp, null); }); return; }
+      }
       if (bp === 'qt') { if (!/^#qt/.test(location.hash)) location.hash = '#qt'; else QT.route(); return; }
       if (!APPS[bp]) return;
       set(KEY, bp);
       if (/^#qt/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
-      if (!frames[bp]) {
+      if (!frames[bp]) khung(bp, APPS[bp].url);
+      tabs(bp);
+    };
+    var khungCho = function(bp){ if (!frames[bp]) khung(bp, 'about:blank'); tabs(bp); };
+    function khung(bp, url){
         var load = document.createElement('div');
         load.className = 'loading';
         load.innerHTML = '<div class="glogo"></div><div class="spin"></div><div>Đang mở ' + APPS[bp].ten + '…</div>';
         var f = document.createElement('iframe');
-        f.src = APPS[bp].url;
+        f.src = url;
         f.title = APPS[bp].ten;
         f.setAttribute('allow', 'clipboard-write; web-share; fullscreen');
         f.onload = function(){ setTimeout(function(){ load.remove(); }, 20000); };
         $('frames').appendChild(f); $('frames').appendChild(load);
         frames[bp] = { f: f, load: load };
-      }
-      tabs(bp);
-    };
+    }
     [].forEach.call(document.querySelectorAll('[data-bp]'), function(b){
       b.onclick = function(){ show(b.getAttribute('data-bp')); };
     });
