@@ -3044,21 +3044,26 @@ function veDTN(ngay, ca){
 }
 function tmKyCua(ngay){ var d = +ngay.slice(8,10), th = ngay.slice(0,7); return d <= 10 ? [th+'-01', th+'-10'] : d <= 20 ? [th+'-11', th+'-20'] : [th+'-21', th+'-'+String(soNgayThang(th)).padStart(2,'0')]; }
 function tmTien(x){ return (x.tmtt||0) - (x.tip||0); }
+// Ca 1 giao hết tiền cho ca 2 → mỗi ngày chỉ tính tiền của CA CUỐI (= tiền Sơn giữ rồi chuyển khoản), không cộng từng ca.
+// Hôm nay mới có ca 1 thì chưa tính, chờ ca 2 lưu.
+function tmCaCuoi(ds){ var m = {}, hn = homNay(); ds.forEach(function(x){ if (!m[x.ngay] || x.ca > m[x.ngay].ca) m[x.ngay] = x; }); if (m[hn] && m[hn].ca < 2) delete m[hn]; return m; }
+function tmTong(ds){ var m = tmCaCuoi(ds); return Object.keys(m).reduce(function(s,d){ return s + tmTien(m[d]); }, 0); }
 function tmBang(ngay){
   var j = TM.data, lim = j.lechDo, th = ngay.slice(0,7), hn = homNay();
   var h = '<div class="card"><div class="cah"><h3>Tháng '+th.slice(5,7)+' · tiền mặt theo kỳ</h3><button class="btn o" id="tmCsv">⬇ Tải Excel tháng</button></div>' +
     '<div class="tmrg"><button data-che="ky"'+(TM.che!=='chon'?' class="on"':'')+'>Theo kỳ 10 ngày</button><button data-che="chon"'+(TM.che==='chon'?' class="on"':'')+'>Chọn ngày</button>' +
     (TM.che==='chon' ? '<input type="date" id="tmTu" value="'+TM.tu+'" max="'+hn+'"> → <input type="date" id="tmDen" value="'+TM.den+'" max="'+hn+'">' : '') + '</div>';
-  var row = function(x){ var m = tmMuc(x.lech, lim);
-    return '<tr class="click'+(x.ngay===ngay?' on':'')+'" data-ngay="'+x.ngay+'"><td style="text-align:left">'+dm(x.ngay)+'</td><td style="text-align:left">Ca '+x.ca+' · '+esc(x.nguoi)+'</td><td>'+tmD(x.tmtt)+'</td><td>'+tmD(x.tip)+'</td><td><b>'+tmD(tmTien(x))+'</b></td><td class="'+(m==='g'?'':m)+'">'+(x.lech?tmD(x.lech):'Khớp')+'</td></tr>'; };
+  var cuoiN = tmCaCuoi(j.ds);
+  var row = function(x){ var m = tmMuc(x.lech, lim), tinh = cuoiN[x.ngay] === x;
+    return '<tr class="click'+(x.ngay===ngay?' on':'')+'" data-ngay="'+x.ngay+'"><td style="text-align:left">'+dm(x.ngay)+'</td><td style="text-align:left">Ca '+x.ca+' · '+esc(x.nguoi)+'</td><td>'+tmD(x.tmtt)+'</td><td>'+tmD(x.tip)+'</td><td>'+(tinh ? '<b>'+tmD(tmTien(x))+'</b>' : '<span class="sub">'+(x.ngay===hn?'chờ ca 2':'đã giao ca sau')+'</span>')+'</td><td class="'+(m==='g'?'':m)+'">'+(x.lech?tmD(x.lech):'Khớp')+'</td></tr>'; };
   var dau = '<table style="margin-top:4px"><thead><tr><th style="text-align:left">Ngày</th><th style="text-align:left">Ca</th><th>TMTT</th><th>Tip</th><th>Tiền mặt (trừ tip)</th><th>Lệch</th></tr></thead><tbody>';
   if (TM.che === 'chon') {
     var tu = TM.tu, den = TM.den; if (tu > den) { var t0 = tu; tu = den; den = t0; }
     if (tu < j.tu) { h += '<div class="loading" style="padding:16px">Đang tải số từ '+dm(tu)+'…</div></div>'; tmTaiThem(tu, den); return h; }
     var ds = j.ds.filter(function(x){ return x.ngay >= tu && x.ngay <= den; });
-    var tong = ds.reduce(function(s,x){ return s + tmTien(x); }, 0), ngays = {}; ds.forEach(function(x){ ngays[x.ngay] = (ngays[x.ngay]||0) + tmTien(x); });
+    var tong = tmTong(ds), ngays = {}, cuoi = tmCaCuoi(ds); Object.keys(cuoi).forEach(function(d){ ngays[d] = tmTien(cuoi[d]); });
     h += ds.length ? dau + ds.map(row).join('') + '</tbody></table>' : '<p class="sub">Không có ca nào trong khoảng này.</p>';
-    h += '<div class="tmtong"><span><b>Tổng tiền mặt '+dm(tu)+' → '+dm(den)+'</b><br><span class="sub">'+Object.keys(ngays).length+' ngày · '+ds.length+' ca · đã trừ tip</span></span><b class="v">'+tmD(tong)+'</b><button class="btn o" id="tmChep">📋 Chép gửi Zalo</button></div>';
+    h += '<div class="tmtong"><span><b>Tổng tiền mặt '+dm(tu)+' → '+dm(den)+'</b><br><span class="sub">'+Object.keys(ngays).length+' ngày · chỉ tính ca cuối mỗi ngày · đã trừ tip</span></span><b class="v">'+tmD(tong)+'</b><button class="btn o" id="tmChep">📋 Chép gửi Zalo</button></div>';
     TM.chep = 'Tiền mặt ' + dm(tu) + ' → ' + dm(den) + ': ' + tmD(tong) + 'đ\n' + Object.keys(ngays).sort().map(function(d){ return dm(d) + ': ' + tmD(ngays[d]); }).join('\n');
     return h + '</div>';
   }
@@ -3066,8 +3071,8 @@ function tmBang(ngay){
   if (!thang.length) return h + '<p class="sub">Chưa có ca nào trong tháng.</p></div>';
   var ky = {}; thang.forEach(function(x){ var k = tmKyCua(x.ngay).join('|'); (ky[k] = ky[k] || []).push(x); });
   var kyMo = tmKyCua(ngay).join('|');
-  h += dau + Object.keys(ky).sort().reverse().map(function(k){ var ds = ky[k], kk = k.split('|'), tong = ds.reduce(function(s,x){ return s + tmTien(x); }, 0);
-    var soNgay = {}; ds.forEach(function(x){ soNgay[x.ngay] = 1; }); var dang = kk[1] >= hn, mo = TM.mo[k] !== undefined ? TM.mo[k] : (k === kyMo);
+  h += dau + Object.keys(ky).sort().reverse().map(function(k){ var ds = ky[k], kk = k.split('|'), tong = tmTong(ds);
+    var soNgay = tmCaCuoi(ds); var dang = kk[1] >= hn, mo = TM.mo[k] !== undefined ? TM.mo[k] : (k === kyMo);
     return '<tr class="tmky'+(dang?' dang':'')+'" data-ky="'+k+'"><td colspan="4" style="text-align:left">'+(mo?'▾':'▸')+' Kỳ '+dm(kk[0])+' – '+dm(kk[1])+' · '+(dang?'đang gom ('+Object.keys(soNgay).length+' ngày)':Object.keys(soNgay).length+' ngày')+'</td><td>'+tmD(tong)+'</td><td></td></tr>' + (mo ? ds.map(row).join('') : ''); }).join('') + '</tbody></table>';
   return h + '</div>';
 }
@@ -3154,7 +3159,7 @@ function veTM(){
   [].forEach.call($('tmBao').querySelectorAll('[data-ngay]'), function(a){ a.onclick = function(e){ e.preventDefault(); TM.ngay = a.getAttribute('data-ngay'); ngNho(TM.ngay); veTM(); }; });
   var sum = function(f){ return ca.reduce(function(s,x){ return s + f(x); }, 0); }, ket = sum(function(x){ return x.lech; });
   $('tmKpi').innerHTML = ca.length ? [
-    ['Thẻ + CK cả ngày', tmD(sum(function(x){ return x.tr; })), ''], ['Chi tại quầy', tmD(sum(function(x){ return x.ex; })), ''], ['Tiền mặt thực đếm', tmD(sum(function(x){ return x.tmtt; })), ''],
+    ['Thẻ + CK cả ngày', tmD(sum(function(x){ return x.tr; })), ''], ['Chi tại quầy', tmD(sum(function(x){ return x.ex; })), ''], ['Tiền mặt thực đếm (ca cuối)', ca.length ? tmD(ca[ca.length-1].tmtt) : '0', ''],
     ['Tip', tmD(sum(function(x){ return x.tip; })), ''], ['Két cả ngày', ket ? tmD(ket) : 'Khớp', Math.abs(ket) > lim ? 'r' : ket ? '' : 'g']
   ].map(function(k){ return '<div class="kpi '+k[2]+'"><small>'+k[0]+'</small><b>'+k[1]+'</b></div>'; }).join('') : '';
   var lst = function(ds){ ds = (ds||[]).filter(function(r){ return r.amount; }); return ds.length ? '<div class="lst">'+ds.map(function(r){ return '<span>'+esc(r.note||'(không ghi)')+' '+tmD(r.amount)+'</span>'; }).join('')+'</div>' : ''; };
@@ -3189,8 +3194,9 @@ function veTM(){
     api('chu_tn_xuly', { ngay: x.ngay, ca: x.ca, bo: !!x.xuLy }).then(function(k){ x.xuLy = k.xuLy; veTM(); veTMDem(); }).catch(function(e){ b.disabled = false; toast(e.message); }); }; });
   $('tmCsv').onclick = function(){
     var q = function(v){ return '"' + String(v==null?'':v).replace(/"/g,'""') + '"'; }, g = function(ds){ return (ds||[]).map(function(r){ return (r.note||'(?)')+': '+r.amount; }).join(' | '); };
-    var csv = [['Ngày','Ca','Thu ngân','Giao ca','DTTM','Thẻ/CK','Chi','Nhận thêm','Tip','TM dự kiến (gồm tip)','TMTT','Chênh lệch','Chi tiết CK','Chi tiết Chi','Chi tiết Nhận thêm','Lưu lúc','Đã xử lý'].map(q).join(',')]
-      .concat(thang.slice().reverse().map(function(r){ return [dmy(r.ngay), r.ca, r.nguoi, r.giaoCa, r.dttm, r.tr, r.ex, r.rec, r.tip, r.duKienTip, r.tmtt, r.lech, g(r.ck), g(r.chi), g(r.nhan), r.luc, r.xuLy].map(q).join(','); })).join('\r\n');
+    var cuoiX = tmCaCuoi(thang);
+    var csv = [['Ngày','Ca','Thu ngân','Giao ca','DTTM','Thẻ/CK','Chi','Nhận thêm','Tip','TM dự kiến (gồm tip)','TMTT','Chênh lệch','Chi tiết CK','Chi tiết Chi','Chi tiết Nhận thêm','Lưu lúc','Đã xử lý','Tiền mặt cuối ngày (ca cuối, trừ tip)'].map(q).join(',')]
+      .concat(thang.slice().reverse().map(function(r){ return [dmy(r.ngay), r.ca, r.nguoi, r.giaoCa, r.dttm, r.tr, r.ex, r.rec, r.tip, r.duKienTip, r.tmtt, r.lech, g(r.ck), g(r.chi), g(r.nhan), r.luc, r.xuLy, cuoiX[r.ngay] === r ? tmTien(r) : ''].map(q).join(','); })).join('\r\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿'+csv], { type:'text/csv;charset=utf-8' })); a.download = 'gam-thu-ngan-'+ngay.slice(0,7)+'.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
 }
