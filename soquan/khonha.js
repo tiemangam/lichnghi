@@ -380,6 +380,7 @@ function taoKho(o){   // o = { api(name, body) → Promise, toast(msg, ms), vai(
   function lkNhom(){ var lay = lkDs(), tk = {}, o = {}; ((KE && KE.ds) || []).forEach(function(m){ tk[goiK(kd(m.t))] = 1; }); (D.nt || []).forEach(function(g){ if (g.bp === 'pv') g.m.forEach(function(m){ tk[m[0]] = 1; }); });
     if (V.lkDau) D.items.forEach(function(x){ if (goiK(x.k) === V.lkDau) lay = [x].concat(lay.filter(function(y){ return y !== x; })); });
     var tu = D.items.filter(function(x){ return lay.indexOf(x) < 0 && x.nB > 0 && !tk[goiK(x.k)] && !laPV(x) && !/^(chan|rut) (sa|thai)$/.test(x.k); }).sort(function(a, b){ return a.t.localeCompare(b.t, 'vi'); });
+    D.items.forEach(function(x){ if (!(x.nG > 0) && !(x.nB > 0) && lay.indexOf(x) < 0 && !tk[goiK(x.k)] && !laPV(x) && !/^(chan|rut) (sa|thai)$/.test(x.k)) lay.push(x); });   // lâu rồi không xuất cũng phải hiện, khỏi tưởng thiếu món
     lay.forEach(function(x){ var g = nhomL(x); (o[g] = o[g] || { lay:[], tu:[] }).lay.push(x); }); tu.forEach(function(x){ var g = nhomL(x); (o[g] = o[g] || { lay:[], tu:[] }).tu.push(x); });
     return NHOML.filter(function(n){ return o[n[0]]; }).map(function(n){ return { id:n[0], ten:n[1], lay:o[n[0]].lay, tu:o[n[0]].tu }; }); }
   function hangTu(x){ var m = monN(goiK(x.k)); return '<div class="g-d tu"><span><b>'+esc(m.ten)+'</b><small>'+conG(x, m.dv)+'</small></span><span class="g-tu">Tự trừ khi bán</span></div>'; }
