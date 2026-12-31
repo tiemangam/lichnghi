@@ -81,8 +81,9 @@ function kmTron_(x, ds) {
 }
 /* ---------- số gốc (nhớ tạm 30 phút, gửi số Sapo mới thì tính lại) ---------- */
 var KM_DU = [['BỘT TỎI', 'BỊCH', 'gv', 3, 1, '2026-12-25']];   // [tên trên Sapo, đơn vị, nhóm, còn lại, tối thiểu, ngày xem số]
+var KM_GOC_V = 120;   // đổi nhóm món trong code thì tăng số này: bỏ bản lưu tạm cũ ngay, khỏi chờ 30 phút
 function kmGoc_() {
-  var c = sqCacheGet_('km_goc'); if (c) return c;
+  var c = sqCacheGet_('km_goc'); if (c && c.v === KM_GOC_V) return c;
   var L = kmLichSu_(), nhomDs = sqKhoNhom_(), ids = sqKhoIds_(nhomDs);
   if (!L) return { trong: true, items: [], nhomDs: nhomDs };
   var cd = sqKhoCD_(), tu = {};
@@ -97,7 +98,7 @@ function kmGoc_() {
     kmSo_().filter(function (x) { return !x.bo && x.k === k && x.ngay >= a[5] && x.ngay <= L.ngay; }).forEach(function (x) { n = x.loai === 'kiem' ? x.sl : x.loai === 'xuat' ? n - x.sl : n + x.sl; });
     items.push({ k: k, t: a[0], dv: a[1], nhom: a[2], cuoi: kmR_(n), min: a[4], tu: null, nG: 1, nB: 0, nT: 0, tb: 0 });
   });
-  var out = { ngay: L.ngay, items: items, nhomDs: nhomDs };
+  var out = { v: KM_GOC_V, ngay: L.ngay, items: items, nhomDs: nhomDs };
   sqCachePut_('km_goc', out, 1800);
   return out;
 }

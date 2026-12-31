@@ -127,8 +127,9 @@ var KHO_NHOM_MD = [
   { id: 'hanh', ten: 'Hành phi – đậu phộng', mo: true, kw: ['hanh phi', 'dau phong'] },
   { id: 'chinh', ten: 'Món chính khác', mo: true, kw: ['xoi chien'] },
   { id: 'trang', ten: 'Tráng miệng', mo: false, kw: ['kem chuoi', 'kem', 'banh flan', 'sua chua'] },
-  { id: 'nuoc', ten: 'Nước uống', mo: false, kw: ['pepsi', '7 up', '7up', 'mirinda', 'sting', 'nuoc suoi', 'tiger', 'strongbow', 'coca', 'sprite', 'bia', 'heineken', 'saigon', 'sai gon', '333', 'tra', 'nuoc ngot', 'redbull', 'red bull'] },
-  { id: 'kho', ten: 'Bánh – bột – đồ khô', mo: false, kw: ['banh trang', 'banh da', 'banh', 'mi ki', 'mi', 'bun', 'bot mi', 'bot nang', 'bot nep', 'bot chien', 'sua dac', 'sua hop', 'sua', '=bo', 'keo'] },
+  { id: 'nuoc', ten: 'Nước uống', mo: false, kw: ['pepsi', '7 up', '7up', 'mirinda', 'sting', 'nuoc suoi', 'tiger', 'strongbow', 'coca', 'sprite', 'bia', 'heineken', 'saigon', 'sai gon', '333', 'nuoc ngot', 'redbull', 'red bull'] },
+  { id: 'sua', ten: 'Sữa – bơ', mo: false, kw: ['sua dac', 'sua hop', 'sua', '=bo'] },
+  { id: 'kho', ten: 'Bánh – bột – đồ khô', mo: false, kw: ['tra', 'banh trang', 'banh da', 'banh', 'mi ki', 'mi', 'bun', 'bot mi', 'bot nang', 'bot nep', 'bot chien', 'keo'] },
   { id: 'gv', ten: 'Gia vị', mo: false, kw: ['giam', 'hat nem', 'nuoc mam', 'mam', 'bot ngot', 'duong', 'muoi', 'dau an', 'dau hao', 'nuoc tuong', 'tuong ot', 'tuong', 'sate', 'chao', 'cot chanh', 'bot ot', 'bot cari', 'bot', 'ot mam gung', 'ot', 'tieu', 'toi', 'hanh', 'sa'] },
   { id: 'bb', ten: 'Bao bì – vật dụng', mo: false, kw: ['boc', 'hop', 'ly', 'nap', 'ong hut', 'muong', 'dua', 'giay', 'tem', 'ghim', 'khan', 'tam', 'bao tay', 'gas', 'nhang', 'nuoc rua', 'hu sot', 'vim', 'tui', 'chen', 'dia', 'to'] },
   { id: 'khac', ten: 'Khác', mo: false, kw: [] }
@@ -142,7 +143,10 @@ function sqKhoNhomDoan_(ten) {
 function sqKhoNhom_() {
   var v = PropertiesService.getScriptProperties().getProperty('KHO_NHOM'), luu = v ? sqJ_(v, null) : null, out = [], co = {};
   (Array.isArray(luu) ? luu : []).forEach(function (g) { if (g && g.id && !co[g.id]) { co[g.id] = 1; out.push({ id: String(g.id), ten: String(g.ten || g.id), mo: !!g.mo }); } });
-  KHO_NHOM_MD.forEach(function (g) { if (!co[g.id]) { co[g.id] = 1; out.push({ id: g.id, ten: g.ten, mo: g.mo }); } });
+  KHO_NHOM_MD.forEach(function (g, i) {   // nhóm mới thêm sau khi anh đã sắp xếp: chen ngay trước nhóm đứng sau nó
+    if (co[g.id]) return; co[g.id] = 1; var sau = KHO_NHOM_MD[i + 1], v0 = -1; if (sau) out.forEach(function (x, j) { if (x.id === sau.id) v0 = j; });
+    out.splice(v0 < 0 ? out.length : v0, 0, { id: g.id, ten: g.ten, mo: g.mo });
+  });
   return out;
 }
 function sqKhoNhomLuu_(p) {
