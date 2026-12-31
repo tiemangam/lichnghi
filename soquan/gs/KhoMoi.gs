@@ -112,8 +112,35 @@ function kmSo_() {
     if (r.ngay < KM_BATDAU || !r.kho || r.bep || kmTay_(kmK_(r.kho), r.ngay) || !(r.sl > 0) || co['N-' + r.id]) return;
     var k = kmK_(r.kho), o = m[r.id + '|' + k] || (m[r.id + '|' + k] = { row: 1e6, id: 'N-' + r.id, ngay: r.ngay, gio: '08:00', loai: 'nhap', bp: '', t: r.kho, k: k, sl: 0, dv: '', nguoi: r.dc ? 'Đi chợ' : 'Thu ngân', nguon: r.id, ghi: r.moi, tao: '', bo: '' }); o.sl += r.sl * r.hs; });
     var g = kmGoc0_(); Object.keys(m).forEach(function (z) { var o = m[z], x = g[o.k]; if (!x) { delete m[z]; return; } o.dv = x.dv; o.sl = kmK_(x.dv) === 'con' ? Math.max(1, Math.round(o.sl)) : kmR_(o.sl); }); } catch (e) { m = {}; }
-  return _KM_SO2 = that.concat(Object.keys(m).map(function (z) { return m[z]; }));
+  return _KM_SO2 = kmHdGop_(that.concat(Object.keys(m).map(function (z) { return m[z]; })));
 }
+/* Món vào kho bằng 1 trong 2 cửa (KM_HD: bánh đa, sữa chua): phục vụ bấm nhập HOẶC thu ngân lưu hóa đơn (31/12/2026).
+ * Có cả hai thì chỉ tính một lần: số nhập tay ghép với hóa đơn cùng ngày tới 2 ngày sau, số bên hóa đơn tính là 0. Không sửa gì trong bảng, xóa một bên thì bên kia tự tính lại.
+ * Hóa đơn có trước, đã đếm kho rồi mới bấm nhập: số đếm đã gồm hàng đó, nên bỏ số bấm nhập. */
+var KM_HD_TAY = '2026-12-31', _KM_HDL = [];
+function kmHdGop_(ds) {
+  var G = {}; _KM_HDL = [];
+  ds.forEach(function (x, i) { if (x.bo || (x.loai !== 'lam' && x.loai !== 'nhap') || x.ngay < KM_HD_TAY || !KM_HD[kmGoi_(x.k)]) return; var g = G[x.k] || (G[x.k] = { lam: {}, nhap: {} }), o = g[x.loai]; (o[x.ngay] = o[x.ngay] || []).push(i); });
+  if (!Object.keys(G).length) return ds;
+  ds = ds.slice(); var tong = function (a) { return kmR_(a.reduce(function (s, i) { return s + ds[i].sl; }, 0)); }, bo = function (a, ghi) { a.forEach(function (i) { var c = {}; Object.keys(ds[i]).forEach(function (q) { c[q] = ds[i][q]; }); c.sl = 0; c.ghi = ghi; ds[i] = c; }); };
+  Object.keys(G).forEach(function (k) {
+    var T = G[k].lam, H = G[k].nhap, xT = {}, xH = {};
+    [0, 1, 2].forEach(function (n) { Object.keys(T).sort().forEach(function (d) {
+      var h = congNgay_(d, n); if (xT[d] || xH[h] || !H[h]) return; xT[d] = xH[h] = 1;
+      var a = tong(T[d]), b = tong(H[h]), dv = String(ds[T[d][0]].dv).toLowerCase(), luc = function (ii) { return ii.map(function (i) { return ds[i].ngay + ds[i].gio; }).sort()[0]; }, lt = luc(T[d]), lh = luc(H[h]);
+      _KM_HDL.push({ k: k, t: ds[T[d][0]].t, dv: dv, tay: a, hd: b, ngay: d, ngayHd: h, ai: ds[T[d][0]].nguoi, id: H[h].map(function (i) { return ds[i].id; }) });
+      if (lh < lt && ds.some(function (x) { return !x.bo && x.k === k && x.loai === 'kiem' && x.ngay + x.gio >= lh && x.ngay + x.gio <= lt; })) bo(T[d], 'Đã vào kho theo hóa đơn, đã đếm kho sau đó');
+      else bo(H[h], 'Hóa đơn ' + String(b).replace('.', ',') + ' ' + dv + ', đã nhập tay trước nên chỉ ghi tiền');
+    }); });
+  });
+  return ds;
+}
+function kmHdNhin_() {   // hóa đơn và số nhập tay đang tính vào kho, hôm qua tới nay: cho màn nhập và khung hóa đơn
+  var o = { hd: {}, tay: {} }, tu = congNgay_(homNay_(), -2), gh = {}; kmSo_(); _KM_HDL.forEach(function (x) { gh[x.k + x.ngay] = 1; });
+  kmSo_().forEach(function (x) { var k = kmGoi_(x.k), z = x.loai === 'nhap' ? o.hd : x.loai === 'lam' && !gh[x.k + x.ngay] ? o.tay : null; if (!z || x.bo || !(x.sl > 0) || !KM_HD[k] || x.ngay < tu || x.ngay < KM_HD_TAY) return; var a = z[k] = z[k] || [], y = a.filter(function (q) { return q[0] === x.ngay; })[0]; if (y) y[1] = kmR_(y[1] + x.sl); else a.push([x.ngay, x.sl]); });
+  return o;
+}
+function kmHdLech_() { kmSo_(); var tu = congNgay_(homNay_(), -3); return _KM_HDL.filter(function (x) { return x.ngayHd >= tu && x.tay !== x.hd; }); }
 // tên + đơn vị món kho (từ file kho mới nhất)
 function kmGoc0_() { var c = sqCacheGet_('km_dv'); if (c) return c; var x = sqKhoMeta_().filter(function (y) { return y.loai === 'kho'; }).sort(function (a, b) { return a.ngay < b.ngay ? 1 : -1; })[0], o = {}; if (x) sqKhoMon_(sqJ_(String(sqTabKho_().getRange(x.row, 5).getValue() || ''), [])).forEach(function (a) { o[kmK_(a[0])] = { t: a[0], dv: a[1] }; }); KM_DU.forEach(function (a) { if (!o[kmK_(a[0])]) o[kmK_(a[0])] = { t: a[0], dv: a[1] }; }); sqCachePut_('km_dv', o, 21600); return o; }
 function kmSoThat_() {
@@ -174,7 +201,7 @@ function kmDau_(nv) {
   var g = kmGoc_(), ton = kmTon_(g), them = kmMonThem_(), gh = kmGhep_();
   return { ngayGoc: g.ngay || '', homNay: homNay_(), ten: nv.ten, vai: nv.vai, kiem: kkCan_(nv) || kkQuyen_(nv).length > 0, kkCho: cgVai_(nv) === 'ql' ? kkSoCho_() : 0, nhomDs: g.nhomDs, lyDo: KM_LYDO,
     items: g.items.map(function (x) { var o = ton[x.k]; return { k: x.k, t: x.t, dv: x.dv, nhom: x.nhom, ton: o.ton, tu: o.tu, tt: o.ton <= 0 ? 'het' : o.ton <= x.min ? 'sap' : '', ky: kmKy_(x, them), nG: x.nG, nB: x.nB, nT: x.nT }; }),
-    ghep: Object.keys(gh).map(function (k) { var x = gh[k]; return x.bo ? [k] : x.bep || kmTay_(kmK_(x.kho)) ? [k, x.kho, x.hs, 1] : [k, x.kho, x.hs]; }), nt: kmNt_(), tay: Object.keys(kmTayDs_()).filter(function (k) { return kmTay_(k); }), cgXin: cgSoXin_(), xep: kmProp_('KM_XEP', {}) };
+    ghep: Object.keys(gh).map(function (k) { var x = gh[k]; return x.bo ? [k] : x.bep || kmTay_(kmK_(x.kho)) ? [k, x.kho, x.hs, 1] : [k, x.kho, x.hs]; }), nt: kmNt_(), tay: Object.keys(kmTayDs_()).filter(function (k) { return kmTay_(k); }), cgXin: cgSoXin_(), xep: kmProp_('KM_XEP', {}), hai: kmHdNhin_() };
 }
 function kmDong_(g, ds) {
   return (Array.isArray(ds) ? ds : []).slice(0, 120).map(function (d) { var sl = kmSo1_(d.sl); if (!(sl > 0)) return null; if (sl > 100000) throw new Error('Số lượng lớn quá, xem lại món ' + chu_(d.t, 60)); var x = kmTen_(g, d.t); return { t: x.t, k: x.k, sl: kmR_(sl), dv: x.dv, ghi: chu_(d.ghi, 80) }; }).filter(String).filter(Boolean);
@@ -182,7 +209,7 @@ function kmDong_(g, ds) {
 function kmPhieuLuu_(nv, p, loai) {
   var id = sqKiemId_(p.id), ngay = kmNgay_(p), g = kmGoc_(), ds = kmDong_(g, p.ds), bp = KM_BP[p.bp] ? p.bp : 'bep';
   if (!ds.length) throw new Error('Chưa có món nào.');
-  ds.forEach(function (d) { if (cgK_(d.k)) throw new Error('Chân gà ghi trong Tủ chân gà nhé. Tải lại app để thấy.'); if (loai === 'lam' && !kmTay_(d.k)) throw new Error(d.t + ' tự vào kho theo hóa đơn của kế toán, đừng nhập thêm.'); });
+  ds.forEach(function (d) { if (cgK_(d.k)) throw new Error('Chân gà ghi trong Tủ chân gà nhé. Tải lại app để thấy.'); if (loai === 'lam' && !kmTay_(d.k) && !KM_HD[kmGoi_(d.k)]) throw new Error(d.t + ' tự vào kho theo hóa đơn của kế toán, đừng nhập thêm.'); });
   return khoa_(function () {
     if (loai === 'lam') { var them = kmMonThem_(); (p.ky || []).forEach(function (z) { var h = kmSo1_(z.ky); if (h > 0) kmMonLuu_({ ten: z.t, ky: h }, them); }); }
     var r = kmGhi_({ id: id, ngay: ngay, loai: loai, bp: bp, nguoi: nv.ten, ghi: chu_(p.ghi, 120), ds: ds });
@@ -222,7 +249,8 @@ function kmSau_(api, p, r) {
       // món bếp / phục vụ tự đếm rồi nhập: hóa đơn chỉ ghi tiền. Phiếu cũ đã lỡ cộng món đó thì giữ nguyên
       var giu = {}, bo = []; kmSoThat_().forEach(function (x) { if (x.id === 'N-' + r.id && !x.bo) giu[x.k] = 1; }); ds = ds.filter(function (d) { if (!kmTay_(d.k, ngay) || giu[d.k]) return true; bo.push(d.t); return false; }); r.khoTay = bo.length;
       khoa_(function () { kmGhi_({ id: 'N-' + r.id, ngay: ngay, loai: 'nhap', bp: '', nguoi: nv.ten, nguon: r.id, ghi: moi, ds: ds, ep: true }); kmDonVe_(moi, ds, r.id); });
-      r.khoNhap = ds.length;
+      kmSo_(); var daCo = _KM_HDL.filter(function (x) { return x.id.indexOf('N-' + r.id) >= 0; });
+      r.khoNhap = ds.length - daCo.length; r.khoDa = daCo.map(function (x) { return { t: x.t, tay: x.tay, hd: x.hd, dv: x.dv, ngay: x.ngay }; });
     } catch (e) { r.khoLoi = String(e && e.message || e); }
     return;
   }
@@ -776,6 +804,7 @@ KM_API.chu_kb_kho_them = function (p) { sqChu_(p.pass); return kbKhoThem_(p); };
 
 /* ======================= MỖI MÓN MỘT CỬA VÀO KHO + TỦ CHÂN GÀ (25/12/2026) =======================
  *  · Món có trong KM_NT (màn "Nhập vào") và chân gà: bếp / phục vụ đếm rồi nhập. Hóa đơn, hóa đơn quen, phiếu đi chợ có món đó chỉ ghi tiền, KHÔNG cộng kho.
+ *  · Món trong KM_HD (bánh đa, sữa chua): vào bằng 1 trong 2 cửa, nhập tay hoặc hóa đơn, có cả hai thì chỉ tính một lần (kmHdGop_).
  *  · Món còn lại (tạp hóa, gia vị, bao bì…): chỉ vào kho theo hóa đơn, nhân viên không nhập tay được.
  *  · Màn nhập của nhân viên lấy đúng danh sách này, thêm món chỉ sửa một chỗ. th = 1 thùng mấy lon, r/rd = quy đổi để xem.
  */
@@ -929,7 +958,8 @@ function kkSach_() { _KM_SO = null; _KM_SO2 = null; _KM_BU = null; _KM_LS = null
 // món kho thuộc bên nào: theo nhóm hàng; món chỉ nằm trên kệ một bên thì theo kệ đó
 function kkBen_(g) {
   var ke = {}, o = {}; try { var c = keCai_(); c.ds.forEach(function (m) { var k = !m.an && m.kho && keKhu_(c, m.khu); if (k) (ke[kmK_(m.kho)] = ke[kmK_(m.kho)] || {})[k.bp === 'pv' ? 'pv' : 'bep'] = 1; }); } catch (e) { }
-  g.items.forEach(function (x) { var e = ke[x.k] || {}; o[x.k] = e.bep && !e.pv ? 'bep' : e.pv && !e.bep ? 'pv' : KM_NHOM_PV.indexOf(x.nhom) >= 0 ? 'pv' : 'bep'; }); return o;
+  var nt = {}; KM_NT.forEach(function (n) { if (n.bp === 'pv') n.m.forEach(function (m) { nt[m[0]] = 1; }); });   // món phục vụ nhập vào thì phục vụ kiểm (bánh đa, Sài Gòn Special)
+  g.items.forEach(function (x) { var e = ke[x.k] || {}; o[x.k] = nt[kmGoi_(x.k)] ? 'pv' : e.bep && !e.pv ? 'bep' : e.pv && !e.bep ? 'pv' : KM_NHOM_PV.indexOf(x.nhom) >= 0 ? 'pv' : 'bep'; }); return o;
 }
 function kkMon_(nv, b) {   // [{id, n: nhóm, t, dv, may, sai: lệch dưới mức này coi như khớp}]
   if (b === 'dc') { var mon = sqDcMon_(), t = sqDcTinh_(mon, sqDcNK_()).ton; return mon.filter(function (m) { return !m.an; }).sort(function (x, y) { return x.thuTu - y.thuTu; }).map(function (m) { return { id: 'dc:' + m.id, n: m.nhom, t: m.ten, dv: m.dv, may: kmR_(t[m.id] || 0), sai: 0.005 }; }); }

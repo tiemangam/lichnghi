@@ -290,6 +290,7 @@ function sqKhoChu_(p) { return sqKhoTinh_(p); }
 // việc cần xử lý cho Tổng quan
 function sqKhoViec_() {
   var j = sqKhoTinh_({}), out = [];
+  try { kmHdLech_().forEach(function (x) { var s = function (v) { return String(v).replace('.', ','); }; out.push({ muc: 'r', loai: 'Kho – hóa đơn lệch số nhập', tab: 'kho', ngay: x.ngayHd, text: kmGoi_(x.t).replace(/\s*\(Giá thường\)/i, '') + ': ' + x.ai + ' nhập ' + s(x.tay) + ' ' + x.dv + ' ngày ' + sqDM_(x.ngay) + ', hóa đơn ngày ' + sqDM_(x.ngayHd) + ' ghi ' + s(x.hd) + ' ' + x.dv }); }); } catch (e) { }
   if (j.trong || j.ngay < congNgay_(homNay_(), -2)) return out;
   var het = j.items.filter(function (x) { return x.tt === 'het' && !x.dat; }), sap = j.items.filter(function (x) { return x.tt === 'sap' && !x.dat; });
   j.items.filter(function (x) { return x.muc === 'r'; }).sort(function (a, b) { return b.tile - a.tile; }).slice(0, 4).forEach(function (x) {
