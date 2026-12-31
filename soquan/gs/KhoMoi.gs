@@ -1072,7 +1072,7 @@ KM_API.nv_km_kiem_luu = function () { throw new Error('Kiểm kê đã có màn 
  * Quầy nước ngọt để sẵn số quy định mỗi loại (quản lý sửa). Có báo cáo mặt hàng Sapo hôm nay thì phục vụ thấy bán bao nhiêu, quầy còn mấy, châm thêm mấy.
  * Chỉ để coi, KHÔNG ghi sổ kho: nước đã tự trừ kho theo số bán.
  */
-var NC_DS = [['sting', 14], ['pepsi', 14], ['7 up', 7], ['mirinda xa xi', 12], ['nuoc suoi', 24], ['sai gon special', 24], ['strongbow', 12], ['tiger bac', 0], ['tiger nau', 0]];
+var NC_DS = [['sting', 14], ['pepsi', 14], ['7 up', 7], ['mirinda xa xi', 12], ['nuoc suoi', 24], ['sai gon special', 24], ['strongbow', 12], ['tiger bac', 24], ['tiger nau', 24]];
 function ncXem_() {
   var hn = homNay_(), muc = kmProp_('KM_NUOC', {}), mon = null, kho = null, ban = {}, luc = '', it = {};
   kmGoc_().items.forEach(function (x) { it[kmGoi_(x.k)] = x; });
@@ -1087,12 +1087,13 @@ function ncXem_() {
     if (kho) { luc = kho.luc; var L = kmLichSu_(); if (L) Object.keys(L.mon).forEach(function (k) { var o = L.mon[k].d[hn]; if (o && o.ban > 0) ban[kmGoi_(k)] = o.ban; }); }
   }
   return { ngay: hn, co: !!(mon || kho), gio: (/(\d{1,2}:\d{2})/.exec(luc) || ['', ''])[1], ai: luc.indexOf(' · ') > 0 ? luc.split(' · ').pop() : '',
-    ds: NC_DS.filter(function (a) { return it[a[0]]; }).map(function (a) { var x = it[a[0]]; return { k: a[0], t: String(x.t).replace(/\s*\(giá thường\)\s*$/i, ''), dv: String(x.dv || '').toLowerCase(), muc: muc[a[0]] == null ? a[1] : muc[a[0]], ban: ban[a[0]] || 0 }; }) };
+    ds: NC_DS.filter(function (a) { return it[a[0]]; }).map(function (a) { var x = it[a[0]]; return { k: a[0], t: String(x.t).replace(/\s*\(giá thường\)\s*$/i, ''), dv: String(x.dv || '').toLowerCase(), muc: muc[a[0]] == null || (!muc[a[0]] && !muc._v && /^tiger/.test(a[0])) ? a[1] : muc[a[0]], ban: ban[a[0]] || 0 }; }) };
 }
 KM_API.nv_nuoc = function (p) { sqNV_(p.pin); return ncXem_(); };
+KM_API.chu_nuoc = function (p) { sqChu_(p.pass); return ncXem_(); };
 KM_API.nv_nuoc_muc = function (p) {
   if (cgVai_(sqNV_(p.pin)) !== 'ql') throw new Error('Số quy định chỉ quản lý sửa được.');
-  var m = p.muc || {}; khoa_(function () { var c = kmProp_('KM_NUOC', {}); NC_DS.forEach(function (a) { if (m[a[0]] == null) return; var v = Number(m[a[0]]); if (!(v >= 0 && v <= 999) || v % 1) throw new Error('Số quy định không đúng.'); c[a[0]] = v; }); kmPropGhi_('KM_NUOC', c); });
+  var m = p.muc || {}; khoa_(function () { var c = kmProp_('KM_NUOC', {}); NC_DS.forEach(function (a) { if (m[a[0]] == null) return; var v = Number(m[a[0]]); if (!(v >= 0 && v <= 999) || v % 1) throw new Error('Số quy định không đúng.'); c[a[0]] = v; }); c._v = 2; kmPropGhi_('KM_NUOC', c); });
   return ncXem_();
 };
 
